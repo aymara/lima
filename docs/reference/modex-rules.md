@@ -229,6 +229,28 @@ Example accessing the third element of the second element of the left context (t
     =>AddRelationInGraph()
     =<ClearStoredRelations()
 
+Instead of a number, an element of a sub-automaton can be designated by a name
+defined in the sub-automaton with a `name=position` line (or `index name=position`),
+so that the rules do not depend on the structure of its pattern:
+
+    define subautomaton NounGroup {
+      pattern=$DET? ($ADV{0-2} $ADJ){0-2} ($NC){0-2} $NC
+      head=4
+    }
+
+    @InfinitiveVerb::%NounGroup:SYNTACTIC_RELATION:
+    +!GovernorOf(right.1.head,"ANY")
+    +CreateRelationBetween(right.1.head,trigger.1,"COD_V")
+    =>AddRelationInGraph()
+    =<ClearStoredRelations()
+
+Here, `right.1.head` is `right.1.4`: the fourth element of the sub-automaton, which
+is the first element of the right context. The name replaces a number at its own
+level of the dot notation: it must follow the position of the sub-automaton in the
+context (`right.head` would be `right.4`, the fourth element of the right context).
+The names are shared by all the sub-automatons of the rules file: if two of them
+define the same name, the first definition is used.
+
 A constraint return true if and only if:
   * its element(s) is/are found;
   * its function returns true.

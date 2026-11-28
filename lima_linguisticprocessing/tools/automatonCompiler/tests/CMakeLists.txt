@@ -53,3 +53,44 @@ add_test(
     $<TARGET_FILE:AutomatonCompilerUseTest0>
   )
 
+
+########### next test ###############
+
+SET(SubPartIndexTest_SRCS
+   SubPartIndexTest.cpp
+)
+
+add_executable(SubPartIndexTest ${SubPartIndexTest_SRCS})
+
+target_include_directories(SubPartIndexTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+
+target_link_libraries(SubPartIndexTest
+  lima-lp-automatoncompiler
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(NAME SubPartIndexTest COMMAND SubPartIndexTest)
+
+########### next test ###############
+
+SET(SubAutomatonNamedIndexTest_SRCS
+   SubAutomatonNamedIndexTest.cpp
+)
+
+add_executable(SubAutomatonNamedIndexTest ${SubAutomatonNamedIndexTest_SRCS})
+
+target_link_libraries(SubAutomatonNamedIndexTest
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+# compile-rules finds TEST-modex.xml in src/conf and its plugins in the
+# execution environment, as for the compilation of LIMA's own rules.
+add_test(
+  NAME SubAutomatonNamedIndexTest
+  COMMAND  ${CMAKE_COMMAND} -E env
+    COMPILE_RULES=$<TARGET_FILE:compile-rules>
+    RULES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/rules
+    LIMA_CONF=${CMAKE_CURRENT_SOURCE_DIR}/src/conf${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/config${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/lib
+    LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
+    $<TARGET_FILE:SubAutomatonNamedIndexTest>
+  )

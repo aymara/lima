@@ -20,6 +20,7 @@
 #ifndef SUBPARTINDEX_H
 #define SUBPARTINDEX_H
 
+#include "AutomatonCompilerExport.h"
 #include "common/Data/LimaString.h"
 
 namespace Lima {
@@ -36,7 +37,7 @@ typedef enum {
 
 class SubAutomaton; //needed for named indexes
 
-class SubPartIndex
+class LIMA_AUTOMATONCOMPILER_EXPORT SubPartIndex
 {
  public:
   SubPartIndex(); 

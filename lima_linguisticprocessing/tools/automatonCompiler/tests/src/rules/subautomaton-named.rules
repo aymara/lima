@@ -1,0 +1,12 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+define subautomaton Pair {
+ pattern=grand chien
+ head=2
+}
+
+petit::%Pair:A:
++LengthInInterval(right.1.head,"1,5")
