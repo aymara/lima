@@ -20,6 +20,7 @@
 #ifndef SUBAUTOMATON_H
 #define SUBAUTOMATON_H
 
+#include "AutomatonCompilerExport.h"
 #include "automatonString.h"
 #include <map>
 
@@ -30,7 +31,7 @@ namespace Automaton {
 class Gazeteer;
 
 // a class for defining sub-automatons (just text manipulation)
-class SubAutomaton {
+class LIMA_AUTOMATONCOMPILER_EXPORT SubAutomaton {
 public: 
   SubAutomaton();
   ~SubAutomaton();
