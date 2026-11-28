@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #34: a repetition on one element of an alternative only applies to
+# that element, as if it were parenthesized.
+rue::,? (de la|de|du|des|à|aux)? ($NOUN|$PROPN|t_capital_1st{1-3}):A:

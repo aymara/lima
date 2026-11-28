@@ -94,3 +94,26 @@ add_test(
     LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
     $<TARGET_FILE:SubAutomatonNamedIndexTest>
   )
+
+########### next test ###############
+
+# Issue #34: a repetition on one element of an alternative.
+SET(RepetitionInAlternativeTest_SRCS
+   RepetitionInAlternativeTest.cpp
+)
+
+add_executable(RepetitionInAlternativeTest ${RepetitionInAlternativeTest_SRCS})
+
+target_link_libraries(RepetitionInAlternativeTest
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+  NAME RepetitionInAlternativeTest
+  COMMAND  ${CMAKE_COMMAND} -E env
+    COMPILE_RULES=$<TARGET_FILE:compile-rules>
+    RULES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/rules
+    LIMA_CONF=${CMAKE_CURRENT_SOURCE_DIR}/src/conf${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/config${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/lib
+    LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
+    $<TARGET_FILE:RepetitionInAlternativeTest>
+  )
