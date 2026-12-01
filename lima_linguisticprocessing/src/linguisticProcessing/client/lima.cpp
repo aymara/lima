@@ -68,6 +68,7 @@
 #include "common/QsLog/QsDebugOutput.h"
 #include "common/XMLConfigurationFiles/xmlConfigurationFileParser.h"
 #include "common/XMLConfigurationFiles/groupConfigurationStructure.h"
+#include "common/XMLConfigurationFiles/moduleConfigurationStructure.h"
 #include "common/time/traceUtils.h"
 #include "common/tools/FileUtils.h"
 #include "common/tools/LimaMainTaskRunner.h"
@@ -82,6 +83,8 @@
 #include "linguisticProcessing/client/AnalysisHandlers/SimpleStreamHandler.h"
 #include "linguisticProcessing/client/AnalysisHandlers/LTRTextHandler.h"
 #include "linguisticProcessing/client/AnalysisHandlers/PipelineHandlers.h"
+#include "linguisticProcessing/core/Automaton/automatonReaderWriter.h"
+#include "linguisticProcessing/core/Automaton/recognizer.h"
 #include "linguisticProcessing/core/Automaton/SpecificEntityAnnotation.h"
 #include <linguisticProcessing/core/LinguisticAnalysisStructure/AnalysisGraph.h>
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/MorphoSyntacticData.h"
@@ -91,8 +94,10 @@
 #include "linguisticProcessing/core/SyntacticAnalysis/DependencyGraph.h"
 #include "linguisticProcessing/core/SyntacticAnalysis/SyntacticData.h"
 #include "linguisticProcessing/core/TextSegmentation/SegmentationData.h"
+#include "tools/automatonCompiler/libautomatonCompiler/recognizerCompiler.h"
 #include <deque>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <iomanip>
 #include <map>
@@ -180,6 +185,46 @@ public:
   bool addPipelineUnit(const std::string& pipeline,
                        const std::string& media,
                        const std::string& jsonGroupString);
+
+  bool addResource(const std::string& media,
+                   const std::string& jsonGroupString);
+  bool addProcessUnit(const std::string& media,
+                      const std::string& jsonGroupString);
+  bool addPipeline(const std::string& pipeline,
+                   const std::string& media,
+                   const std::string& unit);
+  bool addEntityType(const std::string& group, const std::string& type);
+  bool setRecognizerRules(const std::string& media,
+                          const std::string& recognizer,
+                          const std::string& rulesFile);
+  bool compileRules(const std::string& media,
+                    const std::string& rulesFile,
+                    const std::string& binFile);
+  bool loadRecognizerRules(const std::string& media,
+                           const std::string& recognizer,
+                           const std::string& binFile);
+
+  /** The recognizer resource named name of the media, nullptr (error set,
+   * prefixed by what) if there is none. */
+  std::shared_ptr<Automaton::Recognizer> recognizer(const std::string& media,
+                                                    const std::string& name,
+                                                    const std::string& what);
+
+  /** Runs f, an error (false, error and errorMessage set) if it throws */
+  bool guarded(const std::string& what, const std::function<bool()>& f);
+
+  /** Adds to module the group defined by the json string jsonGroupString,
+   * with its class as attribute (as in the XML configuration files) */
+  bool addGroup(ModuleConfigurationStructure& module,
+                const std::string& jsonGroupString);
+
+  /** Gives the error of the last call (if any, or if ok is false) to the
+   * analyzer, and resets it here. Returns ok if there was no error. */
+  bool report(LimaAnalyzer& analyzer, bool ok);
+
+  /** The error of the last call (see report) */
+  bool error = false;
+  std::string errorMessage;
 
   const std::string analyzeText(const std::string& text,
                                 const std::string& lang,
@@ -641,6 +686,331 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
   }
 
   return true;
+}
+
+bool LimaAnalyzerPrivate::report(LimaAnalyzer& analyzer, bool ok)
+{
+  if (ok && !error)
+  {
+    return true;
+  }
+  analyzer.error = true;
+  analyzer.errorMessage = errorMessage;
+  error = false;
+  errorMessage.clear();
+  return false;
+}
+
+bool LimaAnalyzer::addResource(const std::string& media,
+                               const std::string& jsonGroupString)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->addResource(media, jsonGroupString));
+}
+
+bool LimaAnalyzer::addProcessUnit(const std::string& media,
+                                  const std::string& jsonGroupString)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->addProcessUnit(media, jsonGroupString));
+}
+
+bool LimaAnalyzer::addPipeline(const std::string& pipeline,
+                               const std::string& media,
+                               const std::string& unit)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->addPipeline(pipeline, media, unit));
+}
+
+bool LimaAnalyzer::addEntityType(const std::string& group,
+                                 const std::string& type)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->addEntityType(group, type));
+}
+
+bool LimaAnalyzer::setRecognizerRules(const std::string& media,
+                                      const std::string& recognizer,
+                                      const std::string& rulesFile)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->setRecognizerRules(media, recognizer, rulesFile));
+}
+
+bool LimaAnalyzer::compileRules(const std::string& media,
+                                const std::string& rulesFile,
+                                const std::string& binFile)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->compileRules(media, rulesFile, binFile));
+}
+
+bool LimaAnalyzer::loadRecognizerRules(const std::string& media,
+                                       const std::string& recognizer,
+                                       const std::string& binFile)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->loadRecognizerRules(media, recognizer, binFile));
+}
+
+bool LimaAnalyzerPrivate::guarded(const std::string& what,
+                                  const std::function<bool()>& f)
+{
+  try
+  {
+    return f();
+  }
+  catch (const Lima::LimaException& e)
+  {
+    error = true;
+    errorMessage = what + ": Lima internal error: " + e.what();
+  }
+  catch (const std::exception& e)
+  {
+    error = true;
+    errorMessage = what + ": " + e.what();
+  }
+  return false;
+}
+
+bool LimaAnalyzerPrivate::addGroup(ModuleConfigurationStructure& module,
+                                   const std::string& jsonGroupString)
+{
+  QJsonParseError jsonError;
+  auto jsonDoc = QJsonDocument::fromJson(QByteArray::fromStdString(
+    jsonGroupString), &jsonError);
+  if (jsonDoc.isNull() || !jsonDoc.isObject())
+  {
+    error = true;
+    errorMessage = "Failed to load json " + jsonGroupString + ":\n"
+      + jsonError.errorString().toStdString();
+    return false;
+  }
+  auto jsonGroup = jsonDoc.object();
+  auto name = jsonGroup["name"].toString().toStdString();
+  auto className = jsonGroup["class"].toString().toStdString();
+  if (name.empty() || className.empty())
+  {
+    error = true;
+    errorMessage = "The group " + jsonGroupString
+      + " must have a name and a class";
+    return false;
+  }
+  if (module.find(name) != module.end())
+  {
+    error = true;
+    errorMessage = "A group named '" + name + "' already exists in module '"
+      + module.getName() + "'";
+    return false;
+  }
+  module.insert(std::make_pair(name, GroupConfigurationStructure(jsonGroup)));
+  // The object managers read the class as an attribute of the group (as in
+  // the XML configuration files), not as a parameter
+  module.addAttributeInGroup(std::string("class"), className, name);
+  return true;
+}
+
+bool LimaAnalyzerPrivate::addResource(const std::string& media,
+                                      const std::string& jsonGroupString)
+{
+  return guarded("addResource", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    auto& module = LinguisticResources::changeable().getModuleConfiguration(
+      mediaid);
+    return addGroup(module, jsonGroupString);
+  });
+}
+
+bool LimaAnalyzerPrivate::addProcessUnit(const std::string& media,
+                                         const std::string& jsonGroupString)
+{
+  return guarded("addProcessUnit", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    const auto& managers = MediaProcessors::single().managers();
+    auto it = managers.find(mediaid);
+    if (it == managers.end() || it->second == nullptr)
+    {
+      error = true;
+      errorMessage = "addProcessUnit: media " + media + " is not initialized";
+      return false;
+    }
+    return addGroup(it->second->getModuleConfigurationStructure(),
+                    jsonGroupString);
+  });
+}
+
+bool LimaAnalyzerPrivate::addPipeline(const std::string& pipeline,
+                                      const std::string& media,
+                                      const std::string& unit)
+{
+  return guarded("addPipeline", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    // A pipelines declaration, as the one of lima-common.xml, of this
+    // pipeline only
+    QJsonObject mapping;
+    mapping[QString::fromStdString(media)] = QString::fromStdString(unit);
+    QJsonObject declaration;
+    declaration["name"] = QString::fromUtf8("pipelines");
+    declaration[QString::fromStdString(pipeline)] = mapping;
+    GroupConfigurationStructure group(declaration);
+    MediaProcessors::changeable().initPipelines(group, {pipeline});
+    if (MediaProcessors::single().getPipelineForId(mediaid, pipeline) == nullptr)
+    {
+      error = true;
+      errorMessage = "addPipeline: cannot create the pipeline '" + pipeline
+        + "' of the unit '" + unit + "' for media " + media;
+      return false;
+    }
+    return true;
+  });
+}
+
+bool LimaAnalyzerPrivate::addEntityType(const std::string& group,
+                                        const std::string& type)
+{
+  return guarded("addEntityType", [&]() {
+    auto qgroup = QString::fromStdString(group);
+    MedData::changeable().addEntityGroup(qgroup);
+    MedData::changeable().addEntity(qgroup, QString::fromStdString(type));
+    return true;
+  });
+}
+
+bool LimaAnalyzerPrivate::setRecognizerRules(const std::string& media,
+                                             const std::string& recognizer,
+                                             const std::string& rulesFile)
+{
+  return guarded("setRecognizerRules", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    auto reco = this->recognizer(media, recognizer, "setRecognizerRules");
+    if (reco == nullptr)
+    {
+      return false;
+    }
+    // The rules are replaced in place: the units using the recognizer keep
+    // a pointer to it
+    reco->clearRules();
+    Automaton::RecognizerCompiler::setRecognizerEncoding("utf8");
+    Automaton::RecognizerCompiler compiler(rulesFile);
+    compiler.buildRecognizer(*reco, mediaid);
+    return true;
+  });
+}
+
+std::shared_ptr<Automaton::Recognizer> LimaAnalyzerPrivate::recognizer(
+  const std::string& media, const std::string& name, const std::string& what)
+{
+  auto mediaid = MedData::single().getMediaId(media);
+  auto reco = std::dynamic_pointer_cast<Automaton::Recognizer>(
+    LinguisticResources::single().getResource(mediaid, name));
+  if (reco == nullptr)
+  {
+    error = true;
+    errorMessage = what + ": no recognizer '" + name + "' for media " + media;
+  }
+  return reco;
+}
+
+bool LimaAnalyzerPrivate::compileRules(const std::string& media,
+                                       const std::string& rulesFile,
+                                       const std::string& binFile)
+{
+  // A recognizer resource of the media (initialized for it, as the one of
+  // compile-rules), only used to compile
+  static const std::string name = "AymaraRulesCompiler";
+  return guarded("compileRules", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    // Declared by the first analyzer of the process compiling for the media
+    // (the resources are shared by the analyzers)
+    const auto& module =
+      LinguisticResources::changeable().getModuleConfiguration(mediaid);
+    if (module.find(name) == module.end()
+        && !addResource(media, "{\"name\": \"" + name
+                        + "\", \"class\": \"AutomatonRecognizer\", \"rules\": \"\"}"))
+    {
+      return false;
+    }
+    auto reco = this->recognizer(media, name, "compileRules");
+    if (reco == nullptr)
+    {
+      return false;
+    }
+    reco->clearRules();
+    // Written next to binFile, then renamed: a failure leaves binFile as it
+    // was
+    auto tmpFile = binFile + ".tmp";
+    try
+    {
+      Automaton::RecognizerCompiler::setRecognizerEncoding("utf8");
+      Automaton::RecognizerCompiler compiler(rulesFile);
+      compiler.buildRecognizer(*reco, mediaid);
+      Automaton::AutomatonWriter writer;
+      writer.writeRecognizer(*reco, tmpFile, mediaid);
+    }
+    catch (...)
+    {
+      reco->clearRules();
+      QFile::remove(QString::fromStdString(tmpFile));
+      throw;
+    }
+    reco->clearRules();
+    auto qbinFile = QString::fromStdString(binFile);
+    if ((QFile::exists(qbinFile) && !QFile::remove(qbinFile))
+        || !QFile::rename(QString::fromStdString(tmpFile), qbinFile))
+    {
+      QFile::remove(QString::fromStdString(tmpFile));
+      error = true;
+      errorMessage = "compileRules: cannot write " + binFile;
+      return false;
+    }
+    return true;
+  });
+}
+
+bool LimaAnalyzerPrivate::loadRecognizerRules(const std::string& media,
+                                              const std::string& recognizer,
+                                              const std::string& binFile)
+{
+  return guarded("loadRecognizerRules", [&]() {
+    auto reco = this->recognizer(media, recognizer, "loadRecognizerRules");
+    if (reco == nullptr)
+    {
+      return false;
+    }
+    auto mediaid = MedData::single().getMediaId(media);
+    {
+      // The rules of binFile are compiled for a media: this one
+      std::ifstream file(binFile, std::ios::in | std::ios::binary);
+      if (!file.good())
+      {
+        error = true;
+        errorMessage = "loadRecognizerRules: cannot read " + binFile;
+        return false;
+      }
+      Automaton::AutomatonReader header;
+      if (header.readHeader(file) != mediaid)
+      {
+        error = true;
+        errorMessage = "loadRecognizerRules: " + binFile
+          + " is not compiled for media " + media;
+        return false;
+      }
+    }
+    // The rules are replaced in place (see setRecognizerRules)
+    reco->clearRules();
+    try
+    {
+      Automaton::AutomatonReader reader;
+      reader.readRecognizer(binFile, *reco);
+    }
+    catch (...)
+    {
+      reco->clearRules();
+      throw;
+    }
+    return true;
+  });
 }
 
 std::string LimaAnalyzer::analyzeText(const std::string& text,
