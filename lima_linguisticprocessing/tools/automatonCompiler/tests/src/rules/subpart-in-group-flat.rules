@@ -5,5 +5,5 @@ set defaultAction=>CreateSpecificEntity()
 
 # Issue #43: the same rule as subpart-in-group.rules, written without
 # the group: right.3 is "chien"
-petit::le? (très{0-2} grand|chien|et){0-n} chien:A:
+petit::le? (très{0-2} grand|chat|et){0-n} chien:A:
 +LengthInInterval(right.3,"1,5")

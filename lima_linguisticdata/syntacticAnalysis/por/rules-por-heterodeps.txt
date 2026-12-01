@@ -111,9 +111,9 @@ $INTERJ,$CONJ)
 
 # compound tense
 @Copule:%NounGroup:(@Adverb){0-2} @PastParticiple:SYNTACTIC_RELATION:
-+!GovernorOf(left.1,"ANY")
-+SecondUngovernedBy(left.3,right.2,"ANY")
-+CreateRelationBetween(left.3,right.2,"SUJ_V")
++!GovernorOf(left.1.1,"ANY")
++SecondUngovernedBy(left.1.3,right.2,"ANY")
++CreateRelationBetween(left.1.3,right.2,"SUJ_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -529,10 +529,10 @@ $ADJ:The (@Adverb){0-2}:of @Determinant? ($ADV{0-2} (@Adjectif|@Substantif)){0-n
 =<ClearStoredRelations()
 
 @BaseFormVerb:$DIVERS-SYM:%NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.3,"ANY")
++!GovernorOf(right.1.3,"ANY")
 +!GovernedBy(trigger.1,"COD_V")
-+SecondUngovernedBy(right.3,trigger.1,"ANY")
-+CreateRelationBetween(right.3,trigger.1,"COD_V")
++SecondUngovernedBy(right.1.3,trigger.1,"ANY")
++CreateRelationBetween(right.1.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -587,9 +587,9 @@ $ADJ:The (@Adverb){0-2}:of @Determinant? ($ADV{0-2} (@Adjectif|@Substantif)){0-n
 =<ClearStoredRelations()
 
 @BaseFormVerb::%NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.3,"ANY")
++!GovernorOf(right.1.3,"ANY")
 +GovernedBy(trigger.1,"PrepInf")
-+CreateRelationBetween(right.3,trigger.1,"COD_V")
++CreateRelationBetween(right.1.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 

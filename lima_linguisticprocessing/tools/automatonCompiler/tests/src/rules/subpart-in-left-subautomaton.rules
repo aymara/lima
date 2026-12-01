@@ -4,9 +4,9 @@ using groups TEST
 set defaultAction=>CreateSpecificEntity()
 
 define subautomaton NounGroup {
- pattern=le? (très{0-2} grand|chien|et){0-n} chien
+ pattern=le? (très{0-2} grand|chat|et){0-n} chien
 }
 
 # Issue #43: a sub-automaton in the middle of the left context: left.2.3 is "chien"
-petit:grand %NounGroup et::A:
+petit:gros %NounGroup et::A:
 +LengthInInterval(left.2.3,"1,5")

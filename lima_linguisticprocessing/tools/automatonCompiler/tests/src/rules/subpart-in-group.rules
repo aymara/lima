@@ -4,5 +4,5 @@ using groups TEST
 set defaultAction=>CreateSpecificEntity()
 
 # Issue #43: right.1.3 is the third element of the group, "chien"
-petit::(le? (très{0-2} grand|chien|et){0-n} chien):A:
+petit::(le? (très{0-2} grand|chat|et){0-n} chien):A:
 +LengthInInterval(right.1.3,"1,5")

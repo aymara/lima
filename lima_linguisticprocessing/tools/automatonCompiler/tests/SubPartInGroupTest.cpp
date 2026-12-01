@@ -15,9 +15,10 @@ QTEST_GUILESS_MAIN(SubPartInGroupTest)
 
 // In the rules below, NounGroup is
 //   define subautomaton NounGroup {
-//    pattern=le? (très{0-2} grand|chien|et){0-n} chien
+//    pattern=le? (très{0-2} grand|chat|et){0-n} chien
 //   }
-// and "chien" is its third element.
+// and "chien" is its third element. The constraints are compared by their
+// words, so each word occurs only once in a rule.
 void SubPartInGroupTest::subPartInGroup_data()
 {
   QTest::addColumn<QString>("rules");
@@ -40,7 +41,7 @@ void SubPartInGroupTest::subPartInGroup_data()
   // petit::%Pair et:A:  right.1.2
   QTest::newRow("sub-automaton without alternative in a sequence")
       << "subpart-in-sequence-pair.rules" << "subpart-in-sequence-pair-flat.rules";
-  // petit:grand %NounGroup et::A:  left.2.3
+  // petit:gros %NounGroup et::A:  left.2.3
   QTest::newRow("sub-automaton in the left context")
       << "subpart-in-left-subautomaton.rules" << "subpart-in-left-flat.rules";
   // petit::(très grand) (chien|et) le:A:  right.3 is "le"
