@@ -447,8 +447,11 @@ void LimaAnalyzerTest0::test_compile_rules() {
 // Compiled rules applied by a pipeline added at runtime
 void LimaAnalyzerTest0::test_rules_entities() {
     LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");
-    if (lima.error)
+    // Without the model, the analyzer is created but its deepud pipeline and
+    // the units of the pipeline added below are not
+    if (lima.error || lima.analyzeText("Python.").empty())
         QSKIP("eng-UD_English-MERGE model not available in this environment");
+    lima.error = false;
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     auto rules = writeFile(dir, "entity.rules", rulesOf("RulesEntity", "Python"));
