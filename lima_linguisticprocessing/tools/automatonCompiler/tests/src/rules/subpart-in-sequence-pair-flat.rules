@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: the same rule written without the sub-automaton: right.2 is "chien"
+petit::grand chien et:A:
++LengthInInterval(right.2,"1,5")

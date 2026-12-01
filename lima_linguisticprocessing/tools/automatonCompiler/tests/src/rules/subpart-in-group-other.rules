@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: a constraint on another element of the group (right.1.1)
+petit::(le? (très{0-2} grand|chien|et){0-n} chien):A:
++LengthInInterval(right.1.1,"1,5")

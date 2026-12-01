@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: a group without alternative followed by an alternative: right.3 is "le"
+petit::(très grand) (chien|et) le:A:
++LengthInInterval(right.3,"1,5")

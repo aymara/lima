@@ -571,10 +571,10 @@ $ADJ:The (@Adverb){0-2}:of @Determinant? ($ADV{0-2} (@Adj|@Substantif)){0-n} @Su
 =<ClearStoredRelations()
 
 @BaseFormVerb:$DIVERS-SYM:%NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.3,"ANY")
++!GovernorOf(right.1.3,"ANY")
 +!GovernedBy(trigger.1,"COD_V")
-+SecondUngovernedBy(right.3,trigger.1,"ANY")
-+CreateRelationBetween(right.3,trigger.1,"COD_V")
++SecondUngovernedBy(right.1.3,trigger.1,"ANY")
++CreateRelationBetween(right.1.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 

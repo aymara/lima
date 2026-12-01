@@ -1,0 +1,13 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: a sub-automaton without alternative followed by another element:
+# right.1.2 is "chien"
+define subautomaton Pair {
+ pattern=grand chien
+}
+
+petit::%Pair et:A:
++LengthInInterval(right.1.2,"1,5")

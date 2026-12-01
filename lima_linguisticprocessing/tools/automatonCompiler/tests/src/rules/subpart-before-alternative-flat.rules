@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: the same rule written without the group: right.4 is "le"
+petit::très grand (chien|et) le:A:
++LengthInInterval(right.4,"1,5")

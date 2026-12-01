@@ -346,9 +346,9 @@ $V-VS)
 
 # sujet de deux verbes: 1 modal + 1 normal suivi de infinitif "cette décision pourrait faire capoter..."; décision sujet de pourrait et faire
 @VerbeInf:%NounGroup @TensedVerbSuj %AdvGroup?:%AdvGroup? @VerbeInf:SYNTACTIC_RELATION:
-+GovernorOf(left.1.1.3,"SUJ_V")
-+SecondUngovernedBy(left.1.1.3,trigger.1,"ANY")
-+CreateRelationBetween(left.1.1.3,trigger.1,"SUJ_V")
++GovernorOf(left.1.3,"SUJ_V")
++SecondUngovernedBy(left.1.3,trigger.1,"ANY")
++CreateRelationBetween(left.1.3,trigger.1,"SUJ_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -499,27 +499,27 @@ $ADJ-ADJ:@VerbeCopule (^$PONCTU-PONCT){0-n} $PONCTU-PONCT (@SujVOther){0-n} ($NC
 
 # il ne mange avec plaisir que des gateaux
 @TensedVerbObj:ne:%AdvGroup $PREP %NounGroup que %NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.5.1.3,"COMPDUNOM")
-+!GovernorOf(right.5.1.3,"SUBSUBJUX")
-+!GovernorOf(right.5.1.3,"SujInv")
-+!GovernorOf(right.5.1.3,"COD_V")
-+!GovernorOf(right.3.1.3,"COMPDUNOM")
-+!GovernorOf(right.3.1.3,"CPL_V")
++!GovernorOf(right.5.3,"COMPDUNOM")
++!GovernorOf(right.5.3,"SUBSUBJUX")
++!GovernorOf(right.5.3,"SujInv")
++!GovernorOf(right.5.3,"COD_V")
++!GovernorOf(right.3.3,"COMPDUNOM")
++!GovernorOf(right.3.3,"CPL_V")
 +!GovernorOf(right.4,"MOD_V")
-+CreateRelationBetween(right.3.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.3.3,trigger.1,"CPL_V")
 +CreateRelationBetween(right.4,trigger.1,"MOD_V")
-+CreateRelationBetween(right.5.1.3,trigger.1,"COD_V")
++CreateRelationBetween(right.5.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
 # il ne mange que des gateaux
 @TensedVerbObj:ne:%AdvGroup que %NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.3.1.3,"COMPDUNOM")
-+!GovernorOf(right.3.1.3,"SujInv")
-+!GovernorOf(right.3.1.3,"SUBSUBJUX")
-+!GovernorOf(right.3.1.3,"COD_V")
++!GovernorOf(right.3.3,"COMPDUNOM")
++!GovernorOf(right.3.3,"SujInv")
++!GovernorOf(right.3.3,"SUBSUBJUX")
++!GovernorOf(right.3.3,"COD_V")
 +CreateRelationBetween(right.2,trigger.1,"MOD_V")
-+CreateRelationBetween(right.3.1.3,trigger.1,"COD_V")
++CreateRelationBetween(right.3.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -546,7 +546,7 @@ $ADJ-ADJ:@VerbeCopule (^$PONCTU-PONCT){0-n} $PONCTU-PONCT (@SujVOther){0-n} ($NC
 +!GovernorOf(right.4,"CPL_V")
 +LinguisticPropertyIs(trigger.1,"SYNTAX,TRANS|PRONOMINAL,fre")
 +CreateRelationBetween(right.4,trigger.1,"CPL_V")
-+CreateRelationBetween(right.6.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.6.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -652,13 +652,13 @@ $ADJ-ADJ:@VerbeCopule (^$PONCTU-PONCT){0-n} $PONCTU-PONCT (@SujVOther){0-n} ($NC
 # complement en incise (vraisemblablement circonstantiel) +
 # COD
 @TensedVerbObj::, ($PREP|$DET-DET) %NounGroup , %NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.5.1.3,"COMPDUNOM")
-+!GovernorOf(right.3.1.3,"ANY")
-+!GovernorOf(right.5.1.3,"CPL_V")
-+!GovernorOf(right.5.1.3,"SujInv")
-+!GovernorOf(right.5.1.3,"SUBSUBJUX")
-+CreateRelationBetween(right.3.1.3,trigger.1,"CPL_V")
-+CreateRelationBetween(right.5.1.3,trigger.1,"CPL_V")
++!GovernorOf(right.5.3,"COMPDUNOM")
++!GovernorOf(right.3.3,"ANY")
++!GovernorOf(right.5.3,"CPL_V")
++!GovernorOf(right.5.3,"SujInv")
++!GovernorOf(right.5.3,"SUBSUBJUX")
++CreateRelationBetween(right.3.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.5.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -677,12 +677,12 @@ $ADJ-ADJ:@VerbeCopule (^$PONCTU-PONCT){0-n} $PONCTU-PONCT (@SujVOther){0-n} ($NC
 #
 @TensedVerbObj::, %AdvGroup $ADV , %NounGroup:SYNTACTIC_RELATION:
 +!GovernorOf(right.3,"MOD_V")
-+!GovernorOf(right.5.1.3,"COD_V")
++!GovernorOf(right.5.3,"COD_V")
 +!GovernorOf(right.3,"ADVADV")
-+!GovernorOf(right.5.1.3,"SujInv")
-+!GovernorOf(right.5.1.3,"SUBSUBJUX")
++!GovernorOf(right.5.3,"SujInv")
++!GovernorOf(right.5.3,"SUBSUBJUX")
 +CreateRelationBetween(right.3,trigger.1,"MOD_V")
-+CreateRelationBetween(right.5.1.3,trigger.1,"COD_V")
++CreateRelationBetween(right.5.3,trigger.1,"COD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -691,9 +691,9 @@ $ADJ-ADJ:@VerbeCopule (^$PONCTU-PONCT){0-n} $PONCTU-PONCT (@SujVOther){0-n} ($NC
 @TensedVerbObj::%AdvGroup , %AdvGroup $ADV , $PREP %NounGroup:SYNTACTIC_RELATION:
 +!GovernorOf(right.4,"ADVADV")
 +!GovernorOf(right.4,"MOD_V")
-+!GovernorOf(right.7.1.3,"CPL_V")
++!GovernorOf(right.7.3,"CPL_V")
 +CreateRelationBetween(right.4,trigger.1,"MOD_V")
-+CreateRelationBetween(right.7.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.7.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -747,9 +747,9 @@ $V-V::$PRON-CLS? $PRON-PRO:SYNTACTIC_RELATION:
 
 $PRON-PROWH::$V-V %NounGroup:SYNTACTIC_RELATION:
 +SecondUngovernedBy(trigger.1,right.1,"ATB_S")
-+SecondUngovernedBy(right.2.1.3,right.1,"SUJ_V")
++SecondUngovernedBy(right.2.3,right.1,"SUJ_V")
 +CreateRelationBetween(trigger.1,right.1,"ATB_S")
-+CreateRelationBetween(right.2.1.3,right.1,"SUJ_V")
++CreateRelationBetween(right.2.3,right.1,"SUJ_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -769,9 +769,9 @@ $PRON-CLO)
 # avec sujet attribué au déclencheur
 
 @TensedVerbObj::$PRON-CLS? $ADV? $PONCTU-PONCT? $PREP %NounGroup $PONCTU-PONCT? $PREP $ADV? @PronPrevObj? @InfinitiveVerb:SYNTACTIC_RELATION:
-+!GovernorOf(right.5.1.3,"ANY")
++!GovernorOf(right.5.3,"ANY")
 +!GovernorOf(right.10,"ANY")
-+CreateRelationBetween(right.5.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.5.3,trigger.1,"CPL_V")
 +CreateRelationBetween(right.10,trigger.1,"CPLV_V")
 +CreateRelationReverseWithRelated(right.10,trigger.1,"SUJ_V|PronSujVerbe|SujInv,SUJ_V")
 =>AddRelationInGraph()
@@ -781,9 +781,9 @@ $PRON-CLO)
 # sans sujet attribué au déclencheur
 
 @TensedVerbObj::$PRON-CLS? $ADV? $PONCTU-PONCT? $PREP %NounGroup $PONCTU-PONCT? $PREP $ADV? @PronPrevObj? @InfinitiveVerb:SYNTACTIC_RELATION:
-+!GovernorOf(right.5.1.3,"ANY")
++!GovernorOf(right.5.3,"ANY")
 +!GovernorOf(right.10,"ANY")
-+CreateRelationBetween(right.5.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.5.3,trigger.1,"CPL_V")
 +CreateRelationBetween(right.10,trigger.1,"CPLV_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
@@ -817,9 +817,9 @@ $PRON-CLO)
 
 # si pas de sujet pour le verbe, on garde quand meme la relation CPLV_V et CPL_V
 @TensedVerbObj::$PRON-CLS? $ADV? $PONCTU-PONCT $PREP %NounGroup $PONCTU-PONCT $PREP $ADV? @PronPrevObj? @InfinitiveVerb:SYNTACTIC_RELATION:
-+!GovernorOf(right.5.1.3,"ANY")
++!GovernorOf(right.5.3,"ANY")
 +!GovernorOf(right.10,"ANY")
-+CreateRelationBetween(right.5.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.5.3,trigger.1,"CPL_V")
 +CreateRelationBetween(right.10,trigger.1,"CPLV_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
@@ -844,11 +844,11 @@ $PRON-CLO)
 # -> toujours avec à
 
 @TensedVerbObj::%AdvGroup à %NounGroup $PREP $ADV? @PronPrevObj? @InfinitiveVerb:SYNTACTIC_RELATION:
-+!GovernorOf(right.3.1.3,"CPL_V")
-+!GovernorOf(right.3.1.3,"SUJ_V")
-+CreateRelationBetween(right.3.1.3,trigger.1,"CPL_V")
++!GovernorOf(right.3.3,"CPL_V")
++!GovernorOf(right.3.3,"SUJ_V")
++CreateRelationBetween(right.3.3,trigger.1,"CPL_V")
 +CreateRelationBetween(right.7,trigger.1,"CPLV_V")
-+CreateRelationBetween(right.3.1.3,right.7,"SUJ_V")
++CreateRelationBetween(right.3.3,right.7,"SUJ_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -862,9 +862,9 @@ $PRON-CLO)
 # simple COI
 # avant modification par Claire
 @TensedVerbObj::%AdvGroup $PREP %NounGroup:SYNTACTIC_RELATION:
-+!GovernorOf(right.3.1.3,"CPL_V")
-+!GovernorOf(right.3.1.3,"MOD_V")
-+CreateRelationBetween(right.3.1.3,trigger.1,"CPL_V")
++!GovernorOf(right.3.3,"CPL_V")
++!GovernorOf(right.3.3,"MOD_V")
++CreateRelationBetween(right.3.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -926,20 +926,20 @@ $PRON-CLO
 # cas temps composé
 @PrepEtContracte::%NounGroup (@NotTensedVerbSuj){0-n} @TensedVerbSujSansPPresent @PronInsideCompTense? %AdvGroup @TensedVerbSuj:SYNTACTIC_RELATION:
 +!SecondUngovernedBy(right.3,right.6,"TEMPCOMP")
-+!GovernorOf(right.1.1.3,"COMPDUNOM")
-+!GovernorOf(right.1.1.3,"CPL_V")
-+!GovernorOf(right.1.1.3,"SUJ_V")
-+CreateRelationBetween(right.1.1.3,right.6,"CPL_V")
++!GovernorOf(right.1.3,"COMPDUNOM")
++!GovernorOf(right.1.3,"CPL_V")
++!GovernorOf(right.1.3,"SUJ_V")
++CreateRelationBetween(right.1.3,right.6,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
 # cas temps simple
 @PrepEtContracte::%NounGroup (@NotTensedVerbSuj){0-n} @TensedVerbSujSansPPresent:SYNTACTIC_RELATION:
-+!GovernorOf(right.1.1.3,"COMPDUNOM")
-+!GovernorOf(right.1.1.3,"CPL_V")
-+!GovernorOf(right.1.1.3,"ANY")
-+!GovernorOf(right.1.1.3,"SUJ_V")
-+CreateRelationBetween(right.1.1.3,right.3,"CPL_V")
++!GovernorOf(right.1.3,"COMPDUNOM")
++!GovernorOf(right.1.3,"CPL_V")
++!GovernorOf(right.1.3,"ANY")
++!GovernorOf(right.1.3,"SUJ_V")
++CreateRelationBetween(right.1.3,right.3,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1028,13 +1028,13 @@ $PRON-PROREL)
 +!GovernorOf(right.4,"MOD_V")
 +!GovernorOf(right.4,"MOD_N")
 +!GovernedBy(right.3,"COMPL")
-+!GovernorOf(left.5.1.3,"COMPDUNOM")
-+!GovernorOf(left.5.1.3,"COD_V")
-+!GovernorOf(left.5.1.3,"CPL_V")
++!GovernorOf(left.5.3,"COMPDUNOM")
++!GovernorOf(left.5.3,"COD_V")
++!GovernorOf(left.5.3,"CPL_V")
 +!SecondUngovernedBy(right.3,right.4,"TEMPCOMP")
 +CreateRelationBetween(trigger.1,right.3,"COMPL")
 +CreateRelationBetween(right.4,left.1,"MOD_V")
-+CreateRelationBetween(left.5.1.3,left.1,"CPL_V")
++CreateRelationBetween(left.5.3,left.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1076,7 +1076,7 @@ $CONJ-CS::(@NotVerbPrincipal){0-n} @TensedVerbSuj @PronInsideCompTense? %AdvGrou
 +!GovernedBy(right.15,"SUJ_V_REL")
 +!GovernorOf(right.15,"COD_V")
 +!GovernorOf(right.15,"CPLV_V")
-+!SecondUngovernedBy(right.13.1.3,right.11,"ANY")
++!SecondUngovernedBy(right.13.3,right.11,"ANY")
 +CreateRelationBetween(right.5,right.15,"SUJ_V")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 +CreateRelationBetween(right.7,right.5,"COORD1")
@@ -1093,7 +1093,7 @@ $CONJ-CS::(@NotVerbPrincipal){0-n} @TensedVerbObj (^$CONJ-CC){O-n} $CONJ-CC @Ten
 +!GovernedBy(right.9,"SUJ_V_REL")
 +!GovernorOf(right.9,"COD_V")
 +!GovernorOf(right.9,"CPLV_V")
-+!SecondUngovernedBy(right.7.1.3,right.5,"ANY")
++!SecondUngovernedBy(right.7.3,right.5,"ANY")
 +CreateRelationBetween(right.2,right.9,"SUJ_V")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 +CreateRelationBetween(right.4,right.2,"COORD1")
@@ -1113,7 +1113,7 @@ $CONJ-CS::(@NotVerbPrincipal){0-n} @TensedVerbSuj @PronInsideCompTense? %AdvGrou
 +!GovernedBy(right.9,"SUJ_V_REL")
 +!GovernorOf(right.9,"COD_V")
 +!GovernorOf(right.9,"CPLV_V")
-+!SecondUngovernedBy(right.7.1.3,right.5,"ANY")
++!SecondUngovernedBy(right.7.3,right.5,"ANY")
 +CreateRelationBetween(right.5,right.9,"SUJ_V")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 =>AddRelationInGraph()
@@ -1128,7 +1128,7 @@ $CONJ-CS::(@NotVerbPrincipal){0-n} @TensedVerbObj %AdvGroup %NounGroup? %AdvAdjG
 +!GovernedBy(right.6,"SUJ_V_REL")
 +!GovernorOf(right.6,"COD_V")
 +!GovernorOf(right.6,"CPLV_V")
-+!SecondUngovernedBy(right.4.1.3,right.2,"ANY")
++!SecondUngovernedBy(right.4.3,right.2,"ANY")
 +CreateRelationBetween(right.2,right.6,"SUJ_V")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 =>AddRelationInGraph()
@@ -1204,7 +1204,7 @@ $CONJ-CS:@TensedVerbObj %AdvGroup , $PREP %NounGroup ,:(^$V){0-n} @TensedVerbSuj
 +!SecondUngovernedBy(right.2,right.3,"TEMPCOMP")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 +CreateRelationBetween(right.3,left.1,"COD_V")
-+CreateRelationBetween(left.5.1.3,left.1,"CPL_V")
++CreateRelationBetween(left.5.3,left.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1214,7 +1214,7 @@ $CONJ-CS:@TensedVerbObj ($ADV){0-n} , $PREP %NounGroup ,:(^$V){0-n} @TensedVerbS
 +!GovernorOf(right.2,"COD_V")
 +CreateRelationBetween(trigger.1,right.2,"COMPL")
 +CreateRelationBetween(right.2,left.1,"COD_V")
-+CreateRelationBetween(left.5.1.3,left.1,"CPL_V")
++CreateRelationBetween(left.5.3,left.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1324,13 +1324,13 @@ $CONJ-CS:@TensedVerbObj ($ADV){0-n} ($DET? (%AdvGroup $ADJ{0-2}) ($NC|$NP) (%Adv
 # Jean dort profondément la nuit
 @TensedVerbObj::%AdvGroup %NounGroup:SYNTACTIC_RELATION:
 +LinguisticPropertyIs(trigger.1,"SYNTAX,INTRANS,fre")
-+!GovernorOf(right.2.1.2,"COMPDUNOM")
-+!GovernorOf(right.2.1.2,"MOD_V")
-+!GovernorOf(right.2.1.2,"MOD_N")
-+!GovernorOf(right.2.1.2,"CPL_V")
-+!GovernorOf(right.2.1.2,"SujInv")
-+!GovernorOf(right.2.1.2,"COD_V")
-+CreateRelationBetween(right.2.1.2,trigger.1,"MOD_V")
++!GovernorOf(right.2.2,"COMPDUNOM")
++!GovernorOf(right.2.2,"MOD_V")
++!GovernorOf(right.2.2,"MOD_N")
++!GovernorOf(right.2.2,"CPL_V")
++!GovernorOf(right.2.2,"SujInv")
++!GovernorOf(right.2.2,"COD_V")
++CreateRelationBetween(right.2.2,trigger.1,"MOD_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1796,7 +1796,7 @@ $CONJ-CC:$V (^$V){0-n}:(%NounGroup|$PRON-CLS)? $V:SYNTACTIC_RELATION:
 +!GovernorOf(right.4,"COD_V")
 +LinguisticPropertyIs(trigger.1,"SYNTAX,TRANS|PRONOMINAL,fre")
 +CreateRelationBetween(right.4,trigger.1,"COD_V")
-+CreateRelationBetween(right.6.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.6.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 
@@ -1808,7 +1808,7 @@ $CONJ-CC:$V (^$V){0-n}:(%NounGroup|$PRON-CLS)? $V:SYNTACTIC_RELATION:
 +!GovernorOf(right.4,"CPL_V")
 +LinguisticPropertyIs(trigger.1,"SYNTAX,INTRANS|PRONOMINAL,fre")
 +CreateRelationBetween(right.4,trigger.1,"CPL_V")
-+CreateRelationBetween(right.6.1.3,trigger.1,"CPL_V")
++CreateRelationBetween(right.6.3,trigger.1,"CPL_V")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 

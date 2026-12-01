@@ -1,0 +1,12 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+define subautomaton NounGroup {
+ pattern=le? (très{0-2} grand|chien|et){0-n} chien
+}
+
+# Issue #43: a sub-automaton followed by another element: right.1.3 is "chien"
+petit::%NounGroup et:A:
++LengthInInterval(right.1.3,"1,5")
