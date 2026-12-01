@@ -282,6 +282,21 @@ The actions are defined following the constraints (or in the following lines) by
 
 As with constraints, a complement can be passed to the function.
 
+Some actions, like `SetEntityFeature`, take an element of the rule as first
+argument, with the same dot notation as the constraints. The action applies
+to every matched token whose position starts with this argument: `right.1`
+designates all the elements of a group or sub-automaton that is the first
+element of the right context, `right.1.3` its third element.
+`=>SetEntityFeature(right.1.2,"numyear")` sets the year in
+`@month:@numday:(,? @numyear)?:DATE:`. When a context has a single token, it is
+designated by the name of the context alone (`right`, not `right.1`).
+
+!!! note "Rules written for LIMA 3.2 and before"
+    When a group or a sub-automaton was the whole context, the actions designated
+    its elements without the group level (`right.2` for `right.1.2`), unlike the
+    constraints. They now use the same index as the constraints: such actions must
+    be updated, as they no longer apply to any token.
+
 ## Other syntax elements
 
 The use of an escape character (\\) allows to introduce in the definition of units the reserved characters of the format `() [] {} ^ | @ $ &`, without them being interpreted.

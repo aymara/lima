@@ -64,14 +64,13 @@ inline QByteArray compileRules(const QString& rules, const QString& outputDir)
   return file.readAll();
 }
 
-// Compiles the rules file tests/src/rules/<rules> and returns the words (as
-// their numbers in the compiled rules, e.g. "#wordT:'4'") of the transitions
-// that carry a constraint, sorted and without duplicates: it tells on which
-// elements the constraints have been placed, independently of the structure
-// of the automaton. The words are numbered by order of appearance in the
-// rule, so two rules with the same words in the same order have the same
-// numbers. Empty on failure.
-inline QStringList constrainedWords(const QString& rules, const QString& outputDir)
+// Compiles the rules file tests/src/rules/<rules> and returns, for the
+// transitions that carry a constraint, the capture <capture> of
+// 'right.3'#wordT:'6'+[ (1: the transition id, used by the actions with an
+// element argument; 2: the word), sorted and without duplicates. Empty on
+// failure.
+inline QStringList constrainedTransitions(const QString& rules,
+                                          const QString& outputDir, int capture)
 {
   if (compileRules(rules, outputDir).isEmpty())
   {
@@ -90,16 +89,33 @@ inline QStringList constrainedWords(const QString& rules, const QString& outputD
     return {};
   }
   // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]]
-  static const QRegularExpression constrained(R"((#wordT:'\d+')\+\[)");
-  QStringList words;
+  static const QRegularExpression constrained(R"('([a-z0-9.]+)'(#wordT:'\d+')\+\[)");
+  QStringList result;
   auto it = constrained.globalMatch(QString::fromUtf8(process.readAllStandardOutput()));
   while (it.hasNext())
   {
-    words << it.next().captured(1);
+    result << it.next().captured(capture);
   }
-  words.sort();
-  words.removeDuplicates();
-  return words;
+  result.sort();
+  result.removeDuplicates();
+  return result;
+}
+
+// The words (as their numbers in the compiled rules, e.g. "#wordT:'4'") of
+// the transitions that carry a constraint: it tells on which elements the
+// constraints have been placed, independently of the structure of the
+// automaton. The words are numbered by order of appearance in the rule, so
+// two rules with the same words in the same order have the same numbers.
+inline QStringList constrainedWords(const QString& rules, const QString& outputDir)
+{
+  return constrainedTransitions(rules, outputDir, 2);
+}
+
+// The ids of the transitions that carry a constraint (e.g. "right.1.3"),
+// which the actions with an element argument designate
+inline QStringList constrainedIds(const QString& rules, const QString& outputDir)
+{
+  return constrainedTransitions(rules, outputDir, 1);
 }
 
 #endif

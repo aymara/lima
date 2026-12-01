@@ -95,6 +95,7 @@ class RuleString
   void initPart(const LimaString& str, AutomatonString& part,
                 const std::vector<Gazeteer>& gazeteers,
                 const std::vector<SubAutomaton>& subAutomatons);
+  static void removeUnitSequences(AutomatonString& part);
 
   void treatConstraints(const LimaString& str,
                         MediaId language,

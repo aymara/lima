@@ -64,6 +64,41 @@ void SubPartInGroupTest::subPartInGroup()
   QCOMPARE(words, expected);
 }
 
+// The actions with an element argument (e.g. SetEntityFeature(right.1.3,...))
+// designate the element by the id of its transition: it must be the index of
+// the constraint on this element
+void SubPartInGroupTest::transitionIdIsConstraintIndex_data()
+{
+  QTest::addColumn<QString>("rules");
+  QTest::addColumn<QString>("index");
+
+  QTest::newRow("group") << "subpart-in-group.rules" << "right.1.3";
+  QTest::newRow("sub-automaton") << "subpart-in-subautomaton.rules" << "right.1.3";
+  QTest::newRow("sub-automaton without alternative")
+      << "subpart-in-pair.rules" << "right.1.2";
+  QTest::newRow("group in a sequence")
+      << "subpart-in-sequence-group.rules" << "right.1.3";
+  QTest::newRow("sub-automaton in a sequence")
+      << "subpart-in-sequence-subautomaton.rules" << "right.1.3";
+  QTest::newRow("sub-automaton without alternative in a sequence")
+      << "subpart-in-sequence-pair.rules" << "right.1.2";
+  QTest::newRow("sub-automaton in the left context")
+      << "subpart-in-left-subautomaton.rules" << "left.2.3";
+  QTest::newRow("group before an alternative")
+      << "subpart-before-alternative.rules" << "right.3";
+  QTest::newRow("flat") << "subpart-in-group-flat.rules" << "right.3";
+}
+
+void SubPartInGroupTest::transitionIdIsConstraintIndex()
+{
+  QFETCH(QString, rules);
+  QFETCH(QString, index);
+  QTemporaryDir outputDir;
+  QVERIFY(outputDir.isValid());
+
+  QCOMPARE(constrainedIds(rules, outputDir.path()), QStringList{index});
+}
+
 void SubPartInGroupTest::otherSubPartDiffers()
 {
   // Checks that the comparison above is meaningful: a constraint on another

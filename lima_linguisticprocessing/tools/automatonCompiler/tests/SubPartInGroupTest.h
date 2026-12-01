@@ -27,6 +27,8 @@ class SubPartInGroupTest : public QObject
 private Q_SLOTS:
   void subPartInGroup_data();
   void subPartInGroup();
+  void transitionIdIsConstraintIndex_data();
+  void transitionIdIsConstraintIndex();
   void otherSubPartDiffers();
 };
 

@@ -119,8 +119,8 @@ m_actionsWithOneArgument()
   }
 
   //simplify automatonStrings (help building minimal automata)
-  m_left.removeUnitSequences();
-  m_right.removeUnitSequences();
+  removeUnitSequences(m_left);
+  removeUnitSequences(m_right);
 
 #ifdef DEBUG_LP
   LDEBUG << "left=" << Common::Misc::limastring2utf8stdstring(m_left.getStringDebug());
@@ -150,6 +150,25 @@ RuleString& RuleString::operator = (const RuleString& r) {
   m_actions=r.m_actions;
   m_actionsWithOneArgument=r.m_actionsWithOneArgument;
   return *this;
+}
+
+//***********************************************************************
+// remove the sequences of one element of a part of the rule, but for a
+// group or a sub-automaton of several elements that is the whole part: it
+// keeps its level, so that the transition ids of its elements, used by the
+// actions (e.g. SetEntityFeature(right.1.3,...)), are the indexes used by the
+// constraints (right.1.3 in petit::%NounGroup:A:, issue #43). Without it,
+// they would be right.1 to right.3.
+//***********************************************************************
+void RuleString::removeUnitSequences(AutomatonString& part) {
+  if (part.isSequence() && part.getParts().size() == 1
+      && part.getParts().front().isSequence()
+      && part.getParts().front().getParts().size() > 1) {
+    part.getParts().front().removeUnitSequences();
+  }
+  else {
+    part.removeUnitSequences();
+  }
 }
 
 //***********************************************************************
