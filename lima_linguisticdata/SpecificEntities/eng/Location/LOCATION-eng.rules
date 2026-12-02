@@ -163,8 +163,6 @@ Place:@Capitalized?:(@Capitalized|of the Vosges|of the Bastille)?:ODO:
 =>AppendEntityFeature(trigger,"kind")
 =>AppendEntityFeature(left,"name")
 =>AppendEntityFeature(right.1,"name")
-=>AppendEntityFeature(right.2,"name")
-=>AppendEntityFeature(right.3,"name")
 =<ClearEntityFeatures()
 =>NormalizeEntity()
 

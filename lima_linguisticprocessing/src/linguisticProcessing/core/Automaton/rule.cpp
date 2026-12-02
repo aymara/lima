@@ -293,7 +293,11 @@ bool Rule::executeActions(const LinguisticAnalysisStructure::AnalysisGraph& grap
         LDEBUG << "Rule::executeActions: check vertex "
               << matchElmt->m_elem.first << " with " << matchElmt->getRuleElemtId();
 #endif
-        if( (matchElmt->getRuleElemtId()).startsWith(ruelElemtId) ) {
+        // the element itself or the elements it contains: right.1 designates
+        // right.1 and right.1.2, but not right.10
+        const auto& matchElemtId = matchElmt->getRuleElemtId();
+        if( matchElemtId == ruelElemtId
+            || matchElemtId.startsWith(ruelElemtId + QLatin1Char('.')) ) {
 #ifdef DEBUG_LP
           LDEBUG << "Rule::executeActions: found " << matchElmt->m_elem.first;
 #endif

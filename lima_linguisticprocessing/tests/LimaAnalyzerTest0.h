@@ -41,6 +41,7 @@ private Q_SLOTS:
   void test_analyzeText_model_relation_missing_from_config();
   void test_compile_rules();
   void test_rules_entities();
+  void test_rules_entity_features();
   // void test_forged_pipeline();
 
 private:

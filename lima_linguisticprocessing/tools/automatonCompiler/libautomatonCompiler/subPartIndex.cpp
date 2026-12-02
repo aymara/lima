@@ -104,8 +104,11 @@ void SubPartIndex::init(const LimaString& str,
       LimaString value;
       for (; sub != sub_end; sub++) {
         if ((*sub).findAttribute(index,value)) {
-          init(value+subIndex,subAutomatons);
-          break;
+          // the name stands for its value at this level: head.2 with head=4
+          // is 4.2. The sub-index is parsed with it, not again below.
+          init(subIndex.isEmpty() ? value : value + sep + subIndex,
+               subAutomatons);
+          return;
         }
       }
       if (sub == sub_end) {

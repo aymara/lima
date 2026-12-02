@@ -87,6 +87,12 @@ void SubPartInGroupTest::transitionIdIsConstraintIndex_data()
   QTest::newRow("group before an alternative")
       << "subpart-before-alternative.rules" << "right.3";
   QTest::newRow("flat") << "subpart-in-group-flat.rules" << "right.3";
+  QTest::newRow("single token") << "element-single.rules" << "right.1";
+  QTest::newRow("single alternative") << "element-alternative.rules" << "right.1";
+  QTest::newRow("named index with a sub-index")
+      << "element-named-subindex.rules" << "right.1.2.2";
+  QTest::newRow("no-keep group without parentheses")
+      << "element-nokeep-group.rules" << "right.1.2";
 }
 
 void SubPartInGroupTest::transitionIdIsConstraintIndex()

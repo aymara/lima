@@ -88,8 +88,10 @@ inline QStringList constrainedTransitions(const QString& rules,
                << process.readAllStandardError().right(2000);
     return {};
   }
-  // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]]
-  static const QRegularExpression constrained(R"('([a-z0-9.]+)'(#wordT:'\d+')\+\[)");
+  // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]], with
+  // underscores around the word of a transition not kept: #_wordT:'6'_
+  static const QRegularExpression constrained(
+      R"('([a-z0-9.]+)'#_?(wordT:'\d+')_?\+\[)");
   QStringList result;
   auto it = constrained.globalMatch(QString::fromUtf8(process.readAllStandardOutput()));
   while (it.hasNext())

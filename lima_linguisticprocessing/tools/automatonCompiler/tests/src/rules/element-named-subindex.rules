@@ -1,0 +1,13 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# A named index followed by a sub-index: right.1.head.2 is right.1.2.2
+define subautomaton Pair {
+ pattern=gros (loup chat) lent
+ head=2
+}
+
+petit::%Pair:A:
++LengthInInterval(right.1.head.2,"1,5")

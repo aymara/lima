@@ -123,7 +123,7 @@ m_isSplittedLast(false)
   LDEBUG << "AutomatonString: building automaton from : " << s;
 #endif
 
-  init(str,gazeteers,subAutomatons,0,str.size());
+  init(s,gazeteers,subAutomatons,0,s.size());
 
 #ifdef DEBUG_LP
   LDEBUG << "AutomatonString:BUILT:" << getStringDebug();
