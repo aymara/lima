@@ -228,8 +228,8 @@ $NC::@PrepComp $DET? $ADV{0-3} $ADJ? ($NC|$NP) @TensedVerbSuj:SYNTACTIC_RELATION
 # TODO devrait etre dans hetero mais gene par simplification
 
 @TensedVerbSuj:%NounGroup @PonctuFaible? @PronRelCa %AdvGroup? (@PronPersSuj|@PronIndef)::SYNTACTIC_RELATION:
-+SecondUngovernedBy(trigger.1,left.1.1.3,"ANY")
-+CreateRelationBetween(trigger.1,left.1.1.3,"MOD_N")
++SecondUngovernedBy(trigger.1,left.1.3,"ANY")
++CreateRelationBetween(trigger.1,left.1.3,"MOD_N")
 =>AddRelationInGraph()
 =<ClearStoredRelations()
 

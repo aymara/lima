@@ -561,7 +561,10 @@ parseGroup(const LimaString& str,
   if ((nextSepSeq == -1 || nextGroupEnd <= nextSepSeq) && (nextSepAlt == -1 || nextGroupEnd <= nextSepAlt)) {
     // default type for unit group is sequence
     m_type=SEQUENCE;
-    m_artificialSequence=true;
+    // parseGroup is called recursively on the same group for each of its
+    // elements: only a group with a single element is artificial, not the
+    // last element of a longer sequence such as (a (b|c) d) (issue #43)
+    m_artificialSequence=m_parts.empty();
     if (nextGroupEnd > begin && begin < str.size()-1) {
       m_parts.push_back(AutomatonString(str,gazeteers,subAutomatons,begin,nextGroupEnd-begin));
     }
@@ -1012,10 +1015,30 @@ void AutomatonString::parseUnit(const LimaString& str,
       oss << "unknown subautomaton" << Common::Misc::limastring2utf8stdstring(str.mid(newBegin+1,newSize-1));
       throw AutomatonCompilerException(oss.str());
     }
+    // The pattern of a sub-automaton is parenthesized, so its automaton
+    // string is an artificial sequence around the group of the pattern: take
+    // the group itself (when it has no modifier or constraint, which would be
+    // lost), so that the index N of %Sub.N is the Nth element of the pattern
+    // (issue #43)
+    const AutomatonString* sub = &(*it).getAutomatonString();
+    if (sub->isArtificialSequence() && sub->getParts().size() == 1
+        && !sub->getParts()[0].hasModifiers()
+        && !sub->getParts()[0].hasConstraint()) {
+      sub = &sub->getParts()[0];
+    }
     // copy only type, parts and unit (other are set by modifiers)
-    setType((*it).getAutomatonString().getType());
-    m_parts=(*it).getAutomatonString().getParts();
-    m_unit=(*it).getAutomatonString().getUnitString();
+    setType(sub->getType());
+    m_parts=sub->getParts();
+    m_unit=sub->getUnitString();
+    // ... and put it in an artificial sequence, so that the sub-automaton is
+    // one element (right.1 in petit::%Sub:A:), as a group is: the artificial
+    // sequence is removed when the sub-automaton is in a sequence with other
+    // elements (petit::%Sub grand:A:)
+    AutomatonString element(*this);
+    reinit();
+    m_type = SEQUENCE;
+    m_artificialSequence = true;
+    m_parts.push_back(element);
   }
   else {
     setType(UNIT);

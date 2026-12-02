@@ -137,7 +137,7 @@ thirty-first
 @month:(@numdayAsNumeric|t_ordinal_integer) of?:(,? @numyear)?:DATE:
 =>SetEntityFeature(trigger,"month")
 =>SetEntityFeature(left.1,"numday")
-=>SetEntityFeature(right.2,"numyear")
+=>SetEntityFeature(right.1.2,"numyear")
 =>NormalizeEntity()
 =<ClearEntityFeatures()
 =>NormalizeDate()
@@ -148,7 +148,7 @@ thirty-first
 @month:@numdayAsWord{1-2} of?:(,? @numyear)?:DATE:
 =>SetEntityFeature(trigger,"month")
 =>AppendEntityFeature(left.1,"numday")
-=>SetEntityFeature(right.2,"numyear")
+=>SetEntityFeature(right.1.2,"numyear")
 =>NormalizeEntity()
 =<ClearEntityFeatures()
 =>NormalizeDate()

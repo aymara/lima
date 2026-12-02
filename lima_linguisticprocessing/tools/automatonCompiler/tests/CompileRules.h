@@ -12,26 +12,37 @@
 #include <QDir>
 #include <QFile>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QString>
+#include <QStringList>
+
+// The compile-rules built with this test (set by CMake), else from PATH
+inline QString compileRulesProgram()
+{
+  return qEnvironmentVariable("COMPILE_RULES", "compile-rules");
+}
+
+// The rules file declares "using modex TEST-modex.xml", found in LIMA_CONF.
+// The directories are given explicitly, as when LIMA compiles its own
+// rules: by default, compile-rules would also search the user's directories
+// (e.g. ~/.local/share/lima), whose plugins may not match this build.
+inline QStringList compileRulesConfigArguments()
+{
+  return {"--configDir=" + qEnvironmentVariable("LIMA_CONF"),
+          "--resourcesDir=" + qEnvironmentVariable("LIMA_RESOURCES"),
+          "--language=ud", "--modex=TEST-modex.xml"};
+}
 
 // Compiles the rules file tests/src/rules/<rules> into <outputDir>/<rules>.bin
 // and returns the content of the compiled file (empty on failure).
 inline QByteArray compileRules(const QString& rules, const QString& outputDir)
 {
-  // The compile-rules built with this test (set by CMake), else from PATH
-  auto compileRules = qEnvironmentVariable("COMPILE_RULES", "compile-rules");
   auto rulesDir = qEnvironmentVariable("RULES_DIR");
   auto output = QDir(outputDir).filePath(rules + ".bin");
   QProcess process;
-  process.setProgram(compileRules);
-  // The rules file declares "using modex TEST-modex.xml", found in LIMA_CONF.
-  // The directories are given explicitly, as when LIMA compiles its own
-  // rules: by default, compile-rules would also search the user's directories
-  // (e.g. ~/.local/share/lima), whose plugins may not match this build.
-  process.setArguments({"--configDir=" + qEnvironmentVariable("LIMA_CONF"),
-                        "--resourcesDir=" + qEnvironmentVariable("LIMA_RESOURCES"),
-                        "--language=ud", "--modex=TEST-modex.xml",
-                        "-o" + output, QDir(rulesDir).filePath(rules)});
+  process.setProgram(compileRulesProgram());
+  process.setArguments(compileRulesConfigArguments()
+                       << "-o" + output << QDir(rulesDir).filePath(rules));
   process.start();
   if (!process.waitForFinished(120000))
   {
@@ -51,6 +62,60 @@ inline QByteArray compileRules(const QString& rules, const QString& outputDir)
     return {};
   }
   return file.readAll();
+}
+
+// Compiles the rules file tests/src/rules/<rules> and returns, for the
+// transitions that carry a constraint, the capture <capture> of
+// 'right.3'#wordT:'6'+[ (1: the transition id, used by the actions with an
+// element argument; 2: the word), sorted and without duplicates. Empty on
+// failure.
+inline QStringList constrainedTransitions(const QString& rules,
+                                          const QString& outputDir, int capture)
+{
+  if (compileRules(rules, outputDir).isEmpty())
+  {
+    return {};
+  }
+  QProcess process;
+  process.setProgram(compileRulesProgram());
+  process.setArguments(compileRulesConfigArguments()
+                       << "--bin" << QDir(outputDir).filePath(rules + ".bin"));
+  process.start();
+  if (!process.waitForFinished(120000)
+      || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
+  {
+    qWarning() << "compile-rules --bin failed on" << rules << ":"
+               << process.readAllStandardError().right(2000);
+    return {};
+  }
+  // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]]
+  static const QRegularExpression constrained(R"('([a-z0-9.]+)'(#wordT:'\d+')\+\[)");
+  QStringList result;
+  auto it = constrained.globalMatch(QString::fromUtf8(process.readAllStandardOutput()));
+  while (it.hasNext())
+  {
+    result << it.next().captured(capture);
+  }
+  result.sort();
+  result.removeDuplicates();
+  return result;
+}
+
+// The words (as their numbers in the compiled rules, e.g. "#wordT:'4'") of
+// the transitions that carry a constraint: it tells on which elements the
+// constraints have been placed, independently of the structure of the
+// automaton. The words are numbered by order of appearance in the rule, so
+// two rules with the same words in the same order have the same numbers.
+inline QStringList constrainedWords(const QString& rules, const QString& outputDir)
+{
+  return constrainedTransitions(rules, outputDir, 2);
+}
+
+// The ids of the transitions that carry a constraint (e.g. "right.1.3"),
+// which the actions with an element argument designate
+inline QStringList constrainedIds(const QString& rules, const QString& outputDir)
+{
+  return constrainedTransitions(rules, outputDir, 1);
 }
 
 #endif

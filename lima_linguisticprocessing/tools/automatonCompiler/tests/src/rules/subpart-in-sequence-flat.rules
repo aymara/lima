@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #43: the same rules written without the group: right.3 is "chien"
+petit::le? (très{0-2} grand|chat|et){0-n} chien et:A:
++LengthInInterval(right.3,"1,5")

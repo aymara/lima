@@ -229,6 +229,22 @@ Example accessing the third element of the second element of the left context (t
     =>AddRelationInGraph()
     =<ClearStoredRelations()
 
+A group (`(...)`) or a sub-automaton is one element of its context, whatever it
+contains and wherever it is: `left.2.3` is the third element of the pattern of
+`%NounGroup`, the second element of the left context, and it would be
+`left.1.3` in `@Copule:%NounGroup:...` as in `@Copule:%NounGroup @ClosQuot:...`.
+
+!!! note "Rules written for LIMA 3.2 and before"
+    The compilers of LIMA 3.2 and before were inconsistent
+    ([#43](https://github.com/aymara/lima/issues/43)): a group or the pattern of a
+    sub-automaton could be flattened into the context when a `|` came after its
+    beginning (`right.3` instead of `right.1.3`), and a sub-automaton followed or
+    preceded by other elements had an additional level (`right.1.1.3` instead of
+    `right.1.3`). Rules written around these behaviours must be updated: the
+    compiler now reports most of them as errors (`trying to get a subpart in a
+    unit element`, `subpart index ... out of group`), but an index into a
+    flattened group may silently designate another element.
+
 Instead of a number, an element of a sub-automaton can be designated by a name
 defined in the sub-automaton with a `name=position` line (or `index name=position`),
 so that the rules do not depend on the structure of its pattern:
@@ -265,6 +281,21 @@ The actions are defined following the constraints (or in the following lines) by
 * `=<Otherwise() indicates that the _Otherwise_ action will be taken in case of failure.
 
 As with constraints, a complement can be passed to the function.
+
+Some actions, like `SetEntityFeature`, take an element of the rule as first
+argument, with the same dot notation as the constraints. The action applies
+to every matched token whose position starts with this argument: `right.1`
+designates all the elements of a group or sub-automaton that is the first
+element of the right context, `right.1.3` its third element.
+`=>SetEntityFeature(right.1.2,"numyear")` sets the year in
+`@month:@numday:(,? @numyear)?:DATE:`. When a context has a single token, it is
+designated by the name of the context alone (`right`, not `right.1`).
+
+!!! note "Rules written for LIMA 3.2 and before"
+    When a group or a sub-automaton was the whole context, the actions designated
+    its elements without the group level (`right.2` for `right.1.2`), unlike the
+    constraints. They now use the same index as the constraints: such actions must
+    be updated, as they no longer apply to any token.
 
 ## Other syntax elements
 

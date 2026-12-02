@@ -117,3 +117,27 @@ add_test(
     LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
     $<TARGET_FILE:RepetitionInAlternativeTest>
   )
+
+########### next test ###############
+
+# Issue #43: the index of an element of a group or of a sub-automaton
+# containing an alternative.
+SET(SubPartInGroupTest_SRCS
+   SubPartInGroupTest.cpp
+)
+
+add_executable(SubPartInGroupTest ${SubPartInGroupTest_SRCS})
+
+target_link_libraries(SubPartInGroupTest
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+  NAME SubPartInGroupTest
+  COMMAND  ${CMAKE_COMMAND} -E env
+    COMPILE_RULES=$<TARGET_FILE:compile-rules>
+    RULES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/rules
+    LIMA_CONF=${CMAKE_CURRENT_SOURCE_DIR}/src/conf${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/config${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/lib
+    LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
+    $<TARGET_FILE:SubPartInGroupTest>
+  )
