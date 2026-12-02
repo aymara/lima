@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# A single token: right.1, as in the constraints
+petit::chien:A:
++LengthInInterval(right.1,"1,5")

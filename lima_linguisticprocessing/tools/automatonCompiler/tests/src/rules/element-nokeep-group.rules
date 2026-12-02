@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# A no-keep group without parentheses: [gros loup] is [(gros loup)]
+petit::[gros loup] chien:A:
++LengthInInterval(right.1.2,"1,5")

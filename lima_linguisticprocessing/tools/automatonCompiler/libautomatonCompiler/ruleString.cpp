@@ -153,18 +153,27 @@ RuleString& RuleString::operator = (const RuleString& r) {
 }
 
 //***********************************************************************
-// remove the sequences of one element of a part of the rule, but for a
-// group or a sub-automaton of several elements that is the whole part: it
-// keeps its level, so that the transition ids of its elements, used by the
-// actions (e.g. SetEntityFeature(right.1.3,...)), are the indexes used by the
-// constraints (right.1.3 in petit::%NounGroup:A:, issue #43). Without it,
-// they would be right.1 to right.3.
+// remove the sequences of one element of a part of the rule, but for the
+// part itself when it has a single element: it keeps its level, so that the
+// transition ids, used by the actions with an element argument (e.g.
+// SetEntityFeature(right.1,...)), are the indexes used by the constraints.
+// Without it, the single element of petit::chien:A: would be right instead
+// of right.1, and the elements of a group or sub-automaton that is the whole
+// part (petit::%NounGroup:A:) right.1 to right.3 instead of right.1.1 to
+// right.1.3 (issue #43).
 //***********************************************************************
 void RuleString::removeUnitSequences(AutomatonString& part) {
-  if (part.isSequence() && part.getParts().size() == 1
-      && part.getParts().front().isSequence()
-      && part.getParts().front().getParts().size() > 1) {
+  if (part.isSequence() && part.getParts().size() == 1) {
     part.getParts().front().removeUnitSequences();
+  }
+  else if (!part.isSequence() && !part.empty()) {
+    // a single token (a unit), a gazeteer (simple, or an alternative when it
+    // holds categories) or an alternative is the whole part: put it in a
+    // sequence, with its modifiers, as its first element
+    AutomatonString element(part);
+    part.reinit();
+    part.setType(SEQUENCE);
+    part.getParts().push_back(element);
   }
   else {
     part.removeUnitSequences();

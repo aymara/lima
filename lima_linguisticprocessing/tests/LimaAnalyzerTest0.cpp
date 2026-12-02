@@ -485,4 +485,49 @@ void LimaAnalyzerTest0::test_rules_entities() {
     QVERIFY(result.find("RulesEntity.WORD") == std::string::npos);
 }
 
+// The actions with an element argument designate it as the constraints do:
+// trigger.1 is the trigger, right.1 the single token of the right context.
+// NormalizeDate makes the date of the features they set: without them, the
+// year and the month are unknown.
+void LimaAnalyzerTest0::test_rules_entity_features() {
+    LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error || lima.analyzeText("Python.").empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    lima.error = false;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto rules = writeFile(dir, "features.rules",
+        "set encoding=utf8\nusing groups RulesFeature\n"
+        "set defaultAction=>CreateSpecificEntity()\n"
+        "July::t_integer:RulesFeature.DATE:\n"
+        "=>SetEntityFeature(trigger.1,\"month\")\n"
+        "=>SetEntityFeature(right.1,\"numyear\")\n"
+        "=>NormalizeEntity()\n"
+        "=<ClearEntityFeatures()\n"
+        "=>NormalizeDate()\n");
+    auto bin = dir.filePath("features.bin").toStdString();
+    QVERIFY(lima.addEntityType("RulesFeature", "DATE"));
+    QVERIFY2(lima.compileRules("ud-eng", rules, bin), lima.errorMessage.c_str());
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesFeatureMicros",
+        "class": "SpecificEntitiesMicros", "RulesFeature.DATE": ["PROPN"]})"));
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesFeatureRules",
+        "class": "AutomatonRecognizer", "rules": ""})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesFeatureRecognition",
+        "class": "ApplyRecognizer", "automaton": "RulesFeatureRules",
+        "applyOnGraph": "PosGraph", "useSentenceBounds": "no"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesFeaturePipeline",
+        "class": "ProcessUnitPipeline", "processUnitSequence": ["RnnTokenizer",
+        "RnnTokensAnalyzer", "RnnDependencyParser", "RulesFeatureRecognition",
+        "conllDumper"]})"));
+    QVERIFY2(lima.addPipeline("deepud-features", "ud-eng", "RulesFeaturePipeline"),
+             lima.errorMessage.c_str());
+    QVERIFY2(lima.loadRecognizerRules("ud-eng", "RulesFeatureRules", bin),
+             lima.errorMessage.c_str());
+
+    auto result = lima.analyzeText("It rained in July 2015.", "ud-eng", "deepud-features");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(result.find("RulesFeature.DATE") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("2015-07") != std::string::npos, result.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)

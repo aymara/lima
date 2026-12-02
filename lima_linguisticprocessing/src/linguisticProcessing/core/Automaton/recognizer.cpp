@@ -347,7 +347,7 @@ uint64_t Recognizer::testSetOfRules(const TransitionUnit& trigger,
     bool match = gazeteerTrigger->matchPath(graph, position, end, &searchGraph, analysis, token, vertices, data);
     if( match ) {
       for( std::deque<LinguisticGraphVertex>::const_iterator vIt = vertices.begin(); vIt != vertices.end() ; vIt++ ) {
-        triggermatch.addBackVertex(*vIt,trigger.keep(),"trigger");
+        triggermatch.addBackVertex(*vIt,trigger.keep(),"trigger.1");
         right=*vIt;
       }
       if (trigger.isHead()) {
@@ -357,7 +357,9 @@ uint64_t Recognizer::testSetOfRules(const TransitionUnit& trigger,
     }
   }
   else {
-    triggermatch.addBackVertex(position,trigger.keep(),"trigger");
+    // trigger.1, as in the constraints: the actions on trigger and on
+    // trigger.1 apply to it (see Rule::executeActions)
+    triggermatch.addBackVertex(position,trigger.keep(),"trigger.1");
     if (trigger.isHead()) {
       triggermatch.setHead(position);
     }

@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# A single alternative: right.1, whatever the option
+petit::(chien|chat):A:
++LengthInInterval(right.1,"1,5")

@@ -150,7 +150,7 @@ The following table gives the possible operations. Elements noted _elt_ are eith
 
 #### Boundaries of the expression
 
-Sometimes, one wants to use some tokens in the rules because they are useful to indicate a context but they must not be part of the recognized expression. This is indicated by surrounding these portions of expressions by square brackets `[...]`. These brackets can be placed around single units or complex expressions: in case of a complex expression, the whole expression must be enclosed in parentheses, as in the following example:
+Sometimes, one wants to use some tokens in the rules because they are useful to indicate a context but they must not be part of the recognized expression. This is indicated by surrounding these portions of expressions by square brackets `[...]`. These brackets can be placed around single units or complex expressions: a complex expression is a group, as if it were enclosed in parentheses (`[word1 word2]` is `[(word1 word2)]`, whose elements are designated by `left.1.1` and `left.1.2` when it is the first element of the left context), as in the following example:
 
 ```
 [(word1 word2 (@A|$NOUN))]
@@ -283,19 +283,27 @@ The actions are defined following the constraints (or in the following lines) by
 As with constraints, a complement can be passed to the function.
 
 Some actions, like `SetEntityFeature`, take an element of the rule as first
-argument, with the same dot notation as the constraints. The action applies
-to every matched token whose position starts with this argument: `right.1`
-designates all the elements of a group or sub-automaton that is the first
-element of the right context, `right.1.3` its third element.
+argument, with the same index as the constraints. The action applies to this
+element and to all the elements it contains: `right.1` designates all the
+elements of a group or sub-automaton that is the first element of the right
+context, `right.1.3` its third element, and `right` the whole right context.
 `=>SetEntityFeature(right.1.2,"numyear")` sets the year in
-`@month:@numday:(,? @numyear)?:DATE:`. When a context has a single token, it is
-designated by the name of the context alone (`right`, not `right.1`).
+`@month:@numday:(,? @numyear)?:DATE:`, `=>SetEntityFeature(trigger.1,"day")`
+(or `trigger`) the day in the trigger. Only numeric indexes are allowed in
+actions: the named indexes of the sub-automatons (`right.1.head`) and `first`,
+`last`, `next` and `current` designate nothing.
 
 !!! note "Rules written for LIMA 3.2 and before"
-    When a group or a sub-automaton was the whole context, the actions designated
-    its elements without the group level (`right.2` for `right.1.2`), unlike the
-    constraints. They now use the same index as the constraints: such actions must
-    be updated, as they no longer apply to any token.
+    The actions designated some elements differently from the constraints, and
+    now use the same index:
+
+    * the single token or gazeteer of a context was `left` or `right` (now also
+      `left.1` or `right.1`), and `trigger.1` designated nothing;
+    * when a group or a sub-automaton was the whole context, its elements had no
+      group level (`right.2` for `right.1.2`): such actions must be updated, as
+      they no longer apply to any token;
+    * an argument designated all the elements whose index starts with it:
+      `right.1` also designated `right.10` to `right.19`.
 
 ## Other syntax elements
 

@@ -88,8 +88,11 @@ inline QStringList constrainedTransitions(const QString& rules,
                << process.readAllStandardError().right(2000);
     return {};
   }
-  // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]]
-  static const QRegularExpression constrained(R"('([a-z0-9.]+)'(#wordT:'\d+')\+\[)");
+  // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]], with
+  // underscores around the word of a transition not kept: #_wordT:'6'_, and
+  // for a gazeteer: 0 -> 1['right.1'#gazetteerT(chiens:(chat,chien)+[...]]
+  static const QRegularExpression constrained(
+      R"('([a-z0-9.]+)'#(_?(?:wordT:'\d+'|gazetteerT\(\w+:\([^)]*\))_?)\+\[)");
   QStringList result;
   auto it = constrained.globalMatch(QString::fromUtf8(process.readAllStandardOutput()));
   while (it.hasNext())
@@ -101,7 +104,8 @@ inline QStringList constrainedTransitions(const QString& rules,
   return result;
 }
 
-// The words (as their numbers in the compiled rules, e.g. "#wordT:'4'") of
+// The words (as their numbers in the compiled rules, e.g. "wordT:'4'", or
+// "_wordT:'4'_" when the word is not kept) of
 // the transitions that carry a constraint: it tells on which elements the
 // constraints have been placed, independently of the structure of the
 // automaton. The words are numbered by order of appearance in the rule, so

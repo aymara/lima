@@ -230,17 +230,23 @@ bool MediaProcessorsPrivate::initPipeline(
           << entryItr->second;
 #endif
   std::shared_ptr<MediaProcessUnit> pu = nullptr;
+  std::string reason;
   try
   {
     pu = manager->getObject( entryItr->second );
   }
-  catch (const InvalidConfiguration& e)
+  catch (const std::exception& e)
   {
+    // the reason why a unit of the pipeline could not be created (e.g. a
+    // missing or invalid model): without it, the error only says that the
+    // pipeline is not defined
+    reason = e.what();
   }
   if (pu == nullptr)
   {
     PROCESSORSLOGINIT;
-    LERROR << "no process unit '" << entryItr->second << "' for media " << mediaStr;
+    LERROR << "no process unit '" << entryItr->second << "' for media " << mediaStr
+           << (reason.empty() ? std::string() : ": " + reason);
     return false;
   }
   auto  pipeline =  std::dynamic_pointer_cast<MediaProcessUnitPipeline> ( pu );

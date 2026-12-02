@@ -123,7 +123,7 @@ m_isSplittedLast(false)
   LDEBUG << "AutomatonString: building automaton from : " << s;
 #endif
 
-  init(str,gazeteers,subAutomatons,0,str.size());
+  init(s,gazeteers,subAutomatons,0,s.size());
 
 #ifdef DEBUG_LP
   LDEBUG << "AutomatonString:BUILT:" << getStringDebug();
@@ -674,6 +674,7 @@ void AutomatonString::removeArtificialSequences(const bool inSubPart) {
   switch (m_type) {
   case UNKNOWN_TYPE:
   case UNIT:
+  case SIMPLE_GAZETEER:
   case ALTERNATIVE: {
 //     LDEBUG << "no sequence";
     return;
@@ -1214,6 +1215,7 @@ AutomatonString& AutomatonString::findSubPart(std::vector <Lima::LinguisticProce
   case UNKNOWN_TYPE:
     throw ConstraintSyntaxException("trying to apply a constraint on empty automaton");
   case UNIT:
+  case SIMPLE_GAZETEER:
   case ALTERNATIVE: {
     if (index != 0) {
       throw ConstraintSyntaxException("trying to get a subpart in a unit element");
@@ -1248,6 +1250,7 @@ const AutomatonString& AutomatonString::findSubPart(std::vector <Lima::Linguisti
   case UNKNOWN_TYPE:
     throw ConstraintSyntaxException("trying to apply a constraint on empty automaton");
   case UNIT:
+  case SIMPLE_GAZETEER:
   case ALTERNATIVE: {
     if (index != 0) {
       throw ConstraintSyntaxException("trying to get a subpart in a unit element");

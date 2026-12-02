@@ -132,9 +132,8 @@ void SubPartIndexTest::namedIndexes()
 
 void SubPartIndexTest::namedIndexFollowedBySubIndex()
 {
-  // head.2 should be 4.2, but the value of the name and the rest of the index
-  // are concatenated without the separator (SubPartIndex::init).
-  QEXPECT_FAIL("", "the separator after a named index is lost: head.2 gives 42", Continue);
+  // head.2 is 4.2: the value of the name and the rest of the index are
+  // separated as in the index (it was 42 in LIMA 3.2 and before)
   QCOMPARE(toString(SubPartIndex(QStringLiteral("1.head.2"), subAutomatons())),
            QStringLiteral("1.4.2"));
 }
@@ -145,5 +144,12 @@ void SubPartIndexTest::unknownNamedIndex()
   QCOMPARE(toString(SubPartIndex(QStringLiteral("1.nohead"), subAutomatons())),
            QStringLiteral("1.0"));
   QCOMPARE(toString(SubPartIndex(QStringLiteral("1.nohead"), {})),
+           QStringLiteral("1.0"));
+  // A name standing for a name is an error too (head=head would loop).
+  SubAutomaton loop;
+  loop.setAutomatonName(QStringLiteral("Loop"));
+  loop.setPattern(QStringLiteral("($ADV? $ADJ)"));
+  loop.addAttribute(QStringLiteral("head"), QStringLiteral("head"));
+  QCOMPARE(toString(SubPartIndex(QStringLiteral("1.head"), {loop})),
            QStringLiteral("1.0"));
 }
