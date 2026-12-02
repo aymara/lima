@@ -1,0 +1,10 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+@chiens=(chien,chat)
+
+# A single gazeteer: right.1, as a single token
+petit::@chiens:A:
++LengthInInterval(right.1,"1,5")

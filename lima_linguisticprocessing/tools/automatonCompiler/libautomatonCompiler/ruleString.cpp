@@ -166,9 +166,10 @@ void RuleString::removeUnitSequences(AutomatonString& part) {
   if (part.isSequence() && part.getParts().size() == 1) {
     part.getParts().front().removeUnitSequences();
   }
-  else if (part.isUnit()) {
-    // a single token is parsed as a unit: put it in a sequence, with its
-    // modifiers, as its first element
+  else if (!part.isSequence() && !part.empty()) {
+    // a single token (a unit), a gazeteer (simple, or an alternative when it
+    // holds categories) or an alternative is the whole part: put it in a
+    // sequence, with its modifiers, as its first element
     AutomatonString element(part);
     part.reinit();
     part.setType(SEQUENCE);

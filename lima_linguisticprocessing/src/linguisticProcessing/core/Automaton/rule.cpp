@@ -286,6 +286,10 @@ bool Rule::executeActions(const LinguisticAnalysisStructure::AnalysisGraph& grap
       LDEBUG << "Rule::executeActions: check " << ruelElemtId << "for function " << actionItr->second.functionName();
 #endif
       const ConstraintFunction* functionAddr = actionItr->second.functionAddr();
+      if (result == nullptr) {
+        // a failed rule may have no match: no element to act on
+        continue;
+      }
       //  search for vertex which match same ruleElemntId as actionItr
       for( std::vector<MatchElement>::iterator matchElmt = result->begin() ;
           matchElmt != result->end() ; matchElmt++ ) {

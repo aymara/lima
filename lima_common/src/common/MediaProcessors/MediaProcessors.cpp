@@ -235,11 +235,11 @@ bool MediaProcessorsPrivate::initPipeline(
   {
     pu = manager->getObject( entryItr->second );
   }
-  catch (const InvalidConfiguration& e)
+  catch (const std::exception& e)
   {
     // the reason why a unit of the pipeline could not be created (e.g. a
-    // missing model): without it, the error only says that the pipeline is
-    // not defined
+    // missing or invalid model): without it, the error only says that the
+    // pipeline is not defined
     reason = e.what();
   }
   if (pu == nullptr)

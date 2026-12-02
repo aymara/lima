@@ -145,4 +145,11 @@ void SubPartIndexTest::unknownNamedIndex()
            QStringLiteral("1.0"));
   QCOMPARE(toString(SubPartIndex(QStringLiteral("1.nohead"), {})),
            QStringLiteral("1.0"));
+  // A name standing for a name is an error too (head=head would loop).
+  SubAutomaton loop;
+  loop.setAutomatonName(QStringLiteral("Loop"));
+  loop.setPattern(QStringLiteral("($ADV? $ADJ)"));
+  loop.addAttribute(QStringLiteral("head"), QStringLiteral("head"));
+  QCOMPARE(toString(SubPartIndex(QStringLiteral("1.head"), {loop})),
+           QStringLiteral("1.0"));
 }

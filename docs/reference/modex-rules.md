@@ -289,14 +289,16 @@ elements of a group or sub-automaton that is the first element of the right
 context, `right.1.3` its third element, and `right` the whole right context.
 `=>SetEntityFeature(right.1.2,"numyear")` sets the year in
 `@month:@numday:(,? @numyear)?:DATE:`, `=>SetEntityFeature(trigger.1,"day")`
-(or `trigger`) the day in the trigger.
+(or `trigger`) the day in the trigger. Only numeric indexes are allowed in
+actions: the named indexes of the sub-automatons (`right.1.head`) and `first`,
+`last`, `next` and `current` designate nothing.
 
 !!! note "Rules written for LIMA 3.2 and before"
     The actions designated some elements differently from the constraints, and
     now use the same index:
 
-    * the single token of a context was `left` or `right` (now also `left.1` or
-      `right.1`), and `trigger.1` designated nothing;
+    * the single token or gazeteer of a context was `left` or `right` (now also
+      `left.1` or `right.1`), and `trigger.1` designated nothing;
     * when a group or a sub-automaton was the whole context, its elements had no
       group level (`right.2` for `right.1.2`): such actions must be updated, as
       they no longer apply to any token;
