@@ -259,6 +259,8 @@ void RnnTokenizerPrivate::init(GroupConfigurationStructure& unitConfiguration)
   std::string udlang;
   MediaticData::single().getOptionValue("udlang", udlang);
   LOG_MESSAGE(LDEBUG, "RnnTokenizerPrivate::init lang_str=" << lang_str << ", udlang=" << udlang);
+  // fix_lang_codes sets udlang from the media (fra for ud-fra) when not given
+  auto udlangGiven = !udlang.empty();
 
   if (!fix_lang_codes(lang_str, udlang))
   {
@@ -274,7 +276,19 @@ void RnnTokenizerPrivate::init(GroupConfigurationStructure& unitConfiguration)
                                            .arg(lang_str).arg(model_name));
   if (model_file_name.isEmpty())
   {
-    throw InvalidConfiguration("RnnTokenizerPrivate::init: tokenizer model file not found.");
+    auto message = QString("RnnTokenizerPrivate::init: tokenizer model file "
+                           "RnnTokenizer/%1/%2.pt not found in %3")
+                     .arg(lang_str, model_name, resources_path);
+    if (!udlangGiven && model_prefix.contains("$udlang"))
+    {
+      message += " (no model selected: give it with the udlang option, "
+                 "e.g. udlang:fra-UD_French-MERGE)";
+    }
+    else
+    {
+      message += " (install it with lima_models.py -i <language>)";
+    }
+    throw InvalidConfiguration(message.toStdString());
   }
 
   // As the deeplima command does: the dictionary beside the model itself

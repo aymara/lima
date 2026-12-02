@@ -427,6 +427,21 @@ Options)");
   std::vector<RequestedHandler> requestedHandlers;
   std::map<std::string, AbstractAnalysisHandler*> handlers;
   auto media = Common::MediaticData::MediaticData::single().getMediaId(langs[0]);
+  // A pipeline whose units could not be created (e.g. a missing model) is
+  // not defined: stop here with the reason instead of failing on each file
+  if (MediaProcessors::single().getPipelineForId(media, pipeline) == nullptr)
+  {
+    std::cerr << "Cannot create the pipeline '" << pipeline << "' for "
+              << langs[0] << ": see the errors above." << std::endl;
+    if (langs[0].substr(0, 2) == "ud")
+    {
+      std::cerr << "The deep learning models are selected with "
+                << "--meta udlang:<model> (e.g. udlang:fra-UD_French-MERGE) "
+                << "and installed with lima_models.py -i <language>."
+                << std::endl;
+    }
+    return EXIT_FAILURE;
+  }
   std::set<std::string> pipelineHandlerNames;
   for (const auto& pipelineHandler: pipelineHandlers(media, pipeline))
   {
