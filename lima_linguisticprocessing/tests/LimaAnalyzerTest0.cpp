@@ -378,4 +378,111 @@ void LimaAnalyzerTest0::test_analyzeText_second_text_relations() {
     QVERIFY(second.find("\t0\troot\t") != std::string::npos);
 }
 
+namespace
+{
+/** Writes text to the file path of dir, returns its path */
+std::string writeFile(const QTemporaryDir& dir, const QString& name,
+                      const QByteArray& text)
+{
+  QFile file(dir.filePath(name));
+  if (!file.open(QIODevice::WriteOnly))
+    return std::string();
+  file.write(text);
+  return dir.filePath(name).toStdString();
+}
+
+/** ModEx rules making word an entity group.WORD */
+QByteArray rulesOf(const QByteArray& group, const QByteArray& word)
+{
+  return "set encoding=utf8\nusing groups " + group + "\n"
+    "set defaultAction=>CreateSpecificEntity()\n"
+    + word + ":::" + group + ".WORD:\n";
+}
+}
+
+// Compiling rules and loading them in a recognizer resource needs no model
+void LimaAnalyzerTest0::test_compile_rules() {
+    LimaAnalyzer lima("ud-eng", "empty", "");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto rules = writeFile(dir, "test.rules", rulesOf("RulesTest", "Python"));
+    auto bin = dir.filePath("test.bin").toStdString();
+
+    // The entity types of the rules must be known
+    QVERIFY(lima.addEntityType("RulesTest", "WORD"));
+    QVERIFY2(lima.compileRules("ud-eng", rules, bin), lima.errorMessage.c_str());
+    auto size = QFileInfo(QString::fromStdString(bin)).size();
+    QVERIFY(size > 0);
+
+    // A failed compilation keeps binFile
+    auto bad = writeFile(dir, "bad.rules", rulesOf("RulesUnknownGroup", "Python"));
+    QVERIFY(!lima.compileRules("ud-eng", bad, bin));
+    QVERIFY(lima.error);
+    QVERIFY(!lima.errorMessage.empty());
+    QCOMPARE(QFileInfo(QString::fromStdString(bin)).size(), size);
+    QVERIFY(!QFile::exists(QString::fromStdString(bin + ".tmp")));
+    lima.error = false;
+
+    // A recognizer resource gets compiled or text rules
+    std::string recognizer = R"({"name": "RulesTestRules",
+                                 "class": "AutomatonRecognizer", "rules": ""})";
+    QVERIFY(lima.addResource("ud-eng", recognizer));
+    QVERIFY2(lima.loadRecognizerRules("ud-eng", "RulesTestRules", bin),
+             lima.errorMessage.c_str());
+    QVERIFY2(lima.setRecognizerRules("ud-eng", "RulesTestRules", rules),
+             lima.errorMessage.c_str());
+
+    // Errors: not compiled rules, no such recognizer, a resource that exists
+    QVERIFY(!lima.loadRecognizerRules("ud-eng", "RulesTestRules", rules));
+    lima.error = false;
+    QVERIFY(!lima.loadRecognizerRules("ud-eng", "NoSuchRules", bin));
+    QVERIFY(lima.errorMessage.find("NoSuchRules") != std::string::npos);
+    lima.error = false;
+    QVERIFY(!lima.addResource("ud-eng", recognizer));
+    QVERIFY(lima.errorMessage.find("already exists") != std::string::npos);
+    lima.error = false;
+}
+
+// Compiled rules applied by a pipeline added at runtime
+void LimaAnalyzerTest0::test_rules_entities() {
+    LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");
+    // Without the model, the analyzer is created but its deepud pipeline and
+    // the units of the pipeline added below are not
+    if (lima.error || lima.analyzeText("Python.").empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    lima.error = false;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto rules = writeFile(dir, "entity.rules", rulesOf("RulesEntity", "Python"));
+    auto bin = dir.filePath("entity.bin").toStdString();
+    QVERIFY(lima.addEntityType("RulesEntity", "WORD"));
+    QVERIFY2(lima.compileRules("ud-eng", rules, bin), lima.errorMessage.c_str());
+
+    // The micro-categories of the token of an entity in the PosGraph, the
+    // recognizer, the unit applying it and a pipeline including this unit
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesEntityMicros",
+        "class": "SpecificEntitiesMicros", "RulesEntity.WORD": ["PROPN"]})"));
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesEntityRules",
+        "class": "AutomatonRecognizer", "rules": ""})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesEntityRecognition",
+        "class": "ApplyRecognizer", "automaton": "RulesEntityRules",
+        "applyOnGraph": "PosGraph", "useSentenceBounds": "no"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesEntityPipeline",
+        "class": "ProcessUnitPipeline", "processUnitSequence": ["RnnTokenizer",
+        "RnnTokensAnalyzer", "RnnDependencyParser", "RulesEntityRecognition",
+        "SpecificEntitiesModexAfterPos", "conllDumper"]})"));
+    QVERIFY2(lima.addPipeline("deepud-rules", "ud-eng", "RulesEntityPipeline"),
+             lima.errorMessage.c_str());
+    QVERIFY2(lima.loadRecognizerRules("ud-eng", "RulesEntityRules", bin),
+             lima.errorMessage.c_str());
+
+    auto result = lima.analyzeText("Python analyzes texts.", "ud-eng", "deepud-rules");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(result.find("RulesEntity.WORD") != std::string::npos, result.c_str());
+    // The analyzer's pipeline is unchanged
+    result = lima.analyzeText("Python analyzes texts.", "ud-eng", "deepud");
+    QVERIFY(result.find("RulesEntity.WORD") == std::string::npos);
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)
