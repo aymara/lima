@@ -23,6 +23,8 @@
 #include "linguisticProcessing/core/Automaton/constraintFunctionFactory.h"
 #include <cmath>
 
+#include <QtCore/QRegularExpression>
+
 using namespace Lima::Common::MediaticData;
 using namespace Lima::Common::AnnotationGraphs;
 using namespace Lima::LinguisticProcessing::LinguisticAnalysisStructure;
@@ -61,6 +63,7 @@ m_microAccessor(nullptr)
       m_microsForNumber=micros->getMicros("NumberMicros");
       m_microsForUnit=micros->getMicros("UnitMicros");
       m_microsForConjunction=micros->getMicros("ConjCoordMicros");
+      m_decimalSeparator=micros->decimalSeparator();
     }
     catch (exception& e) {
       SELOGINIT;
@@ -81,10 +84,9 @@ typedef double NumberPart;
 typedef enum { ADDITIVE, MULTIPLICATIVE } NumberNormalizationMode;
 
 bool isFraction(Token* t);
-bool isIntegerWithCommaOrDot(Token* t);
-bool isIntegerWithComma(Token* t);
-bool isIntegerWithDot(Token* t);
-double getValueHeuristic(const LimaString& str, LimaChar sep);
+bool isDigitsNumber(Token* t);
+bool isGroupedNumber(const LimaString& str);
+int leadingDigitsCount(const LimaString& str);
 bool isMultiplierNumber(double n);
 double computeNumberValue(vector<NumberPart>& m,
                           vector<NumberPart>::iterator itBegin,
@@ -94,17 +96,9 @@ double computeNumberValue(vector<NumberPart>& m,
 double NormalizeNumber::
 getNumberValue(Token* t,MorphoSyntacticData* data) const
 {
-  if (isInteger(t))
+  if (isDigitsNumber(t))
   { // t is in numeric format
-    return LimaStringToInt(t->stringForm());
-  }
-  else if (isIntegerWithComma(t))
-  {
-    return getValueHeuristic(t->stringForm(),LimaChar(','));
-  }
-  else if (isIntegerWithDot(t))
-  {
-    return getValueHeuristic(t->stringForm(),LimaChar('.'));
+    return digitsValue(t->stringForm(), m_decimalSeparator);
   }
 
   // get the normalized form : contains the numeric form
@@ -151,6 +145,32 @@ operator()(RecognizerMatch& m,
 
   vector<NumberPart> values;
 
+  // Consecutive numbers written with digits that are groups of three digits
+  // of the same number ("12 345,6"), or separated by a comma or dot token
+  // ("1,234 , 567", "338.967 , 50"), are concatenated before being valued,
+  // if they form a well-formed number. Otherwise ("2.5 , 3", "1 23,456"),
+  // they are valued separately.
+  LimaString digits; // the tokens, digit ones separated by a space
+  std::vector<LimaString> digitParts; // the digit tokens
+  auto endsWithSeparator = [&]() {
+    return digits.endsWith(QChar(',')) || digits.endsWith(QChar('.'));
+  };
+  auto flushDigits = [&]() {
+    if (endsWithSeparator()) {
+      digits.chop(1);
+    }
+    if (digitParts.size() == 1 || isGroupedNumber(digits)) {
+      values.push_back(digitsValue(digits, m_decimalSeparator));
+    }
+    else {
+      for (const auto& part: digitParts) {
+        values.push_back(digitsValue(part, m_decimalSeparator));
+      }
+    }
+    digits.clear();
+    digitParts.clear();
+  };
+
   // a first pass on the match to eliminate what isn't a number
   for (RecognizerMatch::iterator it=m.begin(),it_end=m.end();
        it!=it_end; it++) {
@@ -162,6 +182,7 @@ operator()(RecognizerMatch& m,
     // find if vertex is a specific entity of type number
     // in this case, get the numeric value from the features
     bool hasNumericValue(false);
+    std::vector<NumberPart> entityValues;
     std::set< AnnotationGraphVertex > matches = annotationData->matches(m.getGraph()->getGraphId(),(*it).m_elem.first,"annot");
     for (std::set< AnnotationGraphVertex >::const_iterator annot = matches.begin(),
            annot_end=matches.end(); annot != annot_end; annot++) {
@@ -184,7 +205,7 @@ operator()(RecognizerMatch& m,
 #ifdef DEBUG_LP
               LDEBUG << "NormalizeNumber: add value " << value;
 #endif
-              values.push_back(value);
+              entityValues.push_back(value);
               hasNumericValue=true;
             }
             catch (const boost::bad_any_cast& e) {
@@ -194,7 +215,7 @@ operator()(RecognizerMatch& m,
               char *end;
               double val = std::strtod(strval.c_str(), &end);
               if (val!=0 || strval=="0") {
-                values.push_back(val);
+                entityValues.push_back(val);
                 hasNumericValue=true;
               }
               else {
@@ -207,11 +228,35 @@ operator()(RecognizerMatch& m,
       }
     }
     if (hasNumericValue) {
+      // the digits before the entity come before its value
+      flushDigits();
+      values.insert(values.end(), entityValues.begin(), entityValues.end());
       continue;
     }
     // find the numeric value in the normalization form of tokens
     Token* t = m.getToken(it);
     MorphoSyntacticData* data = m.getData(it);
+    const auto& form = t->stringForm();
+    if (isDigitsNumber(t)) {
+      // a group continues the number if this one has no decimal part yet
+      if (!digits.isEmpty() && !endsWithSeparator()
+          && (digits.contains(QChar(',')) || digits.contains(QChar('.'))
+              || leadingDigitsCount(form) != 3)) {
+        flushDigits();
+      }
+      if (!digits.isEmpty() && !endsWithSeparator()) {
+        digits += QChar(' ');
+      }
+      digits += form;
+      digitParts.push_back(form);
+      continue;
+    }
+    if (!digits.isEmpty() && !endsWithSeparator()
+        && (form == QLatin1String(",") || form == QLatin1String("."))) {
+      digits += form;
+      continue;
+    }
+    flushDigits();
     double value=getNumberValue(t,data);
     if (value != 0.0) { // it is a number
       values.push_back(value);
@@ -228,6 +273,8 @@ operator()(RecognizerMatch& m,
     }
     // ignore other non numbers (can be % or "de"...)
   }
+
+  flushDigits();
 
   if (values.empty()) {
     SELOGINIT;
@@ -251,29 +298,36 @@ operator()(RecognizerMatch& m,
 
 //**********************************************************************
 // definitions of helper functions
-bool isIntegerWithCommaOrDot(Token* t) {
-  const TStatus& status=t->status();
-  switch(status.getNumeric()) {
+bool isDigitsNumber(Token* t) {
+  switch(t->status().getNumeric()) {
+  case T_INTEGER:
   case T_COMMA_NUMBER:
   case T_DOT_NUMBER: return true;
   default: return false;
   }
 }
 
-bool isIntegerWithComma(Token* t) {
-  const TStatus& status=t->status();
-  switch(status.getNumeric()) {
-  case T_COMMA_NUMBER: return true;
-  default: return false;
+// A number of several tokens: digits with an optional decimal part, or groups
+// of three digits after a first one of one to three digits, all separated by
+// the same space, comma or dot, with an optional decimal part whose separator
+// is not the group one (12 345,6 1,234,567 338.967,50; not 2.5,3 nor 1 23,456)
+bool isGroupedNumber(const LimaString& str) {
+  static const QRegularExpression reSimple("^\\d+([.,]\\d+)?$");
+  static const QRegularExpression reGroups(
+    "^\\d{1,3}([ \\x{00A0}\\x{202F},.])\\d{3}(\\1\\d{3})*(([.,])\\d+)?$");
+  if (reSimple.match(str).hasMatch()) {
+    return true;
   }
+  auto match = reGroups.match(str);
+  return match.hasMatch() && match.captured(1) != match.captured(4).left(1);
 }
 
-bool isIntegerWithDot(Token* t) {
-  const TStatus& status=t->status();
-  switch(status.getNumeric()) {
-  case T_DOT_NUMBER: return true;
-  default: return false;
+int leadingDigitsCount(const LimaString& str) {
+  int i = 0;
+  while (i < str.size() && str.at(i).isDigit()) {
+    i++;
   }
+  return i;
 }
 
 bool isFraction(Token* t) {
@@ -281,61 +335,44 @@ bool isFraction(Token* t) {
   return (status.getNumeric() == T_FRACTION);
 }
 
-double getValueHeuristic(const LimaString& str, LimaChar sep) {
-  // heuristic to find the value of a number with separator '.' or ','
-  // -> should be language dependent !... (in TODO list)
-
-  // if there is at least two separators -> 20.000.000 20,000,000
-  //uint64_t firstSep(str.find(sep,0)); portage 32 64
-  int firstSep(str.indexOf(sep));
-  if (firstSep == -1) { // error
-    return LimaStringToInt(str);
-  }
-
-  //uint64_t nextSep(str.find(sep,firstSep+1)); portage 32 64
-  int nextSep(str.indexOf(sep,firstSep+1));
-
-  if (nextSep == -1) {
-    // no second separator
-    LimaString beforeSep = str.left(firstSep);
-    LimaString afterSep = str.mid(firstSep+1);
-
-    if (afterSep.size() == 3) {
-      // three digits after separator -> assume 1000
-      return ( (LimaStringToInt(beforeSep)*1000)
-           +
-           LimaStringToInt(afterSep) );
-    }
-    else { // assume decimal part
-      return ( LimaStringToInt(beforeSep) +
-           ( (double)LimaStringToInt(afterSep)
-         /pow((double)10,(int)afterSep.size())) ) ;
+double NormalizeNumber::digitsValue(const LimaString& str,
+                                    QChar decimalSeparator)
+{
+  LimaString number;
+  for (const auto& c: str) {
+    if (c != QChar(' ') && c != QChar(0x00A0) && c != QChar(0x202F)) {
+      number += c;
     }
   }
-  else {
-    // there is at least a second separator -> should be multiplier
-    LimaString beforeSep = str.left(firstSep);
-    double result(beforeSep.toDouble());
-    LimaString afterSep;
-    while (nextSep != -1) {
-      afterSep=str.mid(firstSep+1,nextSep-firstSep-1);
-      if (afterSep.size() != 3 ) {
-    // error : cant be multiplier -> don't know what it is
-    return 0;
-      }
-      result = result*1000 + afterSep.toDouble();
-      firstSep = nextSep;
-      nextSep = str.indexOf(sep,firstSep+1);
-    }
-    // last part
-    afterSep=str.mid(firstSep+1);
-    if (afterSep.size() != 3 ) {
-      // error : cant be multiplier -> don't know what it is
-      return 0;
-    }
-    result = result*1000 + LimaStringToInt(afterSep);
-    return result;
+  const auto commas = number.count(QChar(','));
+  const auto dots = number.count(QChar('.'));
+  QChar decimal;
+  if (commas > 0 && dots > 0) {
+    // 1,234.5 or 1.234,5: the last separator is the decimal one
+    decimal = number.lastIndexOf(QChar(',')) > number.lastIndexOf(QChar('.'))
+        ? QChar(',') : QChar('.');
   }
+  else if (commas == 1 || dots == 1) {
+    QChar separator = commas == 1 ? QChar(',') : QChar('.');
+    // 1,234 is a number with a group separator, unless the comma is the
+    // decimal separator of the language
+    if (number.size() - number.indexOf(separator) - 1 != 3
+        || separator == decimalSeparator) {
+      decimal = separator;
+    }
+  }
+  // else no separator, or several ones: they are group separators
+  for (const auto& separator: {QChar(','), QChar('.')}) {
+    if (separator != decimal) {
+      number.remove(separator);
+    }
+  }
+  if (!decimal.isNull()) {
+    number.replace(decimal, QChar('.'));
+  }
+  bool ok = false;
+  double value = number.toDouble(&ok);
+  return ok ? value : 0;
 }
 
 // !!! I doubt that this is language independant !!!...

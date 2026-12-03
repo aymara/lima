@@ -73,6 +73,21 @@ init(GroupConfigurationStructure& unitConfiguration,
     LERROR << "missing list in 'MicrosForNormalization' group of language " << (int)language << " !";
     throw InvalidConfiguration();
   }
+  try {
+    auto separator = QString::fromStdString(
+      unitConfiguration.getParamsValueAtKey("decimalSeparator"));
+    if (separator != "." && separator != ",") {
+      SELOGINIT;
+      LERROR << "MicrosForNormalization: decimalSeparator must be '.' or ',', got"
+             << separator;
+      throw InvalidConfiguration();
+    }
+    m_decimalSeparator = separator.at(0);
+  }
+  catch (NoSuchParam& ) {
+    // no decimal separator: the value of numbers with one separator followed
+    // by three digits is guessed
+  }
 }
 
 const std::set<LinguisticCode>* MicrosForNormalization::

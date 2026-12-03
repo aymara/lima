@@ -17,6 +17,7 @@
 #include "common/Data/strwstrtools.h"
 
 #include <QtCore/QDate>
+#include <QtCore/QString>
 #include <QtCore/QTime>
 
 #include "linguisticProcessing/LinguisticProcessingCommon.h"
@@ -90,9 +91,10 @@ std::string EntityFeature::getValueString() const {
     return limastring2utf8stdstring(boost::any_cast<LimaString>(m_value));
   } 
   if (type==typeid(double)) {
-    std::ostringstream oss;
-    oss << boost::any_cast<double>(m_value); 
-    return oss.str();
+    // 15 significant digits: no rounding of large numbers (12345678 and not
+    // 1.23457e+07) nor binary representation noise (45.6 and not
+    // 45.600000000000001)
+    return QString::number(boost::any_cast<double>(m_value), 'g', 15).toStdString();
   }
   if (type==typeid(int)) {
     std::ostringstream oss;

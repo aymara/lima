@@ -282,14 +282,21 @@ void ConlluReaderPrivate::computeDefaultStatus(Token& token)
   static QRegularExpression reCardinalRoman("^(?=[MDCLXVI])M*(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})$");
   // t_ordinal_roman
   static QRegularExpression reOrdinalRoman("^(?=[MDCLXVI])M*(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})(st|nd|d|th|er|ème)$");
+  // Digits possibly in groups of three separated by a space, a no-break space
+  // or a narrow no-break space ("12 345"), as deep tokenizers can keep them in
+  // one token
+#define LIMA_DIGITS "(\\d+|\\d{1,3}([ \\x{00A0}\\x{202F}]\\d{3})+)"
   // t_integer
-  static QRegularExpression reInteger("^\\d+$");
-  // t_comma_number
-  static QRegularExpression reCommaNumber("^\\d+,\\d$");
-  // t_dot_number
-  static QRegularExpression reDotNumber("^\\d\\.\\d$");
+  static QRegularExpression reInteger("^" LIMA_DIGITS "$");
+  // t_comma_number: 12,5 12 345,6 1.234,5 1,234,567
+  static QRegularExpression reCommaNumber(
+    "^(" LIMA_DIGITS "|\\d{1,3}(\\.\\d{3})+),\\d+$|^\\d{1,3}(,\\d{3})+$");
+  // t_dot_number: 12.5 12 345.6 1,234.5 1.234.567
+  static QRegularExpression reDotNumber(
+    "^(" LIMA_DIGITS "|\\d{1,3}(,\\d{3})+)\\.\\d+$|^\\d{1,3}(\\.\\d{3})+$");
+#undef LIMA_DIGITS
   // t_fraction
-  static QRegularExpression reFraction("^\\d([.,]\\d+)?/\\d([.,]\\d+)?$");
+  static QRegularExpression reFraction("^\\d+([.,]\\d+)?/\\d+([.,]\\d+)?$");
   // t_ordinal_integer
   static QRegularExpression reOrdinalInteger("^\\d+(st|nd|d|th|er|ème)$");
   // t_alphanumeric

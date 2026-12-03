@@ -57,6 +57,8 @@ SPDX-License-Identifier: MIT
       <list name="processUnitSequence">
         <item value="conllureader"/>
         <item value="RnnTokensAnalyzer"/>
+        <item value="RnnDependencyParser"/>
+        <item value="SpecificEntitiesModexAfterPos"/>
         <item value="conllDumper"/>
       </list>
     </group>

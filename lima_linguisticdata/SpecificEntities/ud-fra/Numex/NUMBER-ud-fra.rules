@@ -359,7 +359,7 @@ LE:::NOT_NUMBER:
 # integer groups are elements that can be parts of a large number (300 000)    
 # integer group cannot be tested by its value: the discriminative criterion is on the length of the number
 # e.g. "008" is a correct integer group => LengthInInterval
-@IntegerGroup=(t_integer<999)
+@IntegerGroup=(t_integer<1000)
 @LargeNumber=(t_integer>1000)
 
 ### Numbers in digits
@@ -377,17 +377,23 @@ LE:::NOT_NUMBER:
 # 1234 567.8
 #@LargeNumber:(+|-)?:@IntegerGroup{0-3} (@Decimal|@IntegerGroup) @ChiffreAines? \%?:NUMBER:=>NormalizeNumber()
 
-@possibleStart:(+|-)?:@IntegerGroup{0-3} @IntegerGroup @ChiffreAines? \%?:NUMBER:
-+NoSpaceWith(left.1,trigger)
-+LengthInInterval(right.1,"3,3")
-+LengthInInterval(right.2,"3,3")
-=>NormalizeNumber()
-
-# in a large number, the decimal part must have a 3-digit integer part (hence, at least 5 chars with the decimal part)
+# The rule with a decimal part comes first: the first rule that matches wins,
+# and the integer one would stop "1 234 567,89" at "1 234".
+# In a large number, the decimal part must have a 3-digit integer part (hence,
+# at least 5 chars with the decimal part). The first group has 1 to 3 digits
+# (not "2017 345,6").
 @possibleStart:(+|-)?:@IntegerGroup{0-3} @Decimal @ChiffreAines? \%?:NUMBER:
 +NoSpaceWith(left.1,trigger)
++LengthInInterval(trigger.1,"1,3")
 +LengthInInterval(right.1,"3,3")
-+LengthInInterval(right.2,"5,8")
++LengthInInterval(right.2,"5,20")
+=>NormalizeNumber()
+
+@possibleStart:(+|-)?:@IntegerGroup{0-3} @IntegerGroup @ChiffreAines? \%?:NUMBER:
++NoSpaceWith(left.1,trigger)
++LengthInInterval(trigger.1,"1,3")
++LengthInInterval(right.1,"3,3")
++LengthInInterval(right.2,"3,3")
 =>NormalizeNumber()
 
 # authorize mixed notation 338.967,50 euros

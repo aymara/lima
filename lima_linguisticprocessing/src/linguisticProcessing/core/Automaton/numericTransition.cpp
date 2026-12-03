@@ -113,7 +113,10 @@ compare(const LinguisticAnalysisStructure::AnalysisGraph& /*graph*/,
   if (status.getNumeric() != T_INTEGER) {
     return false;
   }
-  uint64_t numValue(token->stringForm().toULong());
+  // an integer can be written in groups of digits (12 345)
+  auto form = token->stringForm();
+  form.remove(QChar(' ')).remove(QChar(0x00A0)).remove(QChar(0x202F));
+  uint64_t numValue(form.toULong());
   return (*this == numValue);
 }
 
