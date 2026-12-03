@@ -139,7 +139,7 @@ t_comma_number::(, t_integer<999){0-2}:NUMBER:=>NormalizeNumber()
 # 3 digits; the last one can have a decimal part (hence at least 5 chars).
 # The rule with a decimal part comes first: the first rule that matches wins,
 # and the integer one would stop "1 234 567.89" at "1 234".
-@IntegerGroup=(t_integer<999)
+@IntegerGroup=(t_integer<1000)
 
 t_integer::@IntegerGroup{0-3} t_dot_number @NumberCompl{0-3}:NUMBER:
 +LengthInInterval(trigger.1,"1,3")

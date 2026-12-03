@@ -359,7 +359,7 @@ LE:::NOT_NUMBER:
 # integer groups are elements that can be parts of a large number (300 000)    
 # integer group cannot be tested by its value: the discriminative criterion is on the length of the number
 # e.g. "008" is a correct integer group => LengthInInterval
-@IntegerGroup=(t_integer<999)
+@IntegerGroup=(t_integer<1000)
 @LargeNumber=(t_integer>1000)
 
 ### Numbers in digits
