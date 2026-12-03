@@ -349,7 +349,10 @@ operator()(const LinguisticAnalysisStructure::AnalysisGraph& graph,
 
   const TStatus& status=token->status();
   if (status.getNumeric() == T_INTEGER) {
-    numValue=token->stringForm().toULong();
+    // an integer can be written in groups of digits (12 345)
+    auto form = token->stringForm();
+    form.remove(QChar(' ')).remove(QChar(0x00A0)).remove(QChar(0x202F));
+    numValue=form.toULong();
   }
   else {
     // get the normalized form : contains the numeric form

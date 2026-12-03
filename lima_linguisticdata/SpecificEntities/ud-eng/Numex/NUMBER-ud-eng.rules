@@ -131,7 +131,7 @@ t_integer::@month:NOT_NUMEX:
 403::\( b \):NOT_NUMEX:
 
 # Numeric forms with several commas
-t_comma_number::(, t_integer<999){0-2}:NUMBER:=>NormalizeNumber()
+t_comma_number::(, t_integer<1000){0-2}:NUMBER:=>NormalizeNumber()
 
 # Numbers with groups of three digits separated by spaces (SI style):
 # 12 345, 12 345.6, 1 234 567.89

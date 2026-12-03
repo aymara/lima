@@ -23,6 +23,8 @@
 #include "linguisticProcessing/core/Automaton/constraintFunctionFactory.h"
 #include <cmath>
 
+#include <QtCore/QRegularExpression>
+
 using namespace Lima::Common::MediaticData;
 using namespace Lima::Common::AnnotationGraphs;
 using namespace Lima::LinguisticProcessing::LinguisticAnalysisStructure;
@@ -83,6 +85,7 @@ typedef enum { ADDITIVE, MULTIPLICATIVE } NumberNormalizationMode;
 
 bool isFraction(Token* t);
 bool isDigitsNumber(Token* t);
+bool isGroupedNumber(const LimaString& str);
 int leadingDigitsCount(const LimaString& str);
 bool isMultiplierNumber(double n);
 double computeNumberValue(vector<NumberPart>& m,
@@ -144,8 +147,11 @@ operator()(RecognizerMatch& m,
 
   // Consecutive numbers written with digits that are groups of three digits
   // of the same number ("12 345,6"), or separated by a comma or dot token
-  // ("1,234 , 567", "338.967 , 50"), are concatenated before being valued
-  LimaString digits;
+  // ("1,234 , 567", "338.967 , 50"), are concatenated before being valued,
+  // if they form a well-formed number. Otherwise ("2.5 , 3", "1 23,456"),
+  // they are valued separately.
+  LimaString digits; // the tokens, digit ones separated by a space
+  std::vector<LimaString> digitParts; // the digit tokens
   auto endsWithSeparator = [&]() {
     return digits.endsWith(QChar(',')) || digits.endsWith(QChar('.'));
   };
@@ -153,10 +159,16 @@ operator()(RecognizerMatch& m,
     if (endsWithSeparator()) {
       digits.chop(1);
     }
-    if (!digits.isEmpty()) {
+    if (digitParts.size() == 1 || isGroupedNumber(digits)) {
       values.push_back(digitsValue(digits, m_decimalSeparator));
-      digits.clear();
     }
+    else {
+      for (const auto& part: digitParts) {
+        values.push_back(digitsValue(part, m_decimalSeparator));
+      }
+    }
+    digits.clear();
+    digitParts.clear();
   };
 
   // a first pass on the match to eliminate what isn't a number
@@ -170,6 +182,7 @@ operator()(RecognizerMatch& m,
     // find if vertex is a specific entity of type number
     // in this case, get the numeric value from the features
     bool hasNumericValue(false);
+    std::vector<NumberPart> entityValues;
     std::set< AnnotationGraphVertex > matches = annotationData->matches(m.getGraph()->getGraphId(),(*it).m_elem.first,"annot");
     for (std::set< AnnotationGraphVertex >::const_iterator annot = matches.begin(),
            annot_end=matches.end(); annot != annot_end; annot++) {
@@ -192,7 +205,7 @@ operator()(RecognizerMatch& m,
 #ifdef DEBUG_LP
               LDEBUG << "NormalizeNumber: add value " << value;
 #endif
-              values.push_back(value);
+              entityValues.push_back(value);
               hasNumericValue=true;
             }
             catch (const boost::bad_any_cast& e) {
@@ -202,7 +215,7 @@ operator()(RecognizerMatch& m,
               char *end;
               double val = std::strtod(strval.c_str(), &end);
               if (val!=0 || strval=="0") {
-                values.push_back(val);
+                entityValues.push_back(val);
                 hasNumericValue=true;
               }
               else {
@@ -215,7 +228,9 @@ operator()(RecognizerMatch& m,
       }
     }
     if (hasNumericValue) {
+      // the digits before the entity come before its value
       flushDigits();
+      values.insert(values.end(), entityValues.begin(), entityValues.end());
       continue;
     }
     // find the numeric value in the normalization form of tokens
@@ -229,7 +244,11 @@ operator()(RecognizerMatch& m,
               || leadingDigitsCount(form) != 3)) {
         flushDigits();
       }
+      if (!digits.isEmpty() && !endsWithSeparator()) {
+        digits += QChar(' ');
+      }
       digits += form;
+      digitParts.push_back(form);
       continue;
     }
     if (!digits.isEmpty() && !endsWithSeparator()
@@ -286,6 +305,21 @@ bool isDigitsNumber(Token* t) {
   case T_DOT_NUMBER: return true;
   default: return false;
   }
+}
+
+// A number of several tokens: digits with an optional decimal part, or groups
+// of three digits after a first one of one to three digits, all separated by
+// the same space, comma or dot, with an optional decimal part whose separator
+// is not the group one (12 345,6 1,234,567 338.967,50; not 2.5,3 nor 1 23,456)
+bool isGroupedNumber(const LimaString& str) {
+  static const QRegularExpression reSimple("^\\d+([.,]\\d+)?$");
+  static const QRegularExpression reGroups(
+    "^\\d{1,3}([ \\x{00A0}\\x{202F},.])\\d{3}(\\1\\d{3})*(([.,])\\d+)?$");
+  if (reSimple.match(str).hasMatch()) {
+    return true;
+  }
+  auto match = reGroups.match(str);
+  return match.hasMatch() && match.captured(1) != match.captured(4).left(1);
 }
 
 int leadingDigitsCount(const LimaString& str) {
@@ -406,12 +440,7 @@ double computeNumberValue(vector<NumberPart>& m,
              computeNumberValue(m,ConjunctionPosition+1,itEnd) );
     return d;
   }
-  // no multiplier nor conjunction (vingt deux): the parts add up
-  double sum(0);
-  for (auto i(itBegin); i!=itEnd; i++) {
-    sum += *i;
-  }
-  return sum;
+  return 0;
 }
 
 

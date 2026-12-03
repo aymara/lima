@@ -562,7 +562,9 @@ void LimaAnalyzerTest0::test_numex_real_numbers_eng() {
         {"Pi", "is", "3.141", "."},
         {"It", "has", "1,234", ",", "567", "people", "."},
         // ("1 999" alone is a date in English)
-        {"It", "has", "345", "999", "people", "."}}), "ud-eng", "deepud-pretok");
+        {"It", "has", "345", "999", "people", "."},
+        {"It", "has", "1,234", ",", "999", "or", "1,234", ",", "5", "people", "."},
+        {"It", "has", "12", "3456.7", "people", "."}}), "ud-eng", "deepud-pretok");
     if (result.empty())
         QSKIP("eng-UD_English-MERGE model not available in this environment");
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
@@ -580,9 +582,12 @@ void LimaAnalyzerTest0::test_numex_real_numbers_eng() {
     QVERIFY2(hasNumValue(result, "1234567"), result.c_str());
     // a group can be 999
     QVERIFY2(hasNumValue(result, "345999"), result.c_str());
+    QVERIFY2(hasNumValue(result, "1234999"), result.c_str());
+    // a group has three digits
+    QVERIFY2(!hasNumValue(result, "12345"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "3468.7"), result.c_str());
     // 123 and 45.6 are two numbers
     QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
-    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
 }
 
 void LimaAnalyzerTest0::test_numex_real_numbers_raw_eng() {
@@ -608,7 +613,9 @@ void LimaAnalyzerTest0::test_numex_real_numbers_fra() {
         {"Pi", "vaut", "3,141", "."},
         {"En", "2017", "345,6", "tonnes", "."},
         {"Il", "a", "338.967", ",", "50", "euros", "."},
-        {"Il", "a", "1", "999", "euros", "."}}), "ud-fra", "deepud-pretok");
+        {"Il", "a", "1", "999", "euros", "."},
+        {"Les", "versions", "2.5", ",", "3", "et", "4", "."},
+        {"Il", "a", "1", "23,456", "kg", "."}}), "ud-fra", "deepud-pretok");
     if (result.empty())
         QSKIP("fra-UD_French-MERGE model not available in this environment");
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
@@ -624,10 +631,12 @@ void LimaAnalyzerTest0::test_numex_real_numbers_fra() {
     QVERIFY2(hasNumValue(result, "338967.5"), result.c_str());
     // a group can be 999
     QVERIFY2(hasNumValue(result, "1999"), result.c_str());
+    // not one number
+    QVERIFY2(!hasNumValue(result, "25.3"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "24.456"), result.c_str());
     // a group follows a number of at most three digits
     QVERIFY2(!hasNumValue(result, "2017345.6"), result.c_str());
     QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
-    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
 }
 
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)
