@@ -63,26 +63,38 @@ void LemmatizationImpl::init(size_t max_input_word_len,
   EmbdUInt64FloatHolder enc_feats_dict;
   for (size_t feat_idx = 0; feat_idx < lang_morph_model.get_feats_count(); ++feat_idx)
   {
+    // v[k]: the lemmatization model's value (index in its feature vector) of
+    // the tagger's value k
     std::vector<uint64_t> v;
     auto cls_idx = std::numeric_limits<size_t>::max();
 
     const auto& feat_name = lang_morph_model.get_feat_name(feat_idx);
+    const auto& feat_vec = lang_morph_model.get_feat_vec_ref(feat_idx);
+    // The lemmatization model's "no value", for the tagger's values it does not
+    // know (a tagger trained on another corpus than the lemmatizer: a
+    // treebank's own tagger with a merged corpus' lemmatizer)
+    uint64_t no_value = 0;
+    for (size_t j = 0; j < feat_vec.size(); ++j)
+    {
+      if ("-" == feat_vec[j] || "_" == feat_vec[j])
+      {
+        no_value = j;
+        break;
+      }
+    }
     auto it = std::find(class_names.begin(), class_names.end(), feat_name);
 
     if (class_names.end() != it)
     {
-      const auto& feat_vec = lang_morph_model.get_feat_vec_ref(feat_idx);
       auto it_diff = it - class_names.begin();
       if (it_diff != std::numeric_limits<ptrdiff_t>::max())
         cls_idx = it_diff;
       assert(cls_idx != std::numeric_limits<uint64_t>::max());
       assert(cls_idx != std::numeric_limits<size_t>::max());
 
-      v.resize(class_values[cls_idx].size(), 0);
-      // assert(class_values[cls_idx].size() == feat_vec.size());
+      v.assign(class_values[cls_idx].size(), no_value);
       for (size_t j = 0; j < feat_vec.size(); ++j)
       {
-        // TODO: rewrite this
         for (size_t k = 0; k < class_values[cls_idx].size(); ++k)
         {
           if (feat_vec[j] == class_values[cls_idx][k]
@@ -94,20 +106,31 @@ void LemmatizationImpl::init(size_t max_input_word_len,
         }
       }
     }
-    else if (std::getenv("DEEPLIMA_VERBOSE") != nullptr)
+    else
     {
-      // The lemmatizer was trained with a feature the tagger does not predict
-      // (e.g. Foreign, Typo): its value is unknown. Not actionable by a user,
-      // and printed at each model load: only on request
       std::cerr << "Warning: classifier doesn't provide required feature: \""
                 << feat_name << "\"" << std::endl;
+      // predict() then gives it the value 0: make it the model's "no value"
+      v.assign(1, no_value);
     }
 
     m_feat_value_map.push_back(v);
-    auto dd = std::make_shared<Dict<uint64_t>>(v);
+    // The feature's embeddings in the tagger's value order: the vectorizer is
+    // given the tagger's values. (A dictionary built from v itself mapped the
+    // model's value v[k] to column k, the inverse mapping, and refused the
+    // repeated values of the unknown ones: "Elements must be unique".)
+    const Eigen::MatrixXf model_embd = str_dicts[feat_idx].get_tensor().transpose(); // a row per model value
+    Eigen::MatrixXf embd(v.size(), model_embd.cols());
+    std::vector<uint64_t> keys(v.size());
+    for (size_t k = 0; k < v.size(); ++k)
+    {
+      keys[k] = k;
+      embd.row(k) = model_embd.row(v[k] < uint64_t(model_embd.rows()) ? v[k] : no_value);
+    }
+    auto dd = std::make_shared<Dict<uint64_t>>(keys);
     EmbdUInt64Float d;
 
-    d.init(dd, str_dicts[feat_idx].get_tensor().transpose());
+    d.init(dd, embd);
     enc_feats_dict.push_back(d);
     m_feat2cls.push_back(cls_idx);
     if (cls_idx != std::numeric_limits<size_t>::max() && cls_idx < class_names.size() && class_names[cls_idx] == "upos")
