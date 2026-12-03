@@ -41,8 +41,18 @@ public:
                   AnalysisContent& analysis) const override;
 
   bool actionNeedsRecognizedExpression() override { return true; }
+
+  /** The value of a number written with digits, possibly with groups of three
+   * digits separated by spaces, commas or dots, and with a decimal part.
+   * A single separator followed by three digits ("1,234", "1.234") is
+   * ambiguous: it is a decimal separator if it is @p decimalSeparator and a
+   * group separator otherwise (a group separator if @p decimalSeparator is
+   * null). */
+  static double digitsValue(const LimaString& str, QChar decimalSeparator);
+
 private:
   MediaId m_language;
+  QChar m_decimalSeparator;
   const std::set<LinguisticCode>* m_microsForNumber;
   const std::set<LinguisticCode>* m_microsForUnit;
   const std::set<LinguisticCode>* m_microsForConjunction;

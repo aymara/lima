@@ -530,4 +530,85 @@ void LimaAnalyzerTest0::test_rules_entity_features() {
     QVERIFY2(result.find("2015-07") != std::string::npos, result.c_str());
 }
 
+// CoNLL-U input for the deepud-pretok pipelines: one sentence by list of
+// tokens, the tokenization does not depend on the tokenizer model
+static std::string pretokenized(const std::vector<std::vector<std::string>>& sentences)
+{
+    std::string conllu;
+    for (const auto& sentence: sentences) {
+        int i = 0;
+        for (const auto& token: sentence)
+            conllu += std::to_string(++i) + "\t" + token + "\t_\t_\t_\t_\t_\t_\t_\t_\n";
+        conllu += "\n";
+    }
+    return conllu;
+}
+
+static bool hasNumValue(const std::string& result, const std::string& value)
+{
+    return result.find("NE-numvalue=" + value + "|") != std::string::npos;
+}
+
+// Issue #57: numbers in groups of three digits and real numbers
+void LimaAnalyzerTest0::test_numex_real_numbers_eng() {
+    LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"The", "prices", "are", "123", "45.6", ".", "12", "345.6", "dollars", "."},
+        {"It", "costs", "1", "234", "567.89", "dollars", "."},
+        {"It", "has", "12", "345", "678", "people", "."},
+        {"It", "costs", "1,234.56", "or", "1,234", "dollars", "."},
+        {"Pi", "is", "3.141", "."},
+        {"It", "has", "1,234", ",", "567", "people", "."}}), "ud-eng", "deepud-pretok");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(hasNumValue(result, "123"), result.c_str());
+    QVERIFY2(hasNumValue(result, "45.6"), result.c_str());
+    QVERIFY2(hasNumValue(result, "12345.6"), result.c_str());
+    QVERIFY2(hasNumValue(result, "1234567.89"), result.c_str());
+    QVERIFY2(hasNumValue(result, "12345678"), result.c_str());
+    QVERIFY2(hasNumValue(result, "1234.56"), result.c_str());
+    // a comma followed by three digits is a group separator in English…
+    QVERIFY2(hasNumValue(result, "1234"), result.c_str());
+    // … and a dot followed by three digits, the decimal separator
+    QVERIFY2(hasNumValue(result, "3.141"), result.c_str());
+    // the group separator can be a token of its own
+    QVERIFY2(hasNumValue(result, "1234567"), result.c_str());
+    // 123 and 45.6 are two numbers
+    QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
+}
+
+void LimaAnalyzerTest0::test_numex_real_numbers_fra() {
+    LimaAnalyzer lima("ud-fra", "deepud-pretok", "", "", "", "udlang:fra-UD_French-MERGE");
+    if (lima.error)
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"Il", "a", "123", "45,6", ".", "12", "345,6", "euros", "."},
+        {"Il", "a", "1", "234", "567,89", "euros", "."},
+        {"Il", "a", "1", "000", "ou", "2", "000", "000", "euros", "."},
+        {"Pi", "vaut", "3,141", "."},
+        {"En", "2017", "345,6", "tonnes", "."},
+        {"Il", "a", "338.967", ",", "50", "euros", "."}}), "ud-fra", "deepud-pretok");
+    if (result.empty())
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(hasNumValue(result, "123"), result.c_str());
+    QVERIFY2(hasNumValue(result, "45.6"), result.c_str());
+    QVERIFY2(hasNumValue(result, "12345.6"), result.c_str());
+    QVERIFY2(hasNumValue(result, "1234567.89"), result.c_str());
+    QVERIFY2(hasNumValue(result, "1000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "2000000"), result.c_str());
+    // a comma followed by three digits is the decimal separator in French
+    QVERIFY2(hasNumValue(result, "3.141"), result.c_str());
+    // mixed notation, with the decimal separator as a token of its own
+    QVERIFY2(hasNumValue(result, "338967.5"), result.c_str());
+    // a group follows a number of at most three digits
+    QVERIFY2(!hasNumValue(result, "2017345.6"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)

@@ -92,6 +92,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value="."/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>
@@ -184,6 +185,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value="."/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>
@@ -230,6 +232,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value=","/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>
@@ -280,6 +283,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value=","/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>
@@ -333,6 +337,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value=","/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>
@@ -384,6 +389,7 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
     <group name="microsForNumberNormalization" class="MicrosForNormalization">
+      <param key="decimalSeparator" value=","/>
       <list name="microGroups">
         <item value="NumberMicros"/>
         <item value="UnitMicros"/>

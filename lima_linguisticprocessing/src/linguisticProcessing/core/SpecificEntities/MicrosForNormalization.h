@@ -21,6 +21,7 @@
 
 #include "SpecificEntitiesExport.h"
 #include "linguisticProcessing/core/LinguisticResources/AbstractResource.h"
+#include <QtCore/QChar>
 #include <map>
 #include <set>
 
@@ -43,8 +44,13 @@ class LIMA_SPECIFICENTITIES_EXPORT MicrosForNormalization : public AbstractResou
   
   const std::set<LinguisticCode>* getMicros(const std::string& group);
 
+  /** The decimal separator of the language ('.' or ','), given by the optional
+   * decimalSeparator param, or a null char if it is not configured */
+  QChar decimalSeparator() const { return m_decimalSeparator; }
+
  private:
   std::map<std::string,std::set<LinguisticCode> > m_micros;
+  QChar m_decimalSeparator;
 };
 
 } // end namespace
