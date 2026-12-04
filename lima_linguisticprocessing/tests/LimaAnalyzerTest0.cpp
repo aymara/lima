@@ -530,6 +530,115 @@ void LimaAnalyzerTest0::test_rules_entity_features() {
     QVERIFY2(result.find("2015-07") != std::string::npos, result.c_str());
 }
 
+// Issue #69: the elements of an event template are the ones of the match.
+// AddTemplateElement as a constraint (+) fills the template while the
+// automaton explores the paths of *{0-n}, before the match is known: its
+// elements can be the ones of a path that is not the match. As an action (=>),
+// it applies to the elements of the match.
+void LimaAnalyzerTest0::test_rules_event_template_elements() {
+    LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error || lima.analyzeText("Python.").empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    lima.error = false;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(lima.addEntityType("RulesEvent", "ARG"));
+    QVERIFY(lima.addEntityType("RulesEvent", "EVENT"));
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesEventRules",
+        "class": "AutomatonRecognizer", "rules": ""})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesEventRecognition",
+        "class": "ApplyRecognizer", "automaton": "RulesEventRules",
+        "applyOnGraph": "PosGraph", "useSentenceBounds": "no"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesEventDumper",
+        "class": "EventTemplateDataXmlLogger", "handler": "simpleStreamHandler"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesEventPipeline",
+        "class": "ProcessUnitPipeline", "processUnitSequence": ["RnnTokenizer",
+        "RnnTokensAnalyzer", "RulesEventRecognition", "RulesEventDumper"]})"));
+    QVERIFY2(lima.addPipeline("deepud-events", "ud-eng", "RulesEventPipeline"),
+             lima.errorMessage.c_str());
+
+    // the event templates of text with the rule and its template elements,
+    // given as roles to element indexes, with mode "=>" (action) or "+"
+    int nbRules = 0;
+    auto events = [&](const std::string& text, const QByteArray& rule,
+                      const std::vector<std::pair<QByteArray, QByteArray>>& roles,
+                      const QByteArray& mode) {
+        QByteArray rules = "set encoding=utf8\nusing groups RulesEvent\n"
+            + rule + ":RulesEvent.EVENT:\n";
+        for (const auto& [role, element]: roles)
+            rules += mode + "AddTemplateElement(" + element + ",\"" + role
+                + ",RulesEvent.ARG\")\n";
+        rules += "=>CreateEventTemplate(\"event\")\n=<ClearEventTemplate()\n";
+        auto name = QString("events%1").arg(++nbRules);
+        auto file = writeFile(dir, name + ".rules", rules);
+        auto bin = dir.filePath(name + ".bin").toStdString();
+        if (!lima.compileRules("ud-eng", file, bin)
+            || !lima.loadRecognizerRules("ud-eng", "RulesEventRules", bin))
+            return std::string("error: ") + lima.errorMessage;
+        return lima.analyzeText(text, "ud-eng", "deepud-events");
+    };
+    // the position of the element of role in the events, "" if none
+    auto position = [](const std::string& result, const std::string& role) {
+        auto start = result.find("role=\"" + role + "\"");
+        if (start == std::string::npos)
+            return std::string();
+        start = result.find("pos=\"", start) + 5;
+        return result.substr(start, result.find('"', start) - start);
+    };
+
+    // The longest match of *{0-n} B *{0-n} B takes the last B: right.4 is at
+    // 19. While exploring the paths, the constraint was verified first on the
+    // second B (13), and the template keeps one element by role.
+    const QByteArray simple = "A::*{0-n} B *{0-n} B";
+    const std::vector<std::pair<QByteArray, QByteArray>> simpleRoles = {
+        {"a", "trigger"}, {"b", "right.2"}, {"c", "right.4"}};
+    auto result = events("A bla B bla B bla B", simple, simpleRoles, "=>");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QCOMPARE(position(result, "a"), std::string("1"));
+    QCOMPARE(position(result, "b"), std::string("7"));
+    QCOMPARE(position(result, "c"), std::string("19"));
+    // the limitation of the constraint form, documented in modex-rules.md
+    result = events("A bla B bla B bla B", simple, simpleRoles, "+");
+    QCOMPARE(position(result, "c"), std::string("13"));
+
+    // The rule of the issue: elements of the left context, matched backward
+    // from the trigger, and of an optional group of the right context
+    const QByteArray issue = "A:W (^B){0-n} B *{0-n} X (^B){0-n} B *{0-n}:"
+        "*{0-n} B (*{0-n} C)? *{0-n} D";
+    const std::vector<std::pair<QByteArray, QByteArray>> issueRoles = {
+        {"a", "trigger"}, {"b", "left.3"}, {"c", "left.7"}, {"d", "right.2"},
+        {"e", "right.3.2"}, {"f", "right.5"}};
+    result = events("W bla B bla X bla B bla A bla B bla C bla D", issue,
+                    issueRoles, "=>");
+    QCOMPARE(position(result, "a"), std::string("25"));
+    QCOMPARE(position(result, "b"), std::string("7"));
+    QCOMPARE(position(result, "c"), std::string("19"));
+    QCOMPARE(position(result, "d"), std::string("31"));
+    QCOMPARE(position(result, "e"), std::string("37"));
+    QCOMPARE(position(result, "f"), std::string("43"));
+    // without the optional C, the rule matches without e
+    result = events("W bla B bla X bla B bla A bla B bla bla D", issue,
+                    issueRoles, "=>");
+    QCOMPARE(position(result, "b"), std::string("7"));
+    QCOMPARE(position(result, "c"), std::string("19"));
+    QCOMPARE(position(result, "d"), std::string("31"));
+    QCOMPARE(position(result, "e"), std::string());
+    QCOMPARE(position(result, "f"), std::string("41"));
+
+    // A rule whose actions all have an element argument: the elements are
+    // added to the current template, that the logger shows
+    auto file = writeFile(dir, "elements.rules",
+        "set encoding=utf8\nusing groups RulesEvent\n"
+        "A::*{0-n} B:RulesEvent.EVENT:\n"
+        "=>AddTemplateElement(right.2,\"b,RulesEvent.ARG\")\n");
+    auto bin = dir.filePath("elements.bin").toStdString();
+    QVERIFY2(lima.compileRules("ud-eng", file, bin), lima.errorMessage.c_str());
+    QVERIFY2(lima.loadRecognizerRules("ud-eng", "RulesEventRules", bin),
+             lima.errorMessage.c_str());
+    result = lima.analyzeText("A bla B", "ud-eng", "deepud-events");
+    QCOMPARE(position(result, "b"), std::string("7"));
+}
+
 // CoNLL-U input for the deepud-pretok pipelines: one sentence by list of
 // tokens, the tokenization does not depend on the tokenizer model
 static std::string pretokenized(const std::vector<std::vector<std::string>>& sentences)

@@ -203,9 +203,28 @@ The normalized form of the expression is simply given as a string.
 
 ### Constraints and actions
 
-Constraints or actions may be attached to the expression recognition rules. Constraints can focus on one or two elements of the rule. They correspond to a function whose arguments are these one or two focus nodes. They return a boolean. Actions are functions called at the end of the application of the rule, depending on the success of the rule (if the term was recognized or not). They do not use the elements of the rule. They can use the result of the rule.
+Constraints or actions may be attached to the expression recognition rules. Constraints can focus on one or two elements of the rule. They correspond to a function whose arguments are these one or two focus nodes. They return a boolean. Actions are functions called at the end of the application of the rule, depending on the success of the rule (if the term was recognized or not). They can use the result of the rule and, for some of them, an element of the match (see below).
 
 Note that constraints are applied during the rule testing. Thus, if they are supposed to have side effects, this side should be cancelable by the failure action and validated only by the success action. For example, in parsing, the `CreateRelationBetween` constraint prepares a new relation, which is really added by the `AddRelationInGraph` action canceled by the `ClearStoredRelations` action.
+
+While testing a rule, the automaton explores all the paths of its repetitions
+(`*{0-n}`) to find the longest match: a constraint is also verified on elements
+of paths that are not the match. A function that only records an element of the
+rule must therefore be an action, applied once to the elements of the match.
+This is the case of `AddTemplateElement`, which fills the event templates
+([#69](https://github.com/aymara/lima/issues/69)):
+
+    <A>::*{0-n} <B> *{0-n} <B>:EVENT:
+    =>AddTemplateElement(trigger,"a")
+    =>AddTemplateElement(right.2,"b")
+    =>AddTemplateElement(right.4,"c")
+    =>CreateEventTemplate("a")
+    =<ClearEventTemplate()
+
+On `<A> bla <B> bla <B> bla <B>`, `c` is the last `<B>`, as in the match. Written
+as a constraint (`+AddTemplateElement(right.4,"c")`), it would be the second
+one, the first one on which the constraint was verified, and an element of an
+optional group could be added even when the group is not in the match.
 
 Following the rule expressions (or in the following lines), constraints begin with `+` and are written:
 
