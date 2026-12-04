@@ -42,6 +42,7 @@ private Q_SLOTS:
   void test_compile_rules();
   void test_rules_entities();
   void test_rules_entity_features();
+  void test_rules_event_template_elements();
   void test_numex_real_numbers_eng();
   void test_numex_real_numbers_raw_eng();
   void test_numex_real_numbers_fra();

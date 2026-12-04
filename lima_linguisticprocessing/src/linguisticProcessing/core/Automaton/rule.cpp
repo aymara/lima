@@ -253,7 +253,7 @@ bool Rule::executeActions(const LinguisticAnalysisStructure::AnalysisGraph& grap
                           const bool success,
                           RecognizerMatch* result) const {
 
-  if (m_actions.empty()) {
+  if (m_actions.empty() && m_actionsWithOneArgument.empty()) {
     return true;
   }
 
