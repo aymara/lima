@@ -637,6 +637,19 @@ void LimaAnalyzerTest0::test_rules_event_template_elements() {
              lima.errorMessage.c_str());
     result = lima.analyzeText("A bla B", "ud-eng", "deepud-events");
     QCOMPARE(position(result, "b"), std::string("7"));
+
+    // #72: two elements for a role of cardinality 1 (the default, without
+    // template definition): the first one is kept, the second one is ignored
+    // with an error logged instead of silently
+    result = events("A bla B", "A::*{0-n} B",
+                    {{"a", "trigger"}, {"a", "right.2"}}, "=>");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QCOMPARE(position(result, "a"), std::string("1"));
+    size_t nbA = 0;
+    for (auto pos = result.find("role=\"a\""); pos != std::string::npos;
+         pos = result.find("role=\"a\"", pos + 1))
+        ++nbA;
+    QCOMPARE(nbA, size_t(1));
 }
 
 // CoNLL-U input for the deepud-pretok pipelines: one sentence by list of

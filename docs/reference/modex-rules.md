@@ -226,6 +226,14 @@ as a constraint (`+AddTemplateElement(right.4,"c")`), it would be the second
 one, the first one on which the constraint was verified, and an element of an
 optional group could be added even when the group is not in the match.
 
+A role of a template keeps at most as many elements as its cardinality: 1 by
+default, else the value given to the role in the `cardinalities` map of the
+template definition (`EventTemplateDefinitionResource`). An element added to a
+role that already has this number of elements is ignored and an error is logged
+([#72](https://github.com/aymara/lima/issues/72)). A role defined twice in the
+`templateElements` map of the definition keeps its last type, and an error is
+logged too.
+
 Following the rule expressions (or in the following lines), constraints begin with `+` and are written:
 
     +constraintName (elt1, elt2 "complement")
