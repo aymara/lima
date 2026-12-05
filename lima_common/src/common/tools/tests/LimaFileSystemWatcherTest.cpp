@@ -8,6 +8,7 @@
 #include "common/QsLog/QsLogCategories.h"
 #include "common/AbstractFactoryPattern/AmosePluginsManager.h"
 
+#include <QtCore/QTemporaryDir>
 #include <QtCore/QTemporaryFile>
 #include <QtTest/QTest>
 #include <QSignalSpy>
@@ -50,7 +51,11 @@ void LimaFileSystemWatcherTest::LimaFileSystemWatcherTest0()
   QCOMPARE( stateSpy.count(), 0 );
 
 
-  QTemporaryFile tmpFile;
+  // Use a private directory: once the file is removed, its directory is
+  // watched and the activity of other programs in /tmp would be noise
+  QTemporaryDir tmpDir;
+  QVERIFY2(tmpDir.isValid(), "Was not able to create the temporary directory");
+  QTemporaryFile tmpFile(tmpDir.filePath("watched.XXXXXX"));
   QVERIFY2(tmpFile.open(),"Was not able to open the temporary file");
   QString tmpFileName = tmpFile.fileName();
 

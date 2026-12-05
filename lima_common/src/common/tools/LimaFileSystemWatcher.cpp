@@ -10,8 +10,7 @@
 #include <QStringList>
 #include <QFileInfo>
 #include <QDir>
-#include <QTime>
-#include <QCoreApplication>
+#include <QTimer>
 
 #include <iostream>
 
@@ -36,68 +35,106 @@ LimaFileSystemWatcherPrivate::~LimaFileSystemWatcherPrivate()
 }
 
 
-void LimaFileSystemWatcherPrivate::delay( int millisecondsToWait )
+// The checks below are deferred with timers instead of waiting in a local
+// event loop (QCoreApplication::processEvents): such a loop re-entered these
+// slots when another change happened in the meantime (e.g. any file created in
+// the watched directory, typically /tmp), and the re-entered slot then blocked
+// forever on the mutex held by the interrupted one.
+namespace
 {
-    QTime dieTime = QTime::currentTime().addMSecs( millisecondsToWait );
-    while( QTime::currentTime() < dieTime )
-    {
-        QCoreApplication::processEvents( QEventLoop::AllEvents, 100 );
-    }
+// Time left to the creator of a file to finish its work on it before reporting
+// it
+constexpr int CHANGED_FILE_DELAY_MS = 500;
+constexpr int RECREATED_FILE_DELAY_MS = 1000;
 }
+
 void  LimaFileSystemWatcherPrivate::slotDirectoryChanged ( const QString & path )
 {
-
-  std::cerr  << "LimaFileSystemWatcherPrivate::slotDirectoryChanged" << path.toUtf8().constData() << std::endl;
+  std::cerr  << "LimaFileSystemWatcherPrivate::slotDirectoryChanged " << path.toUtf8().constData() << std::endl;
   QMutexLocker locker(&m_pathToDeletedFileMapMutex);
-  if (m_pathToDeletedFileMap.contains(path))
+  // for each of the deleted files of the dir 'path', check later if it exists
+  // again
+  const auto files = m_pathToDeletedFileMap.values(path);
+  for(const auto& file : files)
   {
-    // for each of the files associated to the dir 'path', check if it exists again.
-    QList<QString> files = m_pathToDeletedFileMap.values(path);
-    for(auto& file : files)
+    if (QFileInfo::exists(file) && !m_pendingRecreatedFiles.contains(file))
     {
-      // file has been recreated: watch it again, remove it from list of deleted and signal the change
-      if (QFileInfo::exists(file))
-      {
-        // Wait a few time to let the creator of the file to finish its work on it
-        delay(1000);
-        // remove file from list of deleted
-        m_pathToDeletedFileMap.remove(path, file);
-        // if there is no more deleted file in path, stop to watch it
-        if (!m_pathToDeletedFileMap.contains(path))
-        {
-          m_watcher.removePath(path);
-        }
-        std::cerr  << "LimaFileSystemWatcherPrivate::slotDirectoryChanged watching again" << file.toUtf8().constData() << std::endl ;
-        // watch file again
-        m_watcher.addPath(file);
-        // signal the change
-        Q_EMIT fileChanged(file);
-      }
+      m_pendingRecreatedFiles.insert(file);
+      QTimer::singleShot(RECREATED_FILE_DELAY_MS, this,
+                         [this, path, file]() { checkRecreatedFile(path, file); });
     }
   }
+}
+
+void LimaFileSystemWatcherPrivate::checkRecreatedFile ( const QString & dir,
+                                                        const QString & file )
+{
+  {
+    QMutexLocker locker(&m_pathToDeletedFileMapMutex);
+    m_pendingRecreatedFiles.remove(file);
+    // Already handled or deleted again in the meantime: a later directory
+    // change will tell
+    if (!m_pathToDeletedFileMap.contains(dir, file) || !QFileInfo::exists(file))
+    {
+      return;
+    }
+    // file has been recreated: remove it from the list of deleted files, watch
+    // it again and signal the change
+    m_pathToDeletedFileMap.remove(dir, file);
+    // if there is no more deleted file in dir, stop to watch it
+    if (!m_pathToDeletedFileMap.contains(dir))
+    {
+      m_watcher.removePath(dir);
+    }
+    std::cerr  << "LimaFileSystemWatcherPrivate::checkRecreatedFile watching again " << file.toUtf8().constData() << std::endl ;
+    m_watcher.addPath(file);
+  }
+  Q_EMIT fileChanged(file);
 }
 
 void  LimaFileSystemWatcherPrivate::slotFileChanged ( const QString & path )
 {
   std::cerr  << "LimaFileSystemWatcherPrivate::slotFileChanged " << path.toUtf8().constData() << std::endl;
-  delay(500);
-  // File just disapeared
-  if (!QFileInfo::exists(path))
+  QMutexLocker locker(&m_pathToDeletedFileMapMutex);
+  if (!m_pendingChangedFiles.contains(path))
   {
-    std::cerr  << "LimaFileSystemWatcherPrivate::slotFileChanged removed" << path.toUtf8().constData() << std::endl;
+    m_pendingChangedFiles.insert(path);
+    QTimer::singleShot(CHANGED_FILE_DELAY_MS, this,
+                       [this, path]() { checkChangedFile(path); });
+  }
+}
+
+void LimaFileSystemWatcherPrivate::checkChangedFile ( const QString & path )
+{
+  {
     QMutexLocker locker(&m_pathToDeletedFileMapMutex);
-    // explicitely remove the  file from the watcher, otherwise, even if  it is no longer
-    // monitored, it cannot be added again
-    m_watcher.removePath(path);
-    // get file dir
-    QString dir = QFileInfo(path).absoluteDir().absolutePath();
-    // add the link dir -file to the list of  deleted files
-    m_pathToDeletedFileMap.insert(dir, path);
-    // add the dir to the watcher
-    m_watcher.addPath(dir);
+    m_pendingChangedFiles.remove(path);
+    // File just disapeared
+    if (!QFileInfo::exists(path))
+    {
+      std::cerr  << "LimaFileSystemWatcherPrivate::checkChangedFile removed " << path.toUtf8().constData() << std::endl;
+      // explicitely remove the  file from the watcher, otherwise, even if  it is no longer
+      // monitored, it cannot be added again
+      m_watcher.removePath(path);
+      // get file dir
+      QString dir = QFileInfo(path).absoluteDir().absolutePath();
+      // add the link dir -file to the list of  deleted files
+      if (!m_pathToDeletedFileMap.contains(dir, path))
+      {
+        m_pathToDeletedFileMap.insert(dir, path);
+      }
+      // add the dir to the watcher
+      m_watcher.addPath(dir);
+    }
+    else if (!m_watcher.files().contains(path))
+    {
+      // The file has been replaced (removed then created again) before this
+      // check: the watch on the removed file is lost, watch the new one
+      m_watcher.addPath(path);
+    }
   }
   // In all cases, transmit the signal
-  std::cerr  << "LimaFileSystemWatcherPrivate::slotFileChanged emiting fileChanged from private " << path.toUtf8().constData() << std::endl;
+  std::cerr  << "LimaFileSystemWatcherPrivate::checkChangedFile emiting fileChanged from private " << path.toUtf8().constData() << std::endl;
   Q_EMIT fileChanged(path);
 }
 
