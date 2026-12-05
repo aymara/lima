@@ -10,6 +10,7 @@
 #include <QFileSystemWatcher>
 #include <QMultiMap>
 #include <QMutex>
+#include <QSet>
 
 namespace Lima
 {
@@ -30,7 +31,10 @@ Q_SIGNALS:
     void  fileChanged ( const QString & path );
 
 private:
-    void delay( int millisecondsToWait );
+    /** Deferred handling of a change notification on a watched file */
+    void checkChangedFile ( const QString & path );
+    /** Deferred handling of the recreation of a deleted watched file */
+    void checkRecreatedFile ( const QString & dir, const QString & file );
 
     LimaFileSystemWatcher* const q_ptr;
     Q_DECLARE_PUBLIC ( LimaFileSystemWatcher )
@@ -38,6 +42,10 @@ private:
     QFileSystemWatcher m_watcher;
     QMultiMap<QString,QString> m_pathToDeletedFileMap;
     QMutex m_pathToDeletedFileMapMutex;
+    /** Files whose deferred check is already scheduled, to coalesce bursts of
+     * notifications into one */
+    QSet<QString> m_pendingChangedFiles;
+    QSet<QString> m_pendingRecreatedFiles;
 };
 
 } // Lima
