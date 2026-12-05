@@ -7,6 +7,7 @@
 #include "common/AbstractFactoryPattern/SimpleFactory.h"
 #include "common/MediaticData/mediaticData.h"
 #include <boost/tokenizer.hpp>
+#include <stdexcept>
 
 using namespace Lima::Common::XMLConfigurationFiles;
 using namespace std;
@@ -111,7 +112,23 @@ void EventTemplateDefinitionResource::init(GroupConfigurationStructure& unitConf
     LDEBUG << "cardinalities .size " << elts.size();
     for(auto it=elts.begin(),it_end = elts.end();it!=it_end;it++) {
       LDEBUG << "templateElement =" << (*it).first;
-      m_cardinalities[(*it).first]=stoi((*it).second);
+      if (m_structure.getStructure().find((*it).first)
+          == m_structure.getStructure().end()) {
+        LERROR << "In event" << m_structure.getName() << ", cardinality of"
+               << (*it).first << "which is not a template element";
+      }
+      try {
+        auto cardinality = std::stoi((*it).second);
+        if (cardinality < 1) {
+          throw std::out_of_range((*it).second);
+        }
+        m_cardinalities[(*it).first]=cardinality;
+      }
+      catch (const std::logic_error& ) {
+        LERROR << "In event" << m_structure.getName() << ", invalid cardinality"
+               << (*it).second << "for element" << (*it).first;
+        throw InvalidConfiguration();
+      }
     }
   }
   catch (NoSuchMap& ) {

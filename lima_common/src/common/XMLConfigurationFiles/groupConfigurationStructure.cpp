@@ -389,7 +389,18 @@ void GroupConfigurationStructure::addEntryInMap(
   MSMSS::iterator it=m_d->m_maps.find(mapName);
   if (it == m_d->m_maps.end())
     throw NoSuchMap(m_d->m_groupName+"["+mapName+"]");
-  (it->second)[key]=value;
+  auto entry = it->second.find(key);
+  if (entry != it->second.end())
+  {
+    // the last entry wins, but the previous value is lost: say it (#72)
+    XMLCFGLOGINIT;
+    LERROR << "GroupConfigurationStructure::addEntryInMap: key" << key
+           << "defined twice in map" << mapName << "of group" << m_d->m_groupName
+           << ": value" << entry->second << "replaced by" << value;
+    entry->second = value;
+    return;
+  }
+  it->second.emplace(key, value);
 }
 
 // void GroupConfigurationStructure::addAttribute(const QString& key,const QString& value)

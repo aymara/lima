@@ -43,7 +43,6 @@ SPDX-License-Identifier: MIT
         <entry key="ara" value="main"/>
         <entry key="chi" value="main"/>
         <entry key="ita" value="main"/>
-  <entry key="hun" value="main"/>
       </map>
       <map name="query">
         <entry key="fre" value="query"/>
@@ -90,7 +89,6 @@ SPDX-License-Identifier: MIT
         <entry key="ara" value="bowDumper"/>
         <entry key="chi" value="bowDumper"/>
         <entry key="ita" value="bowDumper"/>
-  <entry key="hun" value="bowDumper"/>
       </map>
       <map name="normalizationBowDumper">
         <entry key="fre" value="normalizationBowDumper"/>

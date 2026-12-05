@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
       <map name="map1">
         <entry key="k1" value="v1"/>
         <entry key="k2" value="v2"/>
+        <entry key="k1" value="v3"/>
       </map>
       <param key="p1" value="v1"/>
     </group>

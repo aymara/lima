@@ -42,7 +42,20 @@ void EventTemplate::addElement(const std::string& role,
     // were inserted (they are sorted by the multimap) :
     // we choose to just ignore the new values to be added
     EVENTANALYSISLOGINIT;
-    LDEBUG << "EventTemplate::addElement: too many values for role" << role <<": ignore new value '"<< elt << "'";
+    auto values = m_template.equal_range(role);
+    for (auto it = values.first; it != values.second; ++it) {
+      if (it->second.getVertex() == elt.getVertex()
+          && it->second.getGraph() == elt.getGraph()) {
+        // the same element again: nothing is lost
+        LDEBUG << "EventTemplate::addElement: element '" << elt
+               << "' already is a value of role" << role;
+        return;
+      }
+    }
+    // a different element is lost: say it (#72)
+    LERROR << "EventTemplate::addElement: role" << role << "already has"
+           << m_template.count(role) << "value(s), its cardinality:"
+           << "ignore new value '" << elt << "'";
     return;
   }
   m_template.emplace(role,elt);
