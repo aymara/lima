@@ -66,6 +66,7 @@ private:
   // private member functions
   double getNumberValue(LinguisticAnalysisStructure::Token* t,
                         LinguisticAnalysisStructure::MorphoSyntacticData* data) const;
+  double hyphenatedNumberValue(const LimaString& form) const;
 };
 
 } // end namespace
