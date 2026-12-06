@@ -48,6 +48,7 @@ private Q_SLOTS:
   void test_numex_real_numbers_fra();
   void test_numex_number_words_eng();
   void test_numex_number_words_fra();
+  void test_conll_sentence_ending_in_entity();
   // void test_forged_pipeline();
 
 private:
