@@ -88,6 +88,24 @@ init(GroupConfigurationStructure& unitConfiguration,
     // no decimal separator: the value of numbers with one separator followed
     // by three digits is guessed
   }
+  try {
+    const auto& numberWords = unitConfiguration.getMapAtKey("numberWords");
+    for (const auto& [word, value]: numberWords) {
+      bool ok = false;
+      auto number = QString::fromStdString(value).toDouble(&ok);
+      // 0 is the value of the conjunctions in NormalizeNumber
+      if (!ok || number == 0) {
+        SELOGINIT;
+        LERROR << "MicrosForNormalization: invalid value" << value.c_str()
+               << "for number word" << word.c_str();
+        throw InvalidConfiguration();
+      }
+      m_numberWords.insert(QString::fromStdString(word).toLower(), number);
+    }
+  }
+  catch (NoSuchMap& ) {
+    // no number words: their values are given by their lemmas
+  }
 }
 
 const std::set<LinguisticCode>* MicrosForNormalization::

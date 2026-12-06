@@ -22,6 +22,8 @@
 #include "SpecificEntitiesExport.h"
 #include "linguisticProcessing/core/LinguisticResources/AbstractResource.h"
 #include <QtCore/QChar>
+#include <QtCore/QHash>
+#include <QtCore/QString>
 #include <map>
 #include <set>
 
@@ -48,9 +50,18 @@ class LIMA_SPECIFICENTITIES_EXPORT MicrosForNormalization : public AbstractResou
    * decimalSeparator param, or a null char if it is not configured */
   QChar decimalSeparator() const { return m_decimalSeparator; }
 
+  /** The value of a number word ("million": 1000000), from the optional
+   * numberWords map, whose keys are lowercase. Used when the lemma of the word
+   * is not its numeric value, as with the UD lemmas. 0 if @p word is unknown */
+  double numberWordValue(const QString& word) const
+  {
+    return m_numberWords.value(word.toLower(), 0);
+  }
+
  private:
   std::map<std::string,std::set<LinguisticCode> > m_micros;
   QChar m_decimalSeparator;
+  QHash<QString, double> m_numberWords;
 };
 
 } // end namespace

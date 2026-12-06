@@ -761,4 +761,47 @@ void LimaAnalyzerTest0::test_numex_real_numbers_fra() {
     QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
 }
 
+// Issue #256: multipliers after digits and spelled out numbers, whose UD
+// lemmas are not their values
+void LimaAnalyzerTest0::test_numex_number_words_eng() {
+    LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"It", "costs", "3", "million", "dollars", "."},
+        {"It", "costs", "2.5", "billion", "dollars", "."},
+        {"It", "costs", "three", "hundred", "thousand", "dollars", "."},
+        {"It", "has", "two", "hundred", "and", "five", "people", "."}}), "ud-eng", "deepud-pretok");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(hasNumValue(result, "3000000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "2500000000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "300000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "205"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
+}
+
+void LimaAnalyzerTest0::test_numex_number_words_fra() {
+    LimaAnalyzer lima("ud-fra", "deepud-pretok", "", "", "", "udlang:fra-UD_French-MERGE");
+    if (lima.error)
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"Il", "a", "12", "345", "millions", "d'", "euros", "."},
+        {"Il", "a", "3", "milliards", "."},
+        {"Il", "a", "trois", "cents", "mille", "euros", "."},
+        {"Il", "a", "deux", "cent", "cinq", "ans", "."}}), "ud-fra", "deepud-pretok");
+    if (result.empty())
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(hasNumValue(result, "12345000000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "3000000000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "300000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "205"), result.c_str());
+    QVERIFY2(!hasNumValue(result, "0"), result.c_str());
+    // the multipliers are not units
+    QVERIFY2(result.find("NE-unit=millions") == std::string::npos, result.c_str());
+    QVERIFY2(result.find("NE-unit=milliards") == std::string::npos, result.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)
