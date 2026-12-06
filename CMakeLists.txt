@@ -244,12 +244,6 @@ endmacro ()
 
 SET(optionalLibs)
 
-if (DEFINED ENV{PYTHON_VERSION})
-  set(Python_ADDITIONAL_VERSIONS $ENV{PYTHON_VERSION})
-else ()
-  set(Python_ADDITIONAL_VERSIONS 3.5 3.6 3.7)
-endif ()
-
 # The knowledge-based semantic role labeler (SemanticAnalysis) embeds Python.
 # That ties the LIMA libraries to one Python version (python3XY.dll), which on
 # Windows conflicts with the Python bindings (abi3 wheel): off by default there.
@@ -261,69 +255,22 @@ endif()
 option(WITH_PYTHON_SRL "Build the knowledge-based semantic role labeler (embeds Python)"
        ${_with_python_srl_default})
 if (WITH_PYTHON_SRL)
-  find_package(PythonLibs 3)
+  # FindPython3 takes the headers and the library from the same Python
+  # installation (choose it with Python3_ROOT_DIR or Python3_EXECUTABLE).
+  # Embedding needs the Python library (Development.Embed, CMake >= 3.18).
+  if (CMAKE_VERSION VERSION_LESS 3.18)
+    find_package(Python3 COMPONENTS Development)
+  else()
+    find_package(Python3 COMPONENTS Development.Embed)
+  endif()
+  if (Python3_FOUND)
+    message("Python ${Python3_VERSION} embedded by the semantic role labeler: "
+            "${Python3_LIBRARIES}")
+  else()
+    message("Python development files not found: the semantic role labeler is not built")
+  endif()
 endif()
-if (${PYTHONLIBS_FOUND})
-  include_directories(${PYTHON_INCLUDE_DIRS})
-  if (${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
-    set(PYTHON_DLLS "")
-    foreach(PYTHON_LIB ${PYTHON_LIBRARIES})
-      message("Python lib: ${PYTHON_LIB}")
-      if (NOT EXISTS ${PYTHON_LIB})
-        continue()
-      endif()
-#      string(REPLACE "/" "\\" PYTHON_LIB ${PYTHON_LIB})
-#      get_filename_component(PYTHON_LIB_FILE_NAME, ${PYTHON_LIB}, NAME)
-#      it looks like get_Filename_component doesn't work (cmake 3.13.3 - 3.13.4)
-      string(REGEX MATCH "[^/\\]+$" PYTHON_LIB_FILE_NAME ${PYTHON_LIB})
-      string(LENGTH "${PYTHON_LIB_FILE_NAME}" PYTHON_LIB_FILE_NAME_LEN)
-#      message("SRC: ${PYTHON_LIB} FN: ${PYTHON_LIB_FILE_NAME} LEN: ${PYTHON_LIB_FILE_NAME_LEN}")
-      if ("${PYTHON_LIB_FILE_NAME_LEN}" LESS 6)
-        continue()
-      endif()
-      message("Python lib name: ${PYTHON_LIB_FILE_NAME}")
-      string(SUBSTRING ${PYTHON_LIB_FILE_NAME} 0, 6, FIRST_SIX_CHARS_OF_LIB_NAME)
-#      message("First six chars: ${FIRST_SIX_CHARS_OF_LIB_NAME}")
-      if (NOT ${FIRST_SIX_CHARS_OF_LIB_NAME} STREQUAL "python")
-         continue()
-      endif()
-      string(REPLACE ".lib" ".dll" PYTHON_DLL ${PYTHON_LIB})
-      string(REPLACE "libs" "" PYTHON_DLL ${PYTHON_DLL})
-      message("Python dll: ${PYTHON_DLL} / Python lib: ${PYTHON_LIB}")
-      if(EXISTS ${PYTHON_DLL})
-        string(REPLACE "\\" "\\\\" ESCAPED_PATH_TO_PYTHON_DLL ${PYTHON_DLL})
-        list(APPEND PYTHON_DLLS ${ESCAPED_PATH_TO_PYTHON_DLL})
-        break()
-      else()
-        message(FATAL_ERROR "Could not find Python ( ${PYTHON_DLL} / ${PYTHON_LIB} )")
-      endif()
-    endforeach()
-
-    message("PYTHON_DLLS = ${PYTHON_DLLS} / PYTHON_LIBRARIES = ${PYTHON_LIBRARIES}")
-
-    string(LENGTH "${PYTHON_DLLS}" PYTHON_DLLS_LEN)
-    if (${PYTHON_DLLS_LEN} LESS 1)
-      message(FATAL_ERROR "Could not find Python")
-    endif()
-
-    install(FILES ${PYTHON_DLLS}
-            DESTINATION ${LIB_INSTALL_DIR}
-            COMPONENT runtime)
-
-    set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS
-        ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
-        ${PYTHON_DLLS})
-
-    install(FILES ${PYTHON_LIB}
-            DESTINATION ${LIB_INSTALL_DIR}
-            COMPONENT runtime)
-
-    set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS
-        ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
-        ${PYTHON_LIB})
-
-  endif ()
-endif ()
+# On Windows, the Python DLL is installed by cmake/WindowsRuntimeDeps.cmake.
 
 find_package(SVMTOOL++)
 if(SVMTOOL++_FOUND)
