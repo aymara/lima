@@ -171,6 +171,7 @@ protected:
   int m_eos = -1;
   int m_rel = -1;
   bool m_feats = false;
+  bool m_explicit_feats = false;
 
   void add_feature(const std::string& name)
   {
@@ -237,6 +238,17 @@ public:
         std::string feat_name = s.substr(1);
         assert(feat_name.size() > 0);
         m_prohibited_feats.insert(feat_name);
+      }
+      else if (feat_name[0] >= 'A' && feat_name[0] <= 'Z')
+      {
+        // A single morphological feature (FEATS key, capitalized in UD, e.g.
+        // "Gender"), as opposed to "feats" which takes all the keys found in
+        // the data
+        if (m_feat2idx.end() == m_feat2idx.find(feat_name))
+        {
+          add_feature(feat_name);
+        }
+        m_explicit_feats = true;
       }
       else
       {
@@ -324,7 +336,7 @@ public:
     {
       return token.eos() ? "Yes" : "No";
     }
-    else if (m_feats)
+    else if (m_feats || m_explicit_feats)
     {
       assert(size_t(feat_no) < m_idx2feat.size());
       const std::string feat_name = m_idx2feat[feat_no];

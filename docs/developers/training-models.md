@@ -24,6 +24,25 @@ Run each application with `--help` for its options.
 `deeplima/scripts/train_ud_tagging.sh` is an example of tagger training on a UD
 treebank.
 
+## Parser inputs
+
+The dependency parser takes as input, besides the word embeddings, the tags
+the tagger produces: UPOS, XPOS and morphological features. It is trained on
+the gold values of the treebank, and at analysis time it receives the tagger's
+outputs: a feature the tagger does not produce is then unknown to the parser,
+with a warning. Train the parser on the features of the tagger it will run
+with by giving `deeplima-train-dp` that tagger:
+
+```bash
+deeplima-train-dp -t train.conllu -d dev.conllu -e embeddings.ftz -n parser \
+    --tagger-model tagger-fra-UD_French-GSD.pt
+```
+
+Without a tagger, `--input-features` gives the list (default
+`*form,upos,feats,xpos,-Typo,-Foreign`): `form`, `upos`, `xpos`, `feats` (all
+the FEATS keys of the training data), a single FEATS key (e.g. `Gender`), or
+`-<key>` to leave out a FEATS key.
+
 ## Using a trained model in LIMA
 
 Copy the model to the resources directory, named after the treebank
