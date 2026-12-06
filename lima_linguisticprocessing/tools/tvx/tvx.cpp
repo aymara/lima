@@ -145,6 +145,14 @@ int run(int ,char** )
       QCoreApplication::translate("main", "Path to the working directory. Defaults to the path from which the program is launched."),
       "workingDir", workingDir);
   parser.addOption(workingDirOption);
+  QCommandLineOption metaOption(
+      QStringList() << "meta",
+      QCoreApplication::translate("main",
+          "Options given to the media initialization, in the format\n"
+          "key1:value1,key2:value2,... For example, the deeplima units need\n"
+          "udlang:<model>, e.g. udlang:fra-UD_French-MERGE."),
+      "meta");
+  parser.addOption(metaOption);
 
   parser.process(QCoreApplication::arguments());
 
@@ -173,7 +181,30 @@ int run(int ,char** )
   if (parser.isSet(workingDirOption))
     workingDir = parser.value(workingDirOption);
 
+  std::map<std::string, std::string> opts;
+  if (parser.isSet(metaOption))
+  {
+    for (const auto& aMeta: parser.value(metaOption).split(","))
+    {
+      if (aMeta.isEmpty())
+        continue;
+      auto kv = aMeta.split(":");
+      if (kv.size() != 2)
+      {
+        std::cerr << "ERROR: meta argument '" << aMeta.toStdString()
+                  << "' is not of the form key:value" << std::endl;
+        return EXIT_FAILURE;
+      }
+      opts[kv[0].toStdString()] = kv[1].toStdString();
+    }
+  }
+
   QStringList files = parser.positionalArguments();
+  if (files.isEmpty())
+  {
+    std::cerr << "ERROR: no test file given." << std::endl << std::endl;
+    parser.showHelp(1);
+  }
 
 
   pipelines.push_back(pipeline.toUtf8().constData());
@@ -195,7 +226,8 @@ int run(int ,char** )
       resourcesPath.toUtf8().constData(),
       configPath.toUtf8().constData(),
       commonConfigFile.toUtf8().constData(),
-      medias);
+      medias,
+      opts);
 
   bool xmlReaderClientFactoryConfigured = false;
   Q_FOREACH(QString limaConfDir, configDirs)
@@ -237,6 +269,10 @@ int run(int ,char** )
 
   TestCasesReader xmlparser(readerTestCaseProcessor);
 
+  // An exception stops the processing of a file and a test case that did not
+  // complete is neither a success nor a failure in the report: both must make
+  // the program fail, otherwise a broken analysis passes silently (issue #138)
+  bool hasError = false;
   for (auto it=files.begin(); it!=files.end(); it++)
   {
     const QString& fileName = *it;
@@ -256,13 +292,15 @@ int run(int ,char** )
         return 1;
       }
     }
-    catch (Lima::LimaException& e)
+    catch (const Lima::LimaException& e)
     {
-      std::cerr << "caught LimaException : " << endl << e.what() << std::endl;
+      std::cerr << "ERROR: caught LimaException : " << endl << e.what() << std::endl;
+      hasError = true;
     }
-    catch (logic_error& e)
+    catch (const std::exception& e)
     {
-      std::cerr << "caught logic_error : " << endl << e.what() << std::endl;
+      std::cerr << "ERROR: caught exception : " << endl << e.what() << std::endl;
+      hasError = true;
     }
 
     TestCasesReader::TestReport resTotal;
@@ -289,7 +327,24 @@ int run(int ,char** )
           << "\t" << resTotal.failed << "\t" << resTotal.nbtests << std::endl;
     std::cout << "=========================================================" << std::endl;
     std::cout << std::endl;
+    auto completed = resTotal.success + resTotal.conditional + resTotal.failed;
+    if (completed < resTotal.nbtests)
+    {
+      std::cerr << "ERROR: " << (resTotal.nbtests - completed) << " of the "
+                << resTotal.nbtests << " test cases of " << fileName.toStdString()
+                << " did not complete" << std::endl;
+      hasError = true;
+    }
+    if (resTotal.nbtests == 0)
+    {
+      std::cerr << "ERROR: no test case run from " << fileName.toStdString()
+                << std::endl;
+      hasError = true;
+    }
     xmlparser.clear();
   }
-  return exitCode(xmlparser);
+  auto result = exitCode(xmlparser);
+  if (result == EXIT_SUCCESS && hasError)
+    result = EXIT_FAILURE;
+  return result;
 }

@@ -62,3 +62,34 @@ install(TARGETS tvx DESTINATION bin
 
 
 ########### install files ###############
+
+########### tests ###############
+
+# The XML documents reader test (issue #138): tvx analyzes the documents of
+# test-fre.xmlreader.xml with the ud-fra media and checks the offsets of the
+# elements and tokens in the BoW output. It needs the installed configuration
+# (run ctest after install) and the fra-UD_French-MERGE models
+# (lima_models.py -l fra); it is skipped without them. The data is copied in
+# the build tree because tvx writes its outputs next to its inputs.
+set(TVX_TEST_DATA_DIR ${CMAKE_CURRENT_BINARY_DIR}/xmlreader)
+foreach(_file
+    test-fre.xmlreader.xml
+    text-fre.xmlreader.1.xml
+    text-fre.xmlreader.2.xml
+    text-fre.xmlreader.3.xml
+    text-fre.xmlreader.4.xml
+    text-fre.xmlreader.5.xml)
+  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../../data/${_file}
+                 ${TVX_TEST_DATA_DIR}/${_file} COPYONLY)
+endforeach()
+add_test(NAME TvxXmlReaderFre
+  COMMAND ${CMAKE_COMMAND}
+    -DTVX=$<TARGET_FILE:tvx>
+    -DMEDIA=ud-fra
+    -DUDLANG=fra-UD_French-MERGE
+    -DTEST_FILE=test-fre.xmlreader.xml
+    -DINSTALL_RESOURCES=${CMAKE_INSTALL_PREFIX}/share/apps/lima/resources
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/RunTvxTest.cmake
+  WORKING_DIRECTORY ${TVX_TEST_DATA_DIR})
+set_tests_properties(TvxXmlReaderFre PROPERTIES
+  SKIP_REGULAR_EXPRESSION "TVX_TEST_SKIPPED")
