@@ -28,6 +28,40 @@ typedef WordDictBuilderImpl<CoNLLU::WordLevelAdapter,
 
 typedef FastTextVectorizer<TorchMatrix<float>> FastTextVectorizerToTorchMatrix;
 
+// The parser's input features from the outputs of a tagger model: its
+// "class_names" (upos, xpos, FEATS keys), saved with it by deeplima-train-tag.
+// The parser is then only trained on features the tagger will feed it.
+static std::string input_features_from_tagger(const std::string& fn)
+{
+  torch::serialize::InputArchive archive;
+  archive.load_from(fn, torch::Device(torch::kCPU)); // models trained on a GPU
+  c10::IValue v;
+  if (!archive.try_read("class_names", v) || !v.isList())
+  {
+    throw std::runtime_error("No class names in tagger model \"" + fn + "\"");
+  }
+
+  std::string features = "*form";
+  const c10::List<c10::IValue>& l = v.toList();
+  for (size_t i = 0; i < l.size(); i++)
+  {
+    if (!l.get(i).isString())
+    {
+      throw std::runtime_error("Tagger class names must be strings in \"" + fn + "\"");
+    }
+    const std::string& name = l.get(i).toStringRef();
+    if (name == "upos" || name == "xpos" || (!name.empty() && name[0] >= 'A' && name[0] <= 'Z'))
+    {
+      features += "," + name;
+    }
+    else
+    {
+      std::cerr << "Tagger output \"" << name << "\" is not a parser input, ignored." << std::endl;
+    }
+  }
+  return features;
+}
+
 int train_graph_dp(const train_params_graph_dp_t& params)
 {
   // Load data sets
@@ -57,13 +91,34 @@ int train_graph_dp(const train_params_graph_dp_t& params)
     }
   }
 
+  std::string input_features = params.m_input_features;
+  if (!params.m_tagger_model_fn.empty())
+  {
+    try
+    {
+      input_features = input_features_from_tagger(params.m_tagger_model_fn);
+    }
+    catch (const exception& e)
+    {
+      cerr << "Can't read the outputs of tagger model \"" << params.m_tagger_model_fn
+           << "\": " << e.what() << endl;
+      return -1;
+    }
+  }
+  std::cerr << "Parser input features: " << input_features << std::endl;
+
   TagDictBuilderFromCoNLLU tag_dict_builder;
-  // TODO retrieve tagger tasks list from model or config
-  // Currently the list below (form,upos…) is hard-coded while the tagging model can be trained with various tasks.
-  // This list should be saved somewhere and retrieved here later on
-  ConlluFeatExtractor<CoNLLU::WordLevelAdapter::token_t> feat_extractor
-      = tag_dict_builder.preprocess(CoNLLU::WordLevelAdapter(&train_data),
-                                    "*form,upos,feats,xpos,-Typo,-Foreign");
+  ConlluFeatExtractor<CoNLLU::WordLevelAdapter::token_t> feat_extractor;
+  try
+  {
+    feat_extractor = tag_dict_builder.preprocess(CoNLLU::WordLevelAdapter(&train_data),
+                                                 input_features);
+  }
+  catch (const invalid_argument& e)
+  {
+    cerr << e.what() << endl;
+    return -1;
+  }
   DictsHolder tag_dh = tag_dict_builder.process(CoNLLU::WordLevelAdapter(&train_data),
                                                 feat_extractor, 0, "");
 

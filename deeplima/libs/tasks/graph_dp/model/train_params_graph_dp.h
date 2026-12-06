@@ -23,6 +23,11 @@ struct train_params_graph_dp_t : public deeplima::train::train_params_t
 
   std::string m_tasks_string;
 
+  // The tagger outputs the parser takes as input. With a tagger model, its
+  // class names; otherwise m_input_features (a ConlluFeatExtractor list).
+  std::string m_tagger_model_fn;
+  std::string m_input_features;
+
   std::vector<size_t> m_rnn_hidden_dims;
   size_t m_trainable_embeddings_dim;
   size_t m_trainable_embeddings_cutoff_freq; // ipm
@@ -46,6 +51,7 @@ struct train_params_graph_dp_t : public deeplima::train::train_params_t
 
   train_params_graph_dp_t()
     : m_tasks_string("arc"),
+      m_input_features("*form,upos,feats,xpos,-Typo,-Foreign"),
       m_rnn_hidden_dims({64}),
       m_trainable_embeddings_dim(0),
       m_trainable_embeddings_cutoff_freq(100),

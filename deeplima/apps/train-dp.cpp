@@ -51,6 +51,9 @@ int main(int argc, char* argv[])
   ("hidden-dim,w",        po::value<string>(&rnn_hidden_dims),            "RNN hidden dims (comma separated list: one value per layer)")
   ("device",              po::value<string>(&params.m_device_string),     "Computing device: (cpu|cuda)[:<device-index>]")
   ("tasks",               po::value<string>(&params.m_tasks_string),      "Tasks to train (comma separated list: (arc,rel)+)" )
+  ("tagger-model",        po::value<string>(&params.m_tagger_model_fn),   "Tagger model (.pt) whose outputs (upos, xpos, morph features) are the parser's inputs")
+  ("input-features",      po::value<string>(&params.m_input_features)->default_value(params.m_input_features),
+                          "Parser inputs when no --tagger-model is given (comma separated: form, upos, xpos, feats (all FEATS keys), a FEATS key, -<excluded FEATS key>; * = no dictionary)")
   ("input-includes-root", po::value<bool>(&params.m_input_includes_root), "Add <ROOT> token before the first token of the sentence (true by default)")
   ("tag",                 po::value<vector<string>>(&m_raw_tags),         "Tags (plain text)")
   // Training only, except the dims: rel-dim dominates the analysis time
@@ -92,6 +95,12 @@ int main(int argc, char* argv[])
   {
       cout << desc << endl;
       return 0;
+  }
+
+  if (vm.count("tagger-model") && !vm["input-features"].defaulted())
+  {
+    cerr << "--tagger-model and --input-features are mutually exclusive." << endl;
+    return -1;
   }
 
   try
