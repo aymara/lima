@@ -22,9 +22,13 @@
 #include "SpecificEntitiesExport.h"
 #include "linguisticProcessing/core/Automaton/constraintFunction.h"
 
+#include <memory>
+
 namespace Lima {
 namespace LinguisticProcessing {
 namespace SpecificEntities {
+
+class MicrosForNormalization;
 
 //**********************************************************************
 // ids of actions defined in this file
@@ -53,6 +57,7 @@ public:
 private:
   MediaId m_language;
   QChar m_decimalSeparator;
+  std::shared_ptr<MicrosForNormalization> m_normalizationResource;
   const std::set<LinguisticCode>* m_microsForNumber;
   const std::set<LinguisticCode>* m_microsForUnit;
   const std::set<LinguisticCode>* m_microsForConjunction;

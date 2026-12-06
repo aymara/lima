@@ -49,6 +49,7 @@ NormalizeNumber(MediaId language,
                 const LimaString& complement):
 Automaton::ConstraintFunction(language,complement),
 m_language(language),
+m_normalizationResource(nullptr),
 m_microsForNumber(nullptr),
 m_microsForUnit(nullptr),
 m_microsForConjunction(nullptr),
@@ -64,6 +65,7 @@ m_microAccessor(nullptr)
       m_microsForUnit=micros->getMicros("UnitMicros");
       m_microsForConjunction=micros->getMicros("ConjCoordMicros");
       m_decimalSeparator=micros->decimalSeparator();
+      m_normalizationResource=micros;
     }
     catch (exception& e) {
       SELOGINIT;
@@ -119,6 +121,23 @@ getNumberValue(Token* t,MorphoSyntacticData* data) const
 #endif
         return d;
       }
+    }
+  }
+
+  // the lemma is not the numeric value (UD lemmas: "millions" -> "million"):
+  // value of the form or of a lemma in the number words of the language
+  if (m_normalizationResource != nullptr) {
+    double d = m_normalizationResource->numberWordValue(t->stringForm());
+    for (it=data->begin(); d == 0 && it!=it_end; it++) {
+      d = m_normalizationResource->numberWordValue(
+        Common::MediaticData::MediaticData::single().stringsPool(m_language)[(*it).normalizedForm]);
+    }
+    if (d != 0) {
+#ifdef DEBUG_LP
+      SELOGINIT;
+      LDEBUG << "getNumberValue of " << t->stringForm() << ". Found number word "<< d;
+#endif
+      return d;
     }
   }
 #ifdef DEBUG_LP
@@ -380,7 +399,8 @@ bool isMultiplierNumber(double n) {
   if (n==100     ||
       n==1000    ||
       n==1000000 ||
-      n==1000000000) {
+      n==1000000000 ||
+      n==1000000000000) {
     return true;
   }
   return false;

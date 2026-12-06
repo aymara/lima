@@ -200,6 +200,44 @@ SPDX-License-Identifier: MIT
       <list name="ConjCoordMicros">
         <item value="CCONJ"/>
       </list>
+      <!-- value of the number words whose lemma is not their value (UD
+           lemmas): multipliers after digits ("3 million") and spelled out
+           numbers. Not zero (the value of conjunctions), nor approximations
+           (dozen, dizaine, centaine) -->
+      <map name="numberWords">
+        <entry key="one" value="1"/>
+        <entry key="two" value="2"/>
+        <entry key="three" value="3"/>
+        <entry key="four" value="4"/>
+        <entry key="five" value="5"/>
+        <entry key="six" value="6"/>
+        <entry key="seven" value="7"/>
+        <entry key="eight" value="8"/>
+        <entry key="nine" value="9"/>
+        <entry key="ten" value="10"/>
+        <entry key="eleven" value="11"/>
+        <entry key="twelve" value="12"/>
+        <entry key="thirteen" value="13"/>
+        <entry key="fourteen" value="14"/>
+        <entry key="fifteen" value="15"/>
+        <entry key="sixteen" value="16"/>
+        <entry key="seventeen" value="17"/>
+        <entry key="eighteen" value="18"/>
+        <entry key="nineteen" value="19"/>
+        <entry key="twenty" value="20"/>
+        <entry key="thirty" value="30"/>
+        <entry key="forty" value="40"/>
+        <entry key="fifty" value="50"/>
+        <entry key="sixty" value="60"/>
+        <entry key="seventy" value="70"/>
+        <entry key="eighty" value="80"/>
+        <entry key="ninety" value="90"/>
+        <entry key="hundred" value="100"/>
+        <entry key="thousand" value="1000"/>
+        <entry key="million" value="1000000"/>
+        <entry key="billion" value="1000000000"/>
+        <entry key="trillion" value="1000000000000"/>
+      </map>
     </group>
   </module>
   <module name="resources-ud-fra">
@@ -251,57 +289,43 @@ SPDX-License-Identifier: MIT
       <list name="ConjCoordMicros">
         <item value="CCONJ"/>
       </list>
-    </group>
-  </module>
-  <module name="resources-ud-fra">
-    <group name="NumberRules" class="AutomatonRecognizer">
-      <param key="rules" value="SpecificEntities/NUMBER-ud-fra.bin"/>
-    </group>
-    <group name="UnitRules" class="AutomatonRecognizer">
-      <param key="rules" value="SpecificEntities/UNIT-ud-fra.bin"/>
-    </group>
-    <group name="NumexRules" class="AutomatonRecognizer">
-      <param key="rules" value="SpecificEntities/NUMEX-ud-fra.bin"/>
-    </group>
-    <group name="NumexIndexing" class="EntityTypeIndexing">
-      <map name="entityPartsIndexing">
-        <entry key="Numex.NUMBER" value="yes"/>
-        <entry key="Numex.UNIT" value="yes"/>
-        <entry key="Numex.NUMEX" value="yes"/>
+      <!-- value of the number words whose lemma is not their value (UD
+           lemmas): multipliers after digits ("3 million") and spelled out
+           numbers. Not zero (the value of conjunctions), nor approximations
+           (dozen, dizaine, centaine) -->
+      <map name="numberWords">
+        <entry key="un" value="1"/>
+        <entry key="une" value="1"/>
+        <entry key="deux" value="2"/>
+        <entry key="trois" value="3"/>
+        <entry key="quatre" value="4"/>
+        <entry key="cinq" value="5"/>
+        <entry key="six" value="6"/>
+        <entry key="sept" value="7"/>
+        <entry key="huit" value="8"/>
+        <entry key="neuf" value="9"/>
+        <entry key="dix" value="10"/>
+        <entry key="onze" value="11"/>
+        <entry key="douze" value="12"/>
+        <entry key="treize" value="13"/>
+        <entry key="quatorze" value="14"/>
+        <entry key="quinze" value="15"/>
+        <entry key="seize" value="16"/>
+        <entry key="vingt" value="20"/>
+        <entry key="trente" value="30"/>
+        <entry key="quarante" value="40"/>
+        <entry key="cinquante" value="50"/>
+        <entry key="soixante" value="60"/>
+        <entry key="cent" value="100"/>
+        <entry key="cents" value="100"/>
+        <entry key="mille" value="1000"/>
+        <entry key="million" value="1000000"/>
+        <entry key="millions" value="1000000"/>
+        <entry key="milliard" value="1000000000"/>
+        <entry key="milliards" value="1000000000"/>
+        <entry key="billion" value="1000000000000"/>
+        <entry key="billions" value="1000000000000"/>
       </map>
-    </group>
-    <group name="NumexMicros" class="SpecificEntitiesMicros">
-      <!-- UD tags numbers NUM (legacy French used NC/DET/ADJ) -->
-      <list name="Numex.NUMBER">
-        <item value="NUM"/>
-      </list>
-      <list name="Numex.UNIT">
-        <item value="NOUN"/>
-      </list>
-      <list name="Numex.NUMEX">
-        <item value="NOUN"/>
-      </list>
-    </group>
-    <group name="microsForNumberNormalization" class="MicrosForNormalization">
-      <param key="decimalSeparator" value=","/>
-      <list name="microGroups">
-        <item value="NumberMicros"/>
-        <item value="UnitMicros"/>
-        <item value="ConjCoordMicros"/>
-      </list>
-      <list name="NumberMicros">
-        <item value="NUM"/>
-        <item value="NOUN"/>
-        <item value="DET"/>
-        <item value="PRON"/>
-        <item value="ADJ"/>
-      </list>
-      <list name="UnitMicros">
-        <item value="NOUN"/>
-      </list>
-      <list name="ConjCoordMicros">
-        <item value="CCONJ"/>
-      </list>
     </group>
   </module>
   <module name="resources-fre">
