@@ -94,6 +94,8 @@ double computeNumberValue(vector<NumberPart>& m,
                           vector<NumberPart>::iterator itBegin,
                           vector<NumberPart>::iterator itEnd,
                           NumberNormalizationMode mode=ADDITIVE);
+void addWordValue(vector<NumberPart>& values, double value,
+                  bool previousIsWord);
 
 double NormalizeNumber::
 getNumberValue(Token* t,MorphoSyntacticData* data) const
@@ -132,6 +134,9 @@ getNumberValue(Token* t,MorphoSyntacticData* data) const
       d = m_normalizationResource->numberWordValue(
         Common::MediaticData::MediaticData::single().stringsPool(m_language)[(*it).normalizedForm]);
     }
+    if (d == 0) {
+      d = hyphenatedNumberValue(t->stringForm());
+    }
     if (d != 0) {
 #ifdef DEBUG_LP
       SELOGINIT;
@@ -145,6 +150,36 @@ getNumberValue(Token* t,MorphoSyntacticData* data) const
   LDEBUG << "getNumberValue of " << t->stringForm() << ". Could not read number.";
 #endif
   return 0;
+}
+
+// The value of a compound number word (twenty-one, quatre-vingt-dix-neuf,
+// vingt-et-un) from the values of its parts. A part that is not a number word
+// is a conjunction, except the first and the last ones: then the word is not
+// a number (0)
+double NormalizeNumber::
+hyphenatedNumberValue(const LimaString& form) const
+{
+  const auto parts = form.split(QChar('-'));
+  if (parts.size() < 2) {
+    return 0;
+  }
+  vector<NumberPart> values;
+  bool previousIsWord = false;
+  for (int i = 0; i < parts.size(); i++) {
+    double value = m_normalizationResource->numberWordValue(parts[i]);
+    if (value == 0) {
+      if (i == 0 || i == parts.size() - 1) {
+        return 0;
+      }
+      values.push_back(0.0);
+      previousIsWord = false;
+    }
+    else {
+      addWordValue(values, value, previousIsWord);
+      previousIsWord = true;
+    }
+  }
+  return computeNumberValue(values, values.begin(), values.end());
 }
 
 /***********************************************************************/
@@ -163,6 +198,9 @@ operator()(RecognizerMatch& m,
   auto annotationData = std::dynamic_pointer_cast< AnnotationData >(analysis.getData("AnnotationData"));
 
   vector<NumberPart> values;
+  // the last value is the one of a number word (not of digits, nor of an
+  // entity): the next word can be joined to it (vingt deux)
+  bool previousIsWord = false;
 
   // Consecutive numbers written with digits that are groups of three digits
   // of the same number ("12 345,6"), or separated by a comma or dot token
@@ -185,6 +223,9 @@ operator()(RecognizerMatch& m,
       for (const auto& part: digitParts) {
         values.push_back(digitsValue(part, m_decimalSeparator));
       }
+    }
+    if (!digits.isEmpty()) {
+      previousIsWord = false;
     }
     digits.clear();
     digitParts.clear();
@@ -250,6 +291,7 @@ operator()(RecognizerMatch& m,
       // the digits before the entity come before its value
       flushDigits();
       values.insert(values.end(), entityValues.begin(), entityValues.end());
+      previousIsWord = false;
       continue;
     }
     // find the numeric value in the normalization form of tokens
@@ -278,11 +320,13 @@ operator()(RecognizerMatch& m,
     flushDigits();
     double value=getNumberValue(t,data);
     if (value != 0.0) { // it is a number
-      values.push_back(value);
+      addWordValue(values, value, previousIsWord);
+      previousIsWord = true;
     }
     else if (testMicroCategory(m_microsForConjunction,m_microAccessor,data)) {
       // conjunction needed to compute the value
       values.push_back(0.0);
+      previousIsWord = false;
     }
     else if (testMicroCategory(m_microsForUnit,m_microAccessor,data)) {
 #ifdef DEBUG_LP
@@ -392,6 +436,34 @@ double NormalizeNumber::digitsValue(const LimaString& str,
   bool ok = false;
   double value = number.toDouble(&ok);
   return ok ? value : 0;
+}
+
+// Adds the value of a number word to the parts of a number. The sequences of
+// words without multiplier nor conjunction are joined to the previous word: a
+// unit after a ten (vingt deux, twenty-seven, dix-sept), 10 to 19 after 60 or
+// 80 (soixante-dix-neuf, quatre-vingt-onze) and 20 after 4 (quatre-vingts).
+// The other parts are kept apart, as computeNumberValue does not add them up
+void addWordValue(vector<NumberPart>& values, double value,
+                  bool previousIsWord)
+{
+  if (previousIsWord && !values.empty()) {
+    double& previous = values.back();
+    const bool isTen = previous >= 10 && previous <= 90
+        && std::fmod(previous, 10) == 0;
+    const bool isUnit = value >= 1 && value <= 9 && std::floor(value) == value;
+    const bool isTeen = value >= 10 && value <= 19
+        && std::floor(value) == value;
+    if ((isTen && isUnit)
+        || ((previous == 60 || previous == 80) && isTeen)) {
+      previous += value;
+      return;
+    }
+    if (previous == 4 && value == 20) {
+      previous = 80;
+      return;
+    }
+  }
+  values.push_back(value);
 }
 
 // !!! I doubt that this is language independant !!!...

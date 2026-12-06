@@ -771,7 +771,11 @@ void LimaAnalyzerTest0::test_numex_number_words_eng() {
         {"It", "costs", "3", "million", "dollars", "."},
         {"It", "costs", "2.5", "billion", "dollars", "."},
         {"It", "costs", "three", "hundred", "thousand", "dollars", "."},
-        {"It", "has", "two", "hundred", "and", "five", "people", "."}}), "ud-eng", "deepud-pretok");
+        {"It", "has", "two", "hundred", "and", "five", "people", "."},
+        // #257: words without multiplier nor conjunction, hyphenated words
+        {"It", "has", "twenty", "seven", "people", "."},
+        {"It", "has", "twenty-one", "people", "."},
+        {"It", "costs", "ninety-nine", "thousand", "dollars", "."}}), "ud-eng", "deepud-pretok");
     if (result.empty())
         QSKIP("eng-UD_English-MERGE model not available in this environment");
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
@@ -779,6 +783,9 @@ void LimaAnalyzerTest0::test_numex_number_words_eng() {
     QVERIFY2(hasNumValue(result, "2500000000"), result.c_str());
     QVERIFY2(hasNumValue(result, "300000"), result.c_str());
     QVERIFY2(hasNumValue(result, "205"), result.c_str());
+    QVERIFY2(hasNumValue(result, "27"), result.c_str());
+    QVERIFY2(hasNumValue(result, "21"), result.c_str());
+    QVERIFY2(hasNumValue(result, "99000"), result.c_str());
     QVERIFY2(!hasNumValue(result, "0"), result.c_str());
 }
 
@@ -790,7 +797,14 @@ void LimaAnalyzerTest0::test_numex_number_words_fra() {
         {"Il", "a", "12", "345", "millions", "d'", "euros", "."},
         {"Il", "a", "3", "milliards", "."},
         {"Il", "a", "trois", "cents", "mille", "euros", "."},
-        {"Il", "a", "deux", "cent", "cinq", "ans", "."}}), "ud-fra", "deepud-pretok");
+        {"Il", "a", "deux", "cent", "cinq", "ans", "."},
+        // #257: words without multiplier nor conjunction, hyphenated words
+        {"Il", "a", "vingt", "deux", "ans", "."},
+        {"Il", "a", "soixante", "dix", "sept", "ans", "."},
+        {"Il", "a", "quatre-vingt-dix-neuf", "ans", "."},
+        {"Il", "a", "vingt-et-un", "ans", "."},
+        {"Il", "a", "trente-deux", "mille", "euros", "."},
+        {"Il", "a", "quatre-vingts", "ans", "."}}), "ud-fra", "deepud-pretok");
     if (result.empty())
         QSKIP("fra-UD_French-MERGE model not available in this environment");
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
@@ -798,6 +812,12 @@ void LimaAnalyzerTest0::test_numex_number_words_fra() {
     QVERIFY2(hasNumValue(result, "3000000000"), result.c_str());
     QVERIFY2(hasNumValue(result, "300000"), result.c_str());
     QVERIFY2(hasNumValue(result, "205"), result.c_str());
+    QVERIFY2(hasNumValue(result, "22"), result.c_str());
+    QVERIFY2(hasNumValue(result, "77"), result.c_str());
+    QVERIFY2(hasNumValue(result, "99"), result.c_str());
+    QVERIFY2(hasNumValue(result, "21"), result.c_str());
+    QVERIFY2(hasNumValue(result, "32000"), result.c_str());
+    QVERIFY2(hasNumValue(result, "80"), result.c_str());
     QVERIFY2(!hasNumValue(result, "0"), result.c_str());
     // the multipliers are not units
     QVERIFY2(result.find("NE-unit=millions") == std::string::npos, result.c_str());
