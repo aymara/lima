@@ -84,8 +84,13 @@ use ../Location/cities.lst,../Location/states.lst
 @City::(@newspaperPrincipalKey|@newspaperSecondaryKey):ORGANIZATION:
 @State::(@newspaperPrincipalKey|@newspaperSecondaryKey):ORGANIZATION:
 
+# A newspaper key followed by a capitalized word is not a newspaper name
+# ("the Independent JPEG Group", issue #89): the NOT_ORGANIZATION rule stops the
+# other rules of this trigger, so that the key can be part of another entity.
+@newspaperPrincipalKey::[(t_capital_1st|t_capital|t_capital_small)]:NOT_ORGANIZATION:
 @newspaperPrincipalKey:[(the|The)]::ORGANIZATION:
 @newspaperPrincipalKey:(t_capital_1st|t_capital){1-2}::ORGANIZATION:
+[@newspaperTrigger]:[(The|the)]::NOT_ORGANIZATION:
 [@newspaperTrigger]:(t_capital_1st|t_capital){1-2}::ORGANIZATION:
 @newspaperSecondaryKey:($PROPN){1-2}::ORGANIZATION:
 
