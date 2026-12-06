@@ -354,8 +354,12 @@ operator()(RecognizerMatch& m,
 #ifdef DEBUG_LP
   LDEBUG << "NormalizeNumber: add feature NUMVALUE " << number;
 #endif
-  m.features().addFeature(NUMVALUE_FEATURE_NAME,number);
-  m.features().addFeature(DEFAULT_ATTRIBUTE,m.getString());
+  m.features().setFeature(NUMVALUE_FEATURE_NAME,number);
+  // the recognizer has already set the value (normalized form of the match):
+  // keep it, it is the one the annotation and the completion use (#258)
+  if (m.features().find(DEFAULT_ATTRIBUTE) == m.features().end()) {
+    m.features().setFeature(DEFAULT_ATTRIBUTE,m.getString());
+  }
   return true;
 }
 
