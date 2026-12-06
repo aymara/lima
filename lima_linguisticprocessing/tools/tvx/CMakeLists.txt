@@ -78,7 +78,8 @@ foreach(_file
     text-fre.xmlreader.2.xml
     text-fre.xmlreader.3.xml
     text-fre.xmlreader.4.xml
-    text-fre.xmlreader.5.xml)
+    text-fre.xmlreader.5.xml
+    text-fre.xmlreader.6.xml)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../../data/${_file}
                  ${TVX_TEST_DATA_DIR}/${_file} COPYONLY)
 endforeach()

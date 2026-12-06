@@ -57,6 +57,7 @@ install(
     text-fre.xmlreader.3.xml
     text-fre.xmlreader.4.xml
     text-fre.xmlreader.5.xml
+    text-fre.xmlreader.6.xml
   DESTINATION share/apps/lima/tests/xmlreader
   COMPONENT runtime
 )
