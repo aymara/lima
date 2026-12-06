@@ -332,7 +332,7 @@ unième,
 vingtième
 )
 
-@NumberAfterConj=(un,onze,demi)
+@NumberAfterConj=(un,une,onze,demi)
 
 un:::NOT_NUMBER:
 une:::NOT_NUMBER:
@@ -403,8 +403,9 @@ t_dot_number::, t_integer:NUMBER:=>NormalizeNumber()
 +NoSpaceWith(left.1,trigger)
 =>NormalizeNumber()
 
-# allow any list if in string format
-@NumString:(+|-)?:@NumString{0-6} @ChiffreAines? \%?:NUMBER:
+# allow any list if in string format, with the conjunction of
+# vingt et un, vingt et une, soixante et onze (#279)
+@NumString:(+|-)?:((et @NumberAfterConj)|@NumString){0-6} @ChiffreAines? \%?:NUMBER:
 +NoSpaceWith(left.1,trigger)
 =>NormalizeNumber()
 
