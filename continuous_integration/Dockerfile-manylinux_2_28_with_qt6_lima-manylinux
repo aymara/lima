@@ -42,7 +42,11 @@ COPY --from=aymara_manylinux_2_28_with_qt /usr/local /usr/local
 COPY --from=aymara_manylinux_2_28_with_boost /opt/boost /opt/boost
 COPY --from=aymara_svmtoolpp-manylinux2.28-qt /opt/svmtool++ /usr
 
+# COMMIT: the commit to build (CI passes the pushed or pull request head SHA, which
+# stays fetchable after its branch is deleted, e.g. when a PR is merged during the
+# build). Empty: build the head of BRANCH.
 ARG BRANCH=master
+ARG COMMIT=""
 ARG GITHUB_TOKEN
 ARG LIMA_DISABLE_FSW_TESTING
 ARG LIMA_DISABLE_CPACK_DEBIAN_PACKAGE_SHLIBDEPS
@@ -74,10 +78,17 @@ ENV PATH="/opt/_internal/cpython-${PYTHON_FULL_VERSION}/bin:/opt/python/bin:${PA
 RUN pip${PYTHON_VERSION} install -U pip && pip${PYTHON_VERSION} cache purge && pip${PYTHON_VERSION} install --no-cache-dir arpy requests tqdm scikit-build pyside${PYSIDE_VERSION}==${QT_FULL_VERSION} shiboken${PYSIDE_VERSION}==${QT_FULL_VERSION}
 
 RUN mkdir -p /src/
-RUN git clone -v --branch=$BRANCH --recurse-submodules https://${GITHUB_TOKEN}@github.com/aymara/lima /src/lima
+RUN git clone -v --no-checkout https://${GITHUB_TOKEN}@github.com/aymara/lima /src/lima \
+    && cd /src/lima \
+    && if [ -n "$COMMIT" ]; then \
+         git fetch origin "$COMMIT" && git checkout --detach "$COMMIT"; \
+       else \
+         git checkout "$BRANCH"; \
+       fi \
+    && git submodule update --init --recursive
 WORKDIR /src/lima
 ARG CACHEBUST=1
-# Not on a tag (detached HEAD): nothing to pull
+# On a given commit or a tag (detached HEAD): nothing to pull
 RUN if git symbolic-ref -q HEAD > /dev/null; then git pull; fi
 RUN echo "$(git show -s --format=%cI HEAD | sed -e 's/[^0-9]//g')-$(git rev-parse --short HEAD)" > release
 
