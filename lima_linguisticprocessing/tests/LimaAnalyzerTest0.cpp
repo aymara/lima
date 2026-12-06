@@ -841,4 +841,56 @@ void LimaAnalyzerTest0::test_numex_number_words_fra() {
     QVERIFY2(result.find("NE-unit=milliards") == std::string::npos, result.c_str());
 }
 
+// The token lines (ID, FORM and HEAD) of each sentence of a CoNLL-U result
+static std::vector<std::vector<std::string>> conllSentences(const std::string& result)
+{
+    std::vector<std::vector<std::string>> sentences;
+    std::istringstream lines(result);
+    std::string line;
+    bool inSentence = false;
+    while (std::getline(lines, line)) {
+        if (line.empty())
+            inSentence = false;
+        if (line.empty() || line[0] == '#')
+            continue;
+        if (!inSentence) {
+            sentences.emplace_back();
+            inSentence = true;
+        }
+        std::istringstream fields(line);
+        std::string id, form, lemma, upos, xpos, feats, head;
+        std::getline(fields, id, '\t');
+        std::getline(fields, form, '\t');
+        std::getline(fields, lemma, '\t');
+        std::getline(fields, upos, '\t');
+        std::getline(fields, xpos, '\t');
+        std::getline(fields, feats, '\t');
+        std::getline(fields, head, '\t');
+        sentences.back().push_back(id + " " + form + " " + head);
+    }
+    return sentences;
+}
+
+// #259: a sentence ending on the last token of an entity, replaced by the
+// entity vertex in the PosGraph, did not end there in the CoNLL-U output: it
+// took the tokens of the next sentence
+void LimaAnalyzerTest0::test_conll_sentence_ending_in_entity() {
+    LimaAnalyzer lima("ud-fra", "deepud-pretok", "", "", "", "udlang:fra-UD_French-MERGE");
+    if (lima.error)
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"Il", "a", "1", "234", "567,89", "euros"},
+        {"Il", "dort", "."}}), "ud-fra", "deepud-pretok");
+    if (result.empty())
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(hasNumValue(result, "1234567.89"), result.c_str());
+    auto sentences = conllSentences(result);
+    QVERIFY2(sentences.size() == 2, result.c_str());
+    QVERIFY2(sentences[0].size() == 6, result.c_str());
+    QCOMPARE(sentences[0][5].substr(0, 8), std::string("6 euros "));
+    // the second sentence is numbered from 1, its heads included
+    QCOMPARE(sentences[1], (std::vector<std::string>{"1 Il 2", "2 dort 0", "3 . 2"}));
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)

@@ -404,6 +404,48 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
   int sentenceNb = 0;
   LinguisticGraphVertex vEndDone = 0;
 
+  // A specific entity recognized on the PosGraph replaces its tokens by a new
+  // vertex, but the sentence boundaries still name these tokens: a sentence
+  // ending on the last token of an entity would never meet its end vertex.
+  // Map each token absorbed in an entity vertex to this vertex.
+  std::map<LinguisticGraphVertex, LinguisticGraphVertex> entityHolders;
+  {
+    QQueue<LinguisticGraphVertex> toVisit;
+    QSet<LinguisticGraphVertex> visited;
+    toVisit.enqueue(posGraphData->firstVertex());
+    visited.insert(posGraphData->firstVertex());
+    while (!toVisit.empty())
+    {
+      auto v = toVisit.dequeue();
+      std::vector<LinguisticGraphVertex> tokenVertices;
+      m_d->entityTokenVertices(v, tokenVertices);
+      for (auto tv : tokenVertices)
+      {
+        if (tv != v)
+          entityHolders.insert(std::make_pair(tv, v));
+      }
+      LinguisticGraphOutEdgeIt outItr, outItrEnd;
+      for (boost::tie(outItr, outItrEnd) = boost::out_edges(v, *posGraph);
+           outItr != outItrEnd; outItr++)
+      {
+        auto next = boost::target(*outItr, *posGraph);
+        if (!visited.contains(next))
+        {
+          visited.insert(next);
+          toVisit.enqueue(next);
+        }
+      }
+    }
+    // A token still on the graph is its own boundary
+    for (const auto& v : visited)
+      entityHolders.erase(v);
+  }
+  auto onGraph = [&entityHolders](LinguisticGraphVertex v)
+  {
+    auto it = entityHolders.find(v);
+    return it == entityHolders.end() ? v : it->second;
+  };
+
   const auto originalText = std::dynamic_pointer_cast<LimaStringText>(analysis.getData("Text"));
 
   if (m_d->m_format == "CoNLL-U")
@@ -448,10 +490,13 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
       LERROR << errorMessage;
       return UNKNOWN_FORMAT;
     }
-    sentenceBegin=sbItr->getFirstVertex();
-    sentenceEnd=sbItr->getLastVertex();
+    sentenceBegin=onGraph(sbItr->getFirstVertex());
+    sentenceEnd=onGraph(sbItr->getLastVertex());
     std::map<LinguisticGraphVertex,int> segmentationMapping;//mapping the two types of segmentations (Lima and conll)
     std::map<int,LinguisticGraphVertex> segmentationMappingReverse;
+    // The parser attaches the root of the sentence to its begin vertex as
+    // given by the sentence boundaries, which can be absorbed in an entity
+    segmentationMapping.insert(std::make_pair(sbItr->getFirstVertex(), 0));
 
 #ifdef DEBUG_LP
     LDEBUG << "ConllDumper::process begin - end: " << sentenceBegin
@@ -530,9 +575,13 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
       // as one line per component token, and the parser relations are attached
       // to these tokens: number them and collect their dependencies. Otherwise
       // (and for entities recognized on the AnalysisGraph), v is its only
-      // token.
+      // token. The sentence begin, end of the previous sentence and numbered
+      // 0, is not dumped: its tokens are not numbered.
       std::vector<LinguisticGraphVertex> tokenVertices;
-      m_d->entityTokenVertices(v, tokenVertices);
+      if (v == sentenceBegin)
+        tokenVertices.push_back(v);
+      else
+        m_d->entityTokenVertices(v, tokenVertices);
       segmentationMapping.insert(std::make_pair(v,vertexId));
       for (size_t i = 0; i < tokenVertices.size(); ++i)
       {
@@ -544,7 +593,8 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
         LDEBUG << "ConllDumper::process conll id : " << vertexId
                 << " Lima id : " << tokenVertices[i];
 #endif
-        collectDependencies(tokenVertices[i]);
+        if (v != sentenceBegin)
+          collectDependencies(tokenVertices[i]);
       }
       if (v == sentenceEnd)
       {
@@ -570,8 +620,8 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
     toVisit.clear();
     visited.clear();
 
-    sentenceBegin=sbItr->getFirstVertex();
-    sentenceEnd=sbItr->getLastVertex();
+    sentenceBegin=onGraph(sbItr->getFirstVertex());
+    sentenceEnd=onGraph(sbItr->getLastVertex());
 
     // get the list of predicates for the current sentence
     m_d->collectPredicateTokens( analysis,
