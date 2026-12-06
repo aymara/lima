@@ -4,6 +4,21 @@
 
 ################### tests ########################
 
+# The parent directory's add_definitions(-D..._EXPORTING) is inherited here, but
+# the tests must import these classes from the DLLs, not define them.
+remove_definitions(-DLIMA_COMMONTOOLS_EXPORTING -DLIMA_COMMONQSLOG_EXPORTING)
+
+########### next test ###############
+
+add_executable(LimaMainTaskRunnerTest0 LimaMainTaskRunnerTest.cpp)
+
+target_link_libraries(LimaMainTaskRunnerTest0
+  lima-common-tools
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(NAME LimaMainTaskRunnerTest0 COMMAND LimaMainTaskRunnerTest0)
+
 ########### next test ###############
 
 # On Windows, the test's expectations (a change notification while
@@ -15,10 +30,6 @@ message(STATUS "LIMA_DISABLE_FSW_TESTING is NOT set: build tests for LimaFileSys
 SET(LimaFileSystemWatcherTest0_SRCS
   LimaFileSystemWatcherTest.cpp
 )
-
-# The parent directory's add_definitions(-D..._EXPORTING) is inherited here, but
-# the test must import these classes from the DLLs, not define them.
-remove_definitions(-DLIMA_COMMONTOOLS_EXPORTING -DLIMA_COMMONQSLOG_EXPORTING)
 
 add_executable(LimaFileSystemWatcherTest0
   ${LimaFileSystemWatcherTest0_SRCS}
