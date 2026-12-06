@@ -52,7 +52,7 @@ install(TARGETS limasimple-analyze
   COMPONENT runtime)
 
 ########### next target ###############
-# if (${PYTHONLIBS_FOUND})
+# if (Python3_FOUND)
 #   SET(srl_SRCS
 #     srl.cpp
 #   )
@@ -60,7 +60,7 @@ install(TARGETS limasimple-analyze
 #   add_executable(srl ${srl_SRCS})
 #   set_target_properties(srl PROPERTIES VERSION ${LIMA_VERSION})
 #   target_link_libraries(srl
-#       ${PYTHON_LIBRARIES}
+#       Python3::Python
 #       lima-common-tools
 #   )
 #

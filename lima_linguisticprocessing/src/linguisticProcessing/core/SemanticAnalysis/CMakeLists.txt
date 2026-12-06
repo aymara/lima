@@ -20,7 +20,7 @@ SET(lima-lp-semanticanalysis_LIB_SRCS
 #    BowGeneration.cpp
 )
 
-if (${PYTHONLIBS_FOUND})
+if (Python3_FOUND)
   SET(lima-lp-semanticanalysis_LIB_SRCS
     KnowledgeBasedSemanticRoleLabeler.cpp
     ${lima-lp-semanticanalysis_LIB_SRCS}
@@ -40,9 +40,9 @@ target_link_libraries(lima-lp-semanticanalysis
     ${optionalLibs}
 )
 
-if (${PYTHONLIBS_FOUND})
+if (Python3_FOUND)
   target_link_libraries(lima-lp-semanticanalysis
-    ${PYTHON_LIBRARIES}
+    Python3::Python
   )
 endif()
 

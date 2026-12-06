@@ -22,10 +22,30 @@ file(GET_RUNTIME_DEPENDENCIES
   DIRECTORIES @LIMA_RUNTIME_DLL_DIRS@
   RESOLVED_DEPENDENCIES_VAR _resolved
   UNRESOLVED_DEPENDENCIES_VAR _unresolved
+  CONFLICTING_DEPENDENCIES_PREFIX _conflicting
   # API sets and system DLLs are provided by Windows
   PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
   POST_EXCLUDE_REGEXES ".*[/\\\\][Ss][Yy][Ss][Tt][Ee][Mm]32[/\\\\].*"
 )
+
+# A DLL found in several directories (e.g. vcruntime140.dll, installed by
+# InstallRequiredSystemLibraries and also shipped by Python): keep the copy
+# already in bin/, else the first one found
+foreach(_name IN LISTS _conflicting_FILENAMES)
+  set(_chosen "")
+  foreach(_path IN LISTS _conflicting_${_name})
+    get_filename_component(_dir "${_path}" DIRECTORY)
+    file(TO_CMAKE_PATH "${_dir}" _dir)
+    if (_dir STREQUAL _bindir)
+      set(_chosen "${_path}")
+    endif()
+  endforeach()
+  if (NOT _chosen)
+    list(GET _conflicting_${_name} 0 _chosen)
+  endif()
+  message(STATUS "${_name} found in several directories, using ${_chosen}")
+  list(APPEND _resolved "${_chosen}")
+endforeach()
 
 foreach(_dll IN LISTS _resolved)
   # LIMA's own DLLs are already there
