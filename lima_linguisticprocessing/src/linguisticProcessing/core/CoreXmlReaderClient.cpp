@@ -493,7 +493,9 @@ std::shared_ptr< AbstractXmlReaderClient > CoreXmlReaderClientFactory::createCli
         if (m_mapMediaFactory.find(media) == m_mapMediaFactory.end())
         {
           XMLREADERCLIENTLOGINIT;
-          LINFO << "Tag [" << TagName << "] corresponding to media [" << media << "] has no factory associated";
+          // Analyzing such a tag throws "no Client for clientId <tag>"
+          LWARN << "Tag [" << TagName << "] corresponding to media [" << media
+                << "] has no factory associated (see availableMediaAndFactories)";
           continue;
         }
         std::string PCfactoryName = m_mapMediaFactory.find(media)->second;

@@ -63,12 +63,15 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
 
+    <!-- BoW XML output, used by the XML documents reader. -->
     <group name="xml" class="ProcessUnitPipeline" >
         <list name="processUnitSequence">
             <item value="RnnTokenizer"/>
             <item value="RnnTokensAnalyzer"/>
-            <item value="SpecificEntitiesModex"/>
-            <item value="compoundBuilderFromSyntacticData"/>
+            <item value="RnnDependencyParser"/>
+            <item value="SpecificEntitiesModexAfterPos"/>
+<!--         compoundBuilderFromSyntacticData: see the deepud pipeline. -->
+<!--             <item value="compoundBuilderFromSyntacticData"/> -->
 <!--             <item value="specificEntitiesXmlLogger"/> -->
             <item value="bowDumperXml"/>
         </list>

@@ -15,12 +15,14 @@ SPDX-License-Identifier: MIT
         <!--item value="chi"/-->
         <!--item value="eng"/-->
         <item value="fre"/>
+        <item value="ud-fra"/>
         <!--item value="ger"/-->
         <!--item value="hun"/-->
         <!--item value="ita"/-->
         <!--item value="spa"/-->
       </list>
       <param key="fre" value="lima-lp-tvx-fre.xml" />
+      <param key="ud-fra" value="lima-lp-ud-fra.xml" />
       <param key="eng" value="lima-lp-eng.xml" />
       <param key="spa" value="lima-lp-spa.xml" />
       <param key="ger" value="lima-lp-ger.xml" />
@@ -56,6 +58,7 @@ SPDX-License-Identifier: MIT
       </map>
       <map name="indexer">
         <entry key="fre" value="indexer"/>
+        <entry key="ud-fra" value="xml"/>
         <entry key="eng" value="indexer"/>
         <entry key="spa" value="indexer"/>
         <entry key="ger" value="indexer"/>
@@ -164,6 +167,7 @@ SPDX-License-Identifier: MIT
       <param key="addAbsoluteOffsetToTokens" value="yes"/>
       <map name="availableMediaAndFactories">
         <entry key="fre" value="lpFactory"/>
+        <entry key="ud-fra" value="lpFactory"/>
       </map>
       <list name="discardableNodes">
         <item value="USELESS" />
