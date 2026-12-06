@@ -38,6 +38,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -671,6 +672,20 @@ static bool hasNumValue(const std::string& result, const std::string& value)
     return result.find("NE-numvalue=" + value + "|") != std::string::npos;
 }
 
+// #258: no token has the NE-value feature twice in its MISC column
+static bool hasDuplicatedValue(const std::string& result)
+{
+    std::istringstream lines(result);
+    std::string line;
+    while (std::getline(lines, line)) {
+        auto first = line.find("NE-value=");
+        if (first != std::string::npos
+            && line.find("NE-value=", first + 1) != std::string::npos)
+            return true;
+    }
+    return false;
+}
+
 // Issue #57: numbers in groups of three digits and real numbers
 void LimaAnalyzerTest0::test_numex_real_numbers_eng() {
     LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
@@ -710,6 +725,7 @@ void LimaAnalyzerTest0::test_numex_real_numbers_eng() {
     QVERIFY2(!hasNumValue(result, "3468.7"), result.c_str());
     // 123 and 45.6 are two numbers
     QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
+    QVERIFY2(!hasDuplicatedValue(result), result.c_str());
 }
 
 void LimaAnalyzerTest0::test_numex_real_numbers_raw_eng() {
@@ -759,6 +775,7 @@ void LimaAnalyzerTest0::test_numex_real_numbers_fra() {
     // a group follows a number of at most three digits
     QVERIFY2(!hasNumValue(result, "2017345.6"), result.c_str());
     QVERIFY2(!hasNumValue(result, "168.6"), result.c_str());
+    QVERIFY2(!hasDuplicatedValue(result), result.c_str());
 }
 
 // Issue #256: multipliers after digits and spelled out numbers, whose UD
