@@ -37,6 +37,7 @@
 #include <QJsonObject>
 #include <QFileInfo>
 #include <QSettings>
+#include <QUrl>
 
 
 using namespace Lima;
@@ -90,25 +91,14 @@ QString qstr_parseFile(const std::string& path)
   return tump;
 }
 
-/// expecting the format : "file:<actual_url>"
-std::string cleanUrl(const std::string& url)
+/// Converts a FileDialog URL ("file:///C:/..." on Windows, "file:///home/..."
+/// elsewhere) to a local path. A string that is not a file URL is returned as is.
+std::string urlToLocalPath(const QString& url)
 {
-  std::string str;
-  std::vector<std::string> tmpStrList = split(url,':');
-  if (!tmpStrList.size()) {
-    LIMAGUILOGINIT;
-    LERROR << "FILE DIALOG URL FORMAT ERROR : " << url;
-  }
-  else {
-    str = tmpStrList[1];
-  }
-
-  return str;
-}
-
-QString cleanUrl(const QString& url)
-{
-  return QString(cleanUrl(url.toStdString()).c_str());
+  QUrl qurl(url);
+  if (qurl.isLocalFile())
+    return qurl.toLocalFile().toStdString();
+  return url.toStdString();
 }
 
 //////////////////////////////
@@ -126,15 +116,11 @@ bool LimaGuiApplication::openFile(const QString& filepath)
 {
   LIMAGUILOGINIT;
   LINFO << ("OPENING FILE");
-  /// FileDialog returns something like : "file:///C:/..."
-  /// so we need to remove the unnecessary content
-  std::vector<std::string> tmpStrList = split(filepath.toStdString(),':');
-  if (!tmpStrList.size()) {
+  std::string path = urlToLocalPath(filepath);
+  if (path.empty()) {
     LERROR << "FILE DIALOG URL FORMAT ERROR : " << filepath.toStdString();
     return false;
   }
-
-  std::string path = tmpStrList[1];
 
   for (auto& file : m_openFiles)
   {
@@ -145,7 +131,7 @@ bool LimaGuiApplication::openFile(const QString& filepath)
     }
   }
 
-  tmpStrList = split(path, '/');
+  auto tmpStrList = split(path, '/');
   if (!tmpStrList.size())
   {
     LERROR << "FILE NAME FORMAT ERROR : " << path;
