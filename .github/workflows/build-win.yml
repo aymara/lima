@@ -155,6 +155,36 @@ jobs:
                   cd build
                   cpack -G ZIP
 
+            # End to end, from the installation (no LIMA environment variable):
+            # the output must be the Linux one (.github/data)
+            - name: "Smoke test: analyze a text with the ud-eng model"
+              shell: bash
+              run: |
+                  python dist/bin/lima_models.py -i eng
+                  rc=0
+                  dist/bin/analyzeText -l ud-eng -p deepud --meta udlang:eng-UD_English-MERGE \
+                      .github/data/smoke-ud-eng.txt > smoke.raw 2> smoke.err || rc=$?
+                  echo "analyzeText exit code: $rc"
+                  grep -v 'already exists' smoke.err | tail -30
+                  grep -v '^Warning\|^Analyzing' smoke.raw > smoke.conllu || true
+                  diff --strip-trailing-cr .github/data/smoke-ud-eng.conllu smoke.conllu \
+                      && echo "Identical to the Linux output"
+
+            # Without a selected model (no udlang), the pipeline cannot be
+            # created: analyzeText must say so and exit with 1, not abort
+            # silently with 0xC0000409 (aymara/lima#269)
+            - name: "Smoke test: error without a selected model"
+              shell: bash
+              run: |
+                  rc=0
+                  dist/bin/analyzeText -l ud-eng -p deepud \
+                      .github/data/smoke-ud-eng.txt > nomodel.raw 2> nomodel.err || rc=$?
+                  echo "analyzeText exit code: $rc"
+                  grep -v 'already exists' nomodel.err | tail -30
+                  [ "$rc" = 1 ] || { echo "Expected the exit code 1"; exit 1; }
+                  grep -q "Cannot create the pipeline 'deepud'" nomodel.err \
+                      || { echo "Expected the pipeline creation error"; exit 1; }
+
             - name: "Upload the package"
               uses: actions/upload-artifact@v4
               with:
