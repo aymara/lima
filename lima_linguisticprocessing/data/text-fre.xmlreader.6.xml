@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 CEA LIST <gael.de-chalendar@cea.fr>
+
+SPDX-License-Identifier: MIT
+-->
+
+<COLLECTION>
+<DOC id="attribut-id">
+  <PARA>Le chat dort.</PARA>
+</DOC>
+<DOC>
+  <DOCNO>element-id</DOCNO>
+  <PARA>Le chien aboie.</PARA>
+</DOC>
+<DOC>
+  <PARA>Rien ne identifie ce document.</PARA>
+</DOC>
+</COLLECTION>

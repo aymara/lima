@@ -541,6 +541,17 @@ bool StructuredDocumentXMLParser::startElement ( const QString& namespaceURI, co
         {
           // field contain metadata in attribute
             QString attributeName =  (*namesIt ).second;
+            // An absent attribute does not set the property: an empty value
+            // would hide the one given by an element (elementNames), as the
+            // id of <TEI><idno>abcdef</idno>... with "TEI id=" (issue #147)
+            if ( !attributes.hasAttribute ( attributeName ) )
+            {
+#ifdef DEBUG_LP
+              LDEBUG << "StructuredDocumentXMLParser::startElement: no attribute"
+                      << attributeName << "on" << name;
+#endif
+              continue;
+            }
             Lima::LimaString lic2mValue=attributes.value ( attributeName ).toString();
             std::string utf8Value = Misc::limastring2utf8stdstring ( lic2mValue );
 #ifdef DEBUG_LP

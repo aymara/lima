@@ -373,4 +373,49 @@ SPDX-License-Identifier: MIT
     conditionnal="yes"/>  
   </testcase>
 
+<testcase id="fre.xmlreader.9" type="bloquant">
+  <call-parameters>
+      <param key="textFilename" value="text-fre.xmlreader.6"/>
+      <param key="language" value="ud-fra"/>
+      <list key="pipelines">
+        <item value="indexer"/>
+      </list>
+    </call-parameters>
+  <expl>identifiant des documents donne par un attribut (DOC id=) ou par un element (DOCNO) : il ne remonte pas a la collection et un attribut absent ne le definit pas (issue #147)</expl>
+  <test id="fre.xmlreader.9.1" trace=".bowdocument.xml"
+    comment="CONDITION: l'identifiant du premier document vient de son attribut id"
+    left="XPATH#//node[@elementName='COLLECTION']/node[@elementName='DOC'][position() = 1]/properties/property[@name='identPrpty']/@value"
+    operator="="
+    right="attribut-id"
+    conditionnal="yes"/>
+  <test id="fre.xmlreader.9.2" trace=".bowdocument.xml"
+    comment="CONDITION: le paragraphe du premier document a l'identifiant de son attribut id"
+    left="XPATH#//node[@elementName='COLLECTION']/node[@elementName='DOC'][position() = 1]/node[@elementName='PARA']/properties/property[@name='identPrpty']/@value"
+    operator="="
+    right="attribut-id"
+    conditionnal="yes"/>
+  <test id="fre.xmlreader.9.3" trace=".bowdocument.xml"
+    comment="CONDITION: l'identifiant du deuxieme document vient de son element DOCNO"
+    left="XPATH#//node[@elementName='COLLECTION']/node[@elementName='DOC'][position() = 2]/properties/property[@name='identPrpty']/@value"
+    operator="="
+    right="element-id"
+    conditionnal="yes"/>
+  <test id="fre.xmlreader.9.4" trace=".bowdocument.xml"
+    comment="CONDITION: le paragraphe du deuxieme document a l'identifiant de son element DOCNO"
+    left="XPATH#//node[@elementName='COLLECTION']/node[@elementName='DOC'][position() = 2]/node[@elementName='PARA']/properties/property[@name='identPrpty']/@value"
+    operator="="
+    right="element-id"
+    conditionnal="yes"/>
+  <test id="fre.xmlreader.9.5" trace=".bowdocument.xml"
+    comment="CONDITION: le troisieme document, sans attribut id ni DOCNO, n'a pas d'identifiant"
+    left="XPATH#//node[@elementName='COLLECTION']/node[@elementName='DOC'][position() = 3]/properties/property[@name='identPrpty']"
+    operator="notexists"
+    conditionnal="yes"/>
+  <test id="fre.xmlreader.9.6" trace=".bowdocument.xml"
+    comment="CONDITION: l'identifiant d'un document ne remonte pas a la collection"
+    left="XPATH#//node[@elementName='COLLECTION']/properties/property[@name='identPrpty']"
+    operator="notexists"
+    conditionnal="yes"/>
+  </testcase>
+
 </testcases>

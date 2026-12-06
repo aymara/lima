@@ -228,6 +228,7 @@ SPDX-License-Identifier: MIT
         </list>
         <list name="attributeNames">
           <item value="document id="/>
+          <item value="DOC id="/>
         </list>
       </group>
       <group name="titlePrpty" class="StandardDocumentPropertyType">
