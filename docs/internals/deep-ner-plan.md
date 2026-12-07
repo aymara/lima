@@ -70,8 +70,8 @@ is needed:
   dumper.
 - `ner-deep`, `ner-deep-pretok`, `ner-fusion`, `ner-fusion-pretok` defined for
   `ud-eng` and `ud-fra` and mapped in `lima-analysis.xml` (instead of the
-  dangling `ud` entries). `ner-fusion` runs `RnnNER`, then the ModEx rules on
-  the tokens it left (see the results for the order).
+  dangling `ud` entries). `ner-fusion` runs `RnnNER`, then the ModEx rules
+  (see the results for the order and what the rules change).
 - `ud-eng` loads `Miscellaneous-modex.xml/resources-ud-eng`.
 
 ## Results (2026-12-07)
@@ -98,9 +98,11 @@ groups ignored):
 | `ner-fusion-pretok` (RnnNER then rules) | 76.6 | 74.9 |
 
 Rules first block better neural entities (lower precision, other span
-conventions than WikiNER's), so `ner-fusion` runs the neural unit first; the
-rules then add dates, numbers..., and refine some neural locations
-(`Location.CITY`). WikiNER's conventions favour the model trained on it: these
+conventions than WikiNER's), so `ner-fusion` runs the neural unit first. The
+rules then add dates, numbers..., but also re-type neural entities (`Lyon`:
+`Location.LOCATION` → `Location.CITY`) and merge some (English PER 88.9 →
+85.8; "Barack" + "Obama", two neural B-PER, become one person). The `deepud`
+row is `deepud-pretok`; all rows use the gold tokenization. WikiNER's conventions favour the model trained on it: these
 figures do not say the rules are worse on other texts.
 
 Known issues:

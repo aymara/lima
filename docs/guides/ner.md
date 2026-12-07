@@ -40,26 +40,18 @@ pipelines of `ud-eng` and `ud-fra` use it:
 | --- | --- | --- |
 | `ner-deep` | Plain text | neural only |
 | `ner-deep-pretok` | CoNLL-U | neural only |
-| `ner-fusion` | Plain text | neural, then ModEx rules on the other tokens |
-| `ner-fusion-pretok` | CoNLL-U | neural, then ModEx rules on the other tokens |
+| `ner-fusion` | Plain text | neural, then ModEx rules |
+| `ner-fusion-pretok` | CoNLL-U | neural, then ModEx rules |
 
 ```bash
 analyzeText -l ud-fra -p ner-fusion --meta udlang:fra-UD_French-MERGE input_file.txt
 ```
 
-`ner-fusion` adds to the neural entities those of the rules: dates, numbers
-and amounts with their normalized values, and finer types for some locations
-(`Location.CITY`). The neural entities are written like the rule-based ones
+`ner-fusion` adds the entities of the rules to the neural ones: dates,
+numbers and amounts with their normalized values. The rules may also re-type
+a neural entity (`Location.LOCATION` → `Location.CITY`) or merge neural
+entities. The neural entities are written like the rule-based ones
 (`NE=B-Person.PERSON|NE-value=...`).
-
-On a WikiNER test subset (entity F1, persons, locations, organizations and
-miscellaneous only):
-
-| Pipeline | French | English |
-| --- | --- | --- |
-| `deepud` (rules) | 57.5 | 42.9 |
-| `ner-deep` | 76.4 | 77.7 |
-| `ner-fusion` | 76.6 | 74.9 |
 
 The model of a language is `RnnNER/ud/ner-<lang>.pt` in the resources (e.g.
 `ner-fra.pt`). It must use the embeddings of the language's tagger. The models
