@@ -258,5 +258,86 @@ void LimaAnalyzerTestForgedPipeline::test_create_pipeline_errors()
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
 }
 
+// A unit inserted at a given place (#169): the tagger, inserted before the
+// dumper (position -1) after the dumper was appended, tags the dumped tokens
+void LimaAnalyzerTestForgedPipeline::test_inserted_unit()
+{
+    if (!ewtModelsInstalled())
+        QSKIP("eng-UD_English-EWT model not installed (lima_models -i eng-UD_English-EWT)");
+
+    LimaAnalyzer lima("ud", "empty", "", "", "", "udlang:eng-UD_English-EWT");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+
+    QVERIFY2(lima.createPipeline("inserted", "ud"), lima.errorMessage.c_str());
+    QVERIFY2(lima.addPipelineUnit("inserted", "ud", R"(
+        {
+            "name": "insertedConllDumper",
+            "class": "ConllDumper",
+            "format": "CoNLL-U",
+            "handler": "simpleStreamHandler",
+            "fakeDependencyGraph": "false",
+            "withColsHeader": "false"
+        }
+    )"), lima.errorMessage.c_str());
+    // At 0 in a pipeline of one unit: first
+    QVERIFY2(lima.insertPipelineUnit("inserted", "ud", R"(
+        {
+            "name": "insertedTokenizer",
+            "class": "RnnTokenizer",
+            "model_prefix": "tokenizer-$udlang"
+        }
+    )", 0), lima.errorMessage.c_str());
+    // At -1: before the last unit, the dumper
+    QVERIFY2(lima.insertPipelineUnit("inserted", "ud", R"(
+        {
+            "name": "insertedTokensAnalyzer",
+            "class": "RnnTokensAnalyzer",
+            "tagger_model_prefix": "tagger-$udlang",
+            "lemmatizer_model_prefix": "lemmatizer-$udlang"
+        }
+    )", -1), lima.errorMessage.c_str());
+    QCOMPARE(lima.pipelineUnits("inserted", "ud"),
+             std::vector<std::string>({"insertedTokenizer",
+                                       "insertedTokensAnalyzer",
+                                       "insertedConllDumper"}));
+
+    auto result = lima.analyzeText("This is a text.", "ud", "inserted");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    qDebug() << "LimaAnalyzerTestForgedPipeline::test_inserted_unit result:"
+             << Qt::endl << result;
+    // The lemma and UPOS are there only if the tagger ran before the dumper
+    const auto text = QString::fromStdString(result);
+    QVERIFY2(text.contains(QRegularExpression("^4\ttext\ttext\tNOUN\t",
+                                              QRegularExpression::MultilineOption)),
+             result.c_str());
+}
+
+// Inserting in a pipeline that does not exist, a unit of an unknown class or
+// an invalid json group is an error, with no change to the pipeline. Needs
+// no model.
+void LimaAnalyzerTestForgedPipeline::test_insert_errors()
+{
+    LimaAnalyzer lima("ud", "empty", "", "", "", "udlang:eng-UD_English-EWT");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(lima.createPipeline("insertErrors", "ud"), lima.errorMessage.c_str());
+
+    QVERIFY(!lima.insertPipelineUnit("no-such-pipeline", "ud",
+        R"({"name": "insertErrorsDumper", "class": "ConllDumper"})", 0));
+    QVERIFY2(lima.errorMessage.find("insertPipelineUnit") != std::string::npos
+             && lima.errorMessage.find("no-such-pipeline") != std::string::npos,
+             lima.errorMessage.c_str());
+    lima.error = false;
+
+    QVERIFY(!lima.insertPipelineUnit("insertErrors", "ud", "{\"name\": ", 0));
+    lima.error = false;
+
+    QVERIFY(!lima.insertPipelineUnit("insertErrors", "ud",
+        R"({"name": "insertErrorsUnit", "class": "NoSuchClass"})", 0));
+    lima.error = false;
+
+    QVERIFY(lima.pipelineUnits("insertErrors", "ud").empty());
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTestForgedPipeline)
 

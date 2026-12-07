@@ -117,6 +117,8 @@ target_link_libraries(testProcessUnitFramework
   ${optionalLibs}
 )
 
+add_test(NAME testProcessUnitFramework COMMAND testProcessUnitFramework)
+
 install(TARGETS testProcessUnitFramework DESTINATION bin
     COMPONENT runtime)
 

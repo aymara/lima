@@ -100,6 +100,7 @@
 #include <functional>
 #include <iostream>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -182,9 +183,13 @@ public:
 
   void initMetaData();
 
-  bool addPipelineUnit(const std::string& pipeline,
-                       const std::string& media,
-                       const std::string& jsonGroupString);
+  /** Inserts the unit at position (see LimaAnalyzer::insertPipelineUnit),
+   * the errors prefixed by what */
+  bool insertPipelineUnit(const std::string& pipeline,
+                          const std::string& media,
+                          const std::string& jsonGroupString,
+                          int position,
+                          const std::string& what);
   bool removePipelineUnit(const std::string& pipeline,
                           const std::string& media,
                           const std::string& unit);
@@ -631,8 +636,19 @@ bool LimaAnalyzer::addPipelineUnit(const std::string& pipeline,
                      const std::string& jsonGroupString)
 {
   return m_d != nullptr
-    && m_d->report(*this, m_d->addPipelineUnit(pipeline, media,
-                                               jsonGroupString));
+    && m_d->report(*this, m_d->insertPipelineUnit(
+      pipeline, media, jsonGroupString, std::numeric_limits<int>::max(),
+      "addPipelineUnit"));
+}
+
+bool LimaAnalyzer::insertPipelineUnit(const std::string& pipeline,
+                                      const std::string& media,
+                                      const std::string& jsonGroupString,
+                                      int position)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->insertPipelineUnit(
+      pipeline, media, jsonGroupString, position, "insertPipelineUnit"));
 }
 
 QJsonObject LimaAnalyzerPrivate::objectFromString(const QString& in)
@@ -661,17 +677,19 @@ QJsonObject LimaAnalyzerPrivate::objectFromString(const QString& in)
     return obj;
 }
 
-bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
-                                          const std::string& media,
-                                          const std::string& jsonGroupString)
+bool LimaAnalyzerPrivate::insertPipelineUnit(const std::string& pipeline,
+                                             const std::string& media,
+                                             const std::string& jsonGroupString,
+                                             int position,
+                                             const std::string& what)
 {
-  return guarded("addPipelineUnit", [&]() {
+  return guarded(what, [&]() {
     auto jsonDoc = QJsonDocument::fromJson(
       QByteArray::fromStdString(jsonGroupString));
     if (!jsonDoc.isObject())
     {
       error = true;
-      errorMessage = "addPipelineUnit: invalid json group " + jsonGroupString;
+      errorMessage = what + ": invalid json group " + jsonGroupString;
       return false;
     }
     auto jsonGroup = jsonDoc.object();
@@ -680,7 +698,7 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
     if (pipe == nullptr)
     {
       error = true;
-      errorMessage = "addPipelineUnit: no pipeline '" + pipeline
+      errorMessage = what + ": no pipeline '" + pipeline
         + "' for media " + media + " (see createPipeline)";
       return false;
     }
@@ -691,7 +709,7 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
     if (manager == managers.end() || manager->second == nullptr)
     {
       error = true;
-      errorMessage = "addPipelineUnit: media " + media + " is not initialized";
+      errorMessage = what + ": media " + media + " is not initialized";
       return false;
     }
 
@@ -701,7 +719,7 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
       jsonGroup["class"].toString().toStdString())->create(
         unitConfig,
         manager->second);
-    pipe->push_back(pu);
+    pipe->insert(position, pu);
     // Its handler, given to the analyses by this pipeline (handlersFor)
     auto handler = jsonGroup["handler"].toString().toStdString();
     if (!handler.empty())

@@ -11,6 +11,8 @@
 #define LIMA_COMMON_PROCESSUNITFRAMEWORK_PROCESSUNITPIPELINE_H
 
 #include "common/ProcessUnitFramework/AnalysisContent.h"
+#include <algorithm>
+#include <iterator>
 #include <list>
 #include <set>
 #include <string>
@@ -66,6 +68,12 @@ public:
     typename ProcessUnit::Manager* manager);
 
   void push_back(std::shared_ptr<ProcessUnit> pu);
+
+  /** Inserts pu at position, as Python's list.insert: before the unit at
+   * position 0 to size-1, a negative position counting from the end (-1:
+   * before the last unit, -size or less: first), a position of size or more
+   * appending it. */
+  void insert(int position, std::shared_ptr<ProcessUnit> pu);
 
   /**
    * @brief Removes from the pipeline the process units of id unitId (the
