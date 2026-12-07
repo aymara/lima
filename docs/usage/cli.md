@@ -26,8 +26,8 @@ selects the sequence of processing steps: see [Pipelines](pipelines.md).
 | `-s`, `--split-mode <mode>` | `none` (default), `lines` or `para`: analyze each line or paragraph independently |
 | `--inactive-units <unit>` | Deactivate a process unit of the pipeline. Can be repeated |
 | `--availableUnits` | List the known process units and exit |
-| `--config-dir <dir>` | Directory containing the configuration files |
-| `--resources-dir <dir>` | Directory containing the linguistic resources |
+| `--config-dir <dirs>` | Directories containing the configuration files, separated by `:` (`;` on Windows). Replaces the `LIMA_CONF` list (see [search paths](configuration.md#command-line-options)) |
+| `--resources-dir <dirs>` | Directories containing the linguistic resources, separated by `:` (`;` on Windows). Replaces the `LIMA_RESOURCES` list (see [search paths](configuration.md#command-line-options)) |
 | `--common-config-file <file>` | Common configuration file (default `lima-common.xml`) |
 | `--lp-config-file <file>` | Linguistic processing configuration file (default `lima-analysis.xml`) |
 | `-c`, `--client <id>` | Linguistic processing client (default `lima-coreclient`) |
