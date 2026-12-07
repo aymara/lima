@@ -278,7 +278,9 @@ bool hasModule(XMLConfigurationFileParser& parser, const std::string& module)
 
 // Adds to target the groups of source, but its 'include' group (packages
 // don't include other files). A group already in target is kept and the
-// package one is ignored, with an error.
+// package one is ignored, with an error, unless it comes from the same file:
+// the resources of a media are kept by the analyzers created again, with the
+// groups of the packages added by the first one.
 void mergeModexModule(ModuleConfigurationStructure& target,
                       const ModuleConfigurationStructure& source,
                       const QString& package,
@@ -290,8 +292,13 @@ void mergeModexModule(ModuleConfigurationStructure& target,
     {
       continue;
     }
-    if (target.find(name) != target.end())
+    auto existing = target.find(name);
+    if (existing != target.end())
     {
+      if (existing->second.getFileName() == group.getFileName())
+      {
+        continue;
+      }
       LPCLIENTFACTORYLOGINIT;
       LERROR << "ModEx package" << package << ": group" << name
               << "of module" << source.getName() << "not added for media"
@@ -396,8 +403,12 @@ void declareModexPipelines(ModuleConfigurationStructure& pipelinesModule,
 
 // Adds to the configuration of the media (entity types, resources, process
 // units and pipelines) the one of the installed ModEx packages defining
-// resources for it (a 'resources-<media>' module)
+// resources for it (a 'resources-<media>' module). The resources are added to
+// the ones of LinguisticResources, which keeps them when the media is
+// initialized again: to be called after LinguisticResources::initLanguage,
+// before the process units are created (they create the resources they use)
 void registerModexPackages(const std::string& media,
+                           MediaId mediaId,
                            XMLConfigurationFileParser& langParser,
                            XMLConfigurationFileParser& configuration)
 {
@@ -425,9 +436,10 @@ void registerModexPackages(const std::string& media,
       {
         MediaticData::changeable().initEntityTypes(parser);
       }
-      mergeModexModule(langParser.getModuleConfiguration("Resources"),
-                       parser.getModuleConfiguration(resourcesModule),
-                       package, media);
+      mergeModexModule(
+        LinguisticResources::changeable().getModuleConfiguration(mediaId),
+        parser.getModuleConfiguration(resourcesModule),
+        package, media);
       if (hasModule(parser, "Processors"))
       {
         mergeModexModule(langParser.getModuleConfiguration("Processors"),
@@ -543,9 +555,6 @@ void CoreLinguisticProcessingClientFactory::configure(
     //initialize SpecificEntities
     Common::MediaticData::MediaticData::changeable().initEntityTypes(langParser);
 
-    // the installed ModEx packages for this media
-    registerModexPackages(lang, langParser, configuration);
-
     // initialize resources
     LINFO << "configure resources for language " << lang;
     try
@@ -561,6 +570,9 @@ void CoreLinguisticProcessingClientFactory::configure(
       LERROR << "no module 'Resources' in configuration file " << file;
       throw InvalidConfiguration("no module 'Resources' in configuration file ");
     }
+
+    // the installed ModEx packages for this media
+    registerModexPackages(lang, langid, langParser, configuration);
 
     // initialize processors
     LINFO << "initialize processors";

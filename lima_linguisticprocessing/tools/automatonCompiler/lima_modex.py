@@ -153,6 +153,9 @@ def install(source: Path, force: bool) -> int:
         if not report(package):
             return 1
         target = modex_home() / package.name
+        if target.exists() and target.resolve() == package:
+            print(f"{package.name} is already installed in {target}")
+            return 0
         if target.exists():
             if not force:
                 print(

@@ -60,8 +60,8 @@ Resources (dictionaries, compiled rules, language models) are searched in:
    [ModEx packages](../guides/writing-a-modex.md#packaging-and-installing-a-modex).
 
 Because the models directory comes first, a stale file there hides the one of
-your own directories: check it first when a resource you changed seems to be
-ignored.
+your own directories (and the ones of the ModEx packages): check it first when
+a resource you changed seems to be ignored.
 
 ### Command line options
 
@@ -73,6 +73,9 @@ directories needed, the installed ones included. For example:
 ```bash
 analyzeText --config-dir=$HOME/lima/conf:/usr/share/config/lima ...
 ```
+
+The directories of the installed ModEx packages are still added at the end
+of both lists.
 
 In Python, the `user_config_path` and `user_resources_path` arguments of
 [`aymara.lima.Lima`](python.md) are searched before `LIMA_CONF` and
