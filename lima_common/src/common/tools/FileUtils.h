@@ -100,6 +100,26 @@ LIMA_COMMONTOOLS_EXPORT QStringList buildResourcesDirectoriesList(const QStringL
                                                            const QStringList& paths = QStringList());
 
 /**
+ * @brief The directories of the installed ModEx packages.
+ *
+ * A ModEx package is a directory @c Name holding its configuration file
+ * @c Name-modex.xml and, optionally, its resources in a @c resources
+ * subdirectory (by convention in @c resources/Name/). Packages are searched,
+ * in this order, in:
+ * 1. the directories of the @c LIMA_MODEX environment variable, each being
+ *    either a package or a directory of packages;
+ * 2. @c $XDG_DATA_HOME/lima/modex (@c ~/.local/share/lima/modex by default).
+ *
+ * The first package of a given name hides the following ones. The package
+ * directories are added at the end of the configuration directories list
+ * and their @c resources subdirectories at the end of the resources
+ * directories list.
+ *
+ * @return the absolute paths of the packages directories
+ */
+LIMA_COMMONTOOLS_EXPORT QStringList modexPackagesDirectories();
+
+/**
  * Find the given file in the given paths.
  * @param paths the list of concatenated paths to search the file in
  * @param fileName the name of the file  to search into the paths. Can include a relative path. Can be a concatenation

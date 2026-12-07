@@ -28,8 +28,11 @@
 #include "linguisticProcessing/core/LinguisticResources/LinguisticResources.h"
 
 #include <QDate>
+#include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
+
+#include <algorithm>
 
 uint64_t t1;
 
@@ -257,6 +260,212 @@ std::shared_ptr<AnalysisContent> CoreLinguisticProcessingClient::analyze(
   return analysis;
 }
 
+namespace
+{
+
+bool hasModule(XMLConfigurationFileParser& parser, const std::string& module)
+{
+  try
+  {
+    parser.getModuleConfiguration(module);
+    return true;
+  }
+  catch (const NoSuchModule& )
+  {
+    return false;
+  }
+}
+
+// Adds to target the groups of source, but its 'include' group (packages
+// don't include other files). A group already in target is kept and the
+// package one is ignored, with an error, unless it comes from the same file:
+// the resources of a media are kept by the analyzers created again, with the
+// groups of the packages added by the first one.
+void mergeModexModule(ModuleConfigurationStructure& target,
+                      const ModuleConfigurationStructure& source,
+                      const QString& package,
+                      const std::string& media)
+{
+  for (const auto& [name, group]: source)
+  {
+    if (name == "include")
+    {
+      continue;
+    }
+    auto existing = target.find(name);
+    if (existing != target.end())
+    {
+      if (existing->second.getFileName() == group.getFileName())
+      {
+        continue;
+      }
+      LPCLIENTFACTORYLOGINIT;
+      LERROR << "ModEx package" << package << ": group" << name
+              << "of module" << source.getName() << "not added for media"
+              << media << ": it already exists";
+      continue;
+    }
+    target.insert(std::make_pair(name, group));
+  }
+}
+
+// Declares the pipelines of the 'pipelines' module of a package for the
+// media: each group, named by the pipeline, is a copy of the 'base' pipeline
+// of the media with the units of its 'units' list inserted 'after' or
+// 'before' the given unit of the base pipeline (at its end if neither is
+// given). The base pipeline is not changed.
+void declareModexPipelines(ModuleConfigurationStructure& pipelinesModule,
+                           ModuleConfigurationStructure& processors,
+                           GroupConfigurationStructure& pipelines,
+                           const QString& package,
+                           const std::string& media)
+{
+  LPCLIENTFACTORYLOGINIT;
+  for (auto& [id, declaration]: pipelinesModule)
+  {
+    try
+    {
+      auto base = declaration.getParamsValueAtKey("base");
+      const auto& units = declaration.getListsValueAtKey("units");
+      std::string after, before;
+      declaration.getParamsValueAtKey("after", after);
+      declaration.getParamsValueAtKey("before", before);
+
+      auto& allPipelines = pipelines.getMaps();
+      auto baseItr = allPipelines.find(base);
+      if (baseItr == allPipelines.end()
+        || baseItr->second.find(media) == baseItr->second.end())
+      {
+        LERROR << "ModEx package" << package << ": no pipeline" << base
+                << "for media" << media << ": pipeline" << id
+                << "not declared for it";
+        continue;
+      }
+      auto idItr = allPipelines.find(id);
+      if (idItr != allPipelines.end()
+        && idItr->second.find(media) != idItr->second.end())
+      {
+        LERROR << "ModEx package" << package << ": pipeline" << id
+                << "already exists for media" << media;
+        continue;
+      }
+      if (processors.find(id) != processors.end())
+      {
+        LERROR << "ModEx package" << package << ": a process unit is named"
+                << id << "for media" << media
+                << ": cannot declare the pipeline";
+        continue;
+      }
+      auto baseGroup = baseItr->second.at(media);
+      auto sequence = processors.getListValuesAtKeyOfGroupNamed(
+        "processUnitSequence", baseGroup);
+      auto position = sequence.end();
+      if (!after.empty() || !before.empty())
+      {
+        const auto& unit = after.empty() ? before : after;
+        position = std::find(sequence.begin(), sequence.end(), unit);
+        if (position == sequence.end())
+        {
+          LERROR << "ModEx package" << package << ": no unit" << unit
+                  << "in pipeline" << baseGroup << "of media" << media
+                  << ": pipeline" << id << "not declared for it";
+          continue;
+        }
+        if (!after.empty())
+        {
+          position++;
+        }
+      }
+      sequence.insert(position, units.begin(), units.end());
+
+      processors.addGroupNamed(id);
+      processors.addAttributeInGroup("class", "ProcessUnitPipeline", id);
+      processors.addListNamedForGroup("processUnitSequence", id);
+      for (const auto& unit: sequence)
+      {
+        processors.addItemInListNamedForGroup(unit, "processUnitSequence", id);
+      }
+      if (allPipelines.find(id) == allPipelines.end())
+      {
+        pipelines.addMap(id);
+      }
+      pipelines.addEntryInMap(id, media, id);
+      LINFO << "ModEx package" << package << ": pipeline" << id
+            << "declared for media" << media;
+    }
+    catch (const XMLConfigurationFileException& e)
+    {
+      LERROR << "ModEx package" << package << ": invalid pipeline" << id
+              << ":" << e.what();
+    }
+  }
+}
+
+// Adds to the configuration of the media (entity types, resources, process
+// units and pipelines) the one of the installed ModEx packages defining
+// resources for it (a 'resources-<media>' module). The resources are added to
+// the ones of LinguisticResources, which keeps them when the media is
+// initialized again: to be called after LinguisticResources::initLanguage,
+// before the process units are created (they create the resources they use)
+void registerModexPackages(const std::string& media,
+                           MediaId mediaId,
+                           XMLConfigurationFileParser& langParser,
+                           XMLConfigurationFileParser& configuration)
+{
+  LPCLIENTFACTORYLOGINIT;
+  for (const auto& packageDir: Common::Misc::modexPackagesDirectories())
+  {
+    auto package = QFileInfo(packageDir).fileName();
+    try
+    {
+      XMLConfigurationFileParser parser(packageDir + "/" + package
+                                        + "-modex.xml");
+      std::string resourcesModule = "resources-" + media;
+      if (!hasModule(parser, resourcesModule))
+      {
+        // No fallback (e.g. on resources-ud for an ud-<lang> media): the
+        // rules are compiled for a given media and would not match on
+        // another one
+        LINFO << "ModEx package" << package << "has no resources for media"
+              << media;
+        continue;
+      }
+      LINFO << "ModEx package" << package << "(" << packageDir
+            << ") registered for media" << media;
+      if (hasModule(parser, "entities"))
+      {
+        MediaticData::changeable().initEntityTypes(parser);
+      }
+      mergeModexModule(
+        LinguisticResources::changeable().getModuleConfiguration(mediaId),
+        parser.getModuleConfiguration(resourcesModule),
+        package, media);
+      if (hasModule(parser, "Processors"))
+      {
+        mergeModexModule(langParser.getModuleConfiguration("Processors"),
+                         parser.getModuleConfiguration("Processors"),
+                         package, media);
+      }
+      if (hasModule(parser, "pipelines"))
+      {
+        declareModexPipelines(
+          parser.getModuleConfiguration("pipelines"),
+          langParser.getModuleConfiguration("Processors"),
+          configuration.getModuleGroupConfiguration("lima-coreclient",
+                                                    "pipelines"),
+          package, media);
+      }
+    }
+    catch (const XMLConfigurationFileException& e)
+    {
+      LERROR << "Invalid ModEx package" << package << "(" << packageDir
+              << "):" << e.what();
+    }
+  }
+}
+
+}
+
 CoreLinguisticProcessingClientFactory::CoreLinguisticProcessingClientFactory() :
   AbstractLinguisticProcessingClientFactory("lima-coreclient")
 {
@@ -361,6 +570,9 @@ void CoreLinguisticProcessingClientFactory::configure(
       LERROR << "no module 'Resources' in configuration file " << file;
       throw InvalidConfiguration("no module 'Resources' in configuration file ");
     }
+
+    // the installed ModEx packages for this media
+    registerModexPackages(lang, langid, langParser, configuration);
 
     // initialize processors
     LINFO << "initialize processors";

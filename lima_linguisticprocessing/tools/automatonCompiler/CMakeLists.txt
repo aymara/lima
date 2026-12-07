@@ -29,6 +29,11 @@ install(TARGETS compile-rules
         DESTINATION bin
         COMPONENT runtime)
 
+# Packs, installs and lists the ModEx packages (#125)
+install(PROGRAMS lima_modex.py
+        DESTINATION bin
+        COMPONENT runtime)
+
 add_subdirectory(tests)
 
 ########### install files ###############

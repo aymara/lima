@@ -19,8 +19,12 @@ them.
 ### The configuration file
 
 There is only one configuration file for all languages supported by the
-Modex (e.g.: `Twitter-modex.xml`). It must be installed in your configuration directory listed in the 
-`LIMA_CONF` environment variable (see [Configuring LIMA](../usage/configuration.md)). 
+Modex (e.g.: `Twitter-modex.xml`). The simplest way to deploy it, with its
+compiled rules, is a [ModEx package](#packaging-and-installing-a-modex):
+LIMA then finds it without any change to its configuration. It can also be
+installed by hand in a configuration directory listed in the `LIMA_CONF`
+environment variable (see [Configuring LIMA](../usage/configuration.md)), as
+described in [Using your new Modex](#using-your-new-modex).
 It contains three modules defining:
 
 -   groups and entity types;
@@ -199,9 +203,112 @@ command (don't forget to install the configuration file beforehand):
 `compile-rules --language=eng --modex=Twitter-modex.xml -oTwitter-eng.bin Twitter-eng.rules `
 
 Then copy the binary file to a `Twitter` folder in your resources directory listed in 
-the `LIMA_RESOURCES` environment variable.
+the `LIMA_RESOURCES` environment variable, or into your package (see below).
+
+The rules are compiled for a given media: compile them once for each media
+your ModEx supports (e.g. `--language=ud-eng` and `--language=ud-fra`),
+each one being referenced by the `resources-<media>` module of this media.
+
+### Packaging and installing a ModEx
+
+A ModEx package is a directory named after the ModEx, holding its
+configuration file and its resources:
+
+```
+Twitter/
+    Twitter-modex.xml
+    resources/
+        Twitter/
+            Twitter-ud-eng.bin
+            Twitter-ud-fra.bin
+```
+
+The `rules` of the configuration file are relative to the `resources`
+directory (`Twitter/Twitter-ud-eng.bin` here): keep the resources in a
+subdirectory named after the package, so that they don't clash with the ones
+of LIMA or of other packages.
+
+LIMA finds the installed packages at run time, without any change to its
+configuration. For each media for which a package has a `resources-<media>`
+module, LIMA adds to the media the entity types of the package (its
+`entities` module), its process units (its `Processors` module), its
+resources and the pipelines it declares (see below). A media without such a
+module is not concerned by the package: in particular, the `resources-ud`
+module is only used by the `ud` media, an `ud-eng` media needs its own
+`resources-ud-eng` module (and rules compiled with `--language=ud-eng`).
+
+The packages are searched in:
+
+1. the directories of the `LIMA_MODEX` environment variable, each one being
+   either a package or a directory of packages (separated by `:`, or `;` on
+   Windows);
+2. `$XDG_DATA_HOME/lima/modex` (`~/.local/share/lima/modex` if
+   `XDG_DATA_HOME` is not defined).
+
+The first package of a given name hides the following ones. Directories that
+don't hold a `<Name>-modex.xml` file are ignored.
+
+The `lima_modex.py` script, installed with LIMA, packs, installs, lists and
+removes packages:
+
+```bash
+# compile the rules: LIMA_MODEX makes compile-rules find Twitter-modex.xml
+LIMA_MODEX=$PWD/Twitter compile-rules --language=ud-eng \
+    --modex=Twitter-modex.xml \
+    -oTwitter/resources/Twitter/Twitter-ud-eng.bin Twitter-ud-eng.rules
+lima_modex.py pack Twitter            # checks the package, writes Twitter.zip
+lima_modex.py install Twitter.zip     # into ~/.local/share/lima/modex/Twitter
+lima_modex.py list
+lima_modex.py remove Twitter
+```
+
+`lima_modex.py check` and `pack` check that the configuration file can be
+read, that it has at least one `resources-<media>` module and that the rules
+it references are in the package.
+
+#### Declaring pipelines
+
+An installed package does not change the pipelines of LIMA: its process
+units are run by the pipelines it declares in a `pipelines` module. Each
+group of this module declares a pipeline, named after the group, made of a
+`base` pipeline of LIMA in which the process units of the `units` list are
+inserted `after` (or `before`) a given unit of the base pipeline (at its end
+if neither is given):
+
+```xml
+<module name="pipelines">
+  <group name="deepud-twitter">
+    <param key="base" value="deepud"/>
+    <param key="after" value="SpecificEntitiesModexAfterPos"/>
+    <list name="units">
+      <item value="TwitterModex"/>
+    </list>
+  </group>
+</module>
+```
+
+Then analyze with this pipeline:
+
+```bash
+analyzeText -l ud-eng -p deepud-twitter --meta udlang:eng-UD_English-EWT tweets.txt
+```
+
+The pipeline is declared for each media of the package whose base pipeline
+has the given unit; for the other ones, an error is logged and the pipeline
+is not available. Look at the pipelines of the media configuration files
+(e.g. `lima-lp-ud-eng.xml`) for the names of their units: the `deepud`
+pipeline of the `ud` media, for example, has no `SpecificEntitiesModexAfterPos`
+unit, but all `deepud` pipelines have a `RnnDependencyParser` one.
+
+The groups of a package must not have the name of an existing group of the
+media (they are then ignored, with an error), and a package configuration
+file can't include other files.
 
 ### Using your new Modex
+
+To use a ModEx in the pipelines of LIMA themselves, instead of in pipelines
+declared by a package, install it by hand and change the configuration of
+the media.
 
 In the analysis configuration file (`lima-lp-xyz.xml`, copy it from the 
 system folder to your configuration folder as described above), a Modex is
