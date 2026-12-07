@@ -1,0 +1,10 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Regexes in the pattern of a sub-automaton, alone and in an alternative
+define subautomaton Grand {
+ pattern=re"^gr(an|os)d$" ($ADJ|re"x+")
+}
+petit::%Grand chien:A:

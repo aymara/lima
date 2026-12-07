@@ -45,7 +45,8 @@ typedef enum {
   T_DEACCENTUATED,
   T_ENTITY,
   T_ENTITY_GROUP,
-  T_GAZETEER
+  T_GAZETEER,
+  T_REGEX // added last: the compiled rules of the previous types stay valid
 } TypeTransition; // useful for the read/write functions
 
 class LIMA_AUTOMATON_EXPORT TransitionUnit

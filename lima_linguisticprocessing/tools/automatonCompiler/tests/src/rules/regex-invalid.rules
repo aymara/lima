@@ -1,0 +1,7 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Error: an invalid regex (on line 7)
+petit::grand re"(chien":A:

@@ -27,6 +27,7 @@
 #include "linguisticProcessing/core/Automaton/entityTransition.h"
 #include "linguisticProcessing/core/Automaton/entityGroupTransition.h"
 #include "linguisticProcessing/core/Automaton/tstatusTransition.h"
+#include "linguisticProcessing/core/Automaton/regexTransition.h"
 #include "common/Data/strwstrtools.h"
 #include "common/MediaticData/mediaticData.h"
 #include "linguisticProcessing/common/PropertyCode/PropertyManager.h"
@@ -73,6 +74,104 @@ Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_TSTATUS_TR_small, (QLatin1String("t
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_NUM_NAME_TR, (QLatin1String("T_Ni"))); // for compatibility with TSTATUS notation
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_NUM_NAME_TR2, (QLatin1String("t_integer"))); // for compatibility with TSTATUS notation
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_ANY_TR, (QLatin1String("*")));
+
+//**********************************************************************
+// regex units: re"<regex>" (issue #64)
+//**********************************************************************
+Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_REGEX_TR, (QLatin1String("re\"")));
+const LimaChar CHAR_END_REGEX_TR('"');
+// the regexes of the re"<regex>" literals read, indexed by the number of
+// their placeholder re"<n>" (the compiler is single threaded)
+Q_GLOBAL_STATIC(QStringList, regexLiterals);
+
+namespace {
+bool beginsUnit(const LimaString& line, int i)
+{
+  if (i == 0) { return true; }
+  static const QString before(QStringLiteral(" \t(|[^&:="));
+  return before.contains(line[i-1]);
+}
+
+// the index of the regex of a placeholder re"<n>", -1 if s is not one
+int regexLiteralIndex(const LimaString& s)
+{
+  if (!s.startsWith(*STRING_REGEX_TR) || s.size() < STRING_REGEX_TR->size()+2
+      || s[s.size()-1] != CHAR_END_REGEX_TR) {
+    return -1;
+  }
+  bool ok(false);
+  int n = s.mid(STRING_REGEX_TR->size(),
+                s.size()-STRING_REGEX_TR->size()-1).toInt(&ok);
+  return (ok && n >= 0 && n < regexLiterals()->size()) ? n : -1;
+}
+}
+
+LimaString replaceRegexLiterals(const LimaString& line, std::string& error)
+{
+  error.clear();
+  if (!line.contains(*STRING_REGEX_TR)) { return line; }
+  LimaString result;
+  int done(0);
+  int begin(line.indexOf(*STRING_REGEX_TR));
+  while (begin != -1) {
+    if (!beginsUnit(line, begin)) {
+      begin = line.indexOf(*STRING_REGEX_TR, begin+1);
+      continue;
+    }
+    int bodyBegin(begin + STRING_REGEX_TR->size());
+    int end(bodyBegin);
+    while (end < line.size() && line[end] != CHAR_END_REGEX_TR) {
+      end += (line[end] == CHAR_ESCAPE) ? 2 : 1;
+    }
+    if (end >= line.size()) {
+      error = "regex not closed by \" in "
+              + Misc::limastring2utf8stdstring(line.mid(begin));
+      return line;
+    }
+    LimaString regex(line.mid(bodyBegin, end-bodyBegin));
+    regex.replace(QStringLiteral("\\\""), QStringLiteral("\""));
+    auto compiled = RegexTransition::compile(regex);
+    if (!compiled.isValid()) {
+      error = "invalid regex " + Misc::limastring2utf8stdstring(regex)
+              + ": " + compiled.errorString().toStdString()
+              + " (at offset "
+              + std::to_string(compiled.patternErrorOffset()) + ")";
+      return line;
+    }
+    int n(regexLiterals()->indexOf(regex));
+    if (n == -1) {
+      n = regexLiterals()->size();
+      regexLiterals()->append(regex);
+    }
+    result += line.mid(done, begin-done) + *STRING_REGEX_TR
+              + QString::number(n) + CHAR_END_REGEX_TR;
+    done = end+1;
+    begin = line.indexOf(*STRING_REGEX_TR, done);
+  }
+  result += line.mid(done);
+  return result;
+}
+
+LimaString restoreRegexLiterals(const LimaString& line)
+{
+  if (!line.contains(*STRING_REGEX_TR)) { return line; }
+  static const QRegularExpression placeholder(QStringLiteral("re\"(\\d+)\""));
+  LimaString result;
+  int done(0);
+  auto it = placeholder.globalMatch(line);
+  while (it.hasNext()) {
+    auto match = it.next();
+    int n(match.captured(1).toInt());
+    if (n >= regexLiterals()->size()) { continue; }
+    LimaString regex(regexLiterals()->at(n));
+    regex.replace(QStringLiteral("\""), QStringLiteral("\\\""));
+    result += line.mid(done, match.capturedStart()-done) + *STRING_REGEX_TR
+              + regex + CHAR_END_REGEX_TR;
+    done = match.capturedEnd();
+  }
+  result += line.mid(done);
+  return result;
+}
 
 
 //************************************************************************
@@ -238,7 +337,12 @@ TransitionUnit* createTransition(const LimaString str,
   // numeric transition
   bool isNumeric(false);
   int transitionKeySize(0);
-  if (s.indexOf(*STRING_NUM_NAME_TR) == 0 && s != *STRING_NUM_NAME_TR) {
+  int regexIndex(regexLiteralIndex(s));
+  if (regexIndex != -1) {
+    // regex transition: the regex was replaced by the placeholder re"<n>"
+    // when the line was read
+  }
+  else if (s.indexOf(*STRING_NUM_NAME_TR) == 0 && s != *STRING_NUM_NAME_TR) {
     isNumeric=true;
     transitionKeySize=STRING_NUM_NAME_TR->size();
   }
@@ -246,7 +350,10 @@ TransitionUnit* createTransition(const LimaString str,
     isNumeric=true;
     transitionKeySize=STRING_NUM_NAME_TR2->size();
   }
-  if (isNumeric) {
+  if (regexIndex != -1) {
+    t = new RegexTransition(regexLiterals()->at(regexIndex));
+  }
+  else if (isNumeric) {
     uint64_t val(NumericTransition::noValue);
     uint64_t min(NumericTransition::noValue);
     uint64_t max(NumericTransition::noValue);

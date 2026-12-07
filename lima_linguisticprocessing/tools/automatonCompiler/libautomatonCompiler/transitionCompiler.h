@@ -60,6 +60,30 @@ Lima::LinguisticProcessing::Automaton::TransitionUnit*
                    std::vector<Constraint>(0),
                    const std::vector<LimaString>& gazeteerAsVectorOfString = std::vector<LimaString>(0) );
 
+/**
+ * Regex units re"<regex>" (issue #64).
+ *
+ * A regex can contain characters of the rules syntax (':', ' ', '(', '|',
+ * '{', '$'...): each re"<regex>" literal is therefore replaced, as soon as a
+ * line of a rules file is read, by a placeholder re"<n>" that contains none of
+ * them, and the regex is kept in a table, where createTransition finds it.
+ *
+ * A literal begins with re" at the beginning of the line or after one of
+ * the characters ' ', '\t', '(', '|', '[', '^', '&', ':', '=' and ends at
+ * the next '"' not escaped by a '\' (\" is a '"' in the regex, the other
+ * escape sequences are given unchanged to the regex).
+ *
+ * @param line the line read
+ * @param error set to the description of the error if a literal is not
+ * closed or is not a valid regex (the line is then returned unchanged)
+ * @return the line with its regex literals replaced by placeholders
+ */
+LimaString replaceRegexLiterals(const LimaString& line, std::string& error);
+
+/** the line with its placeholders replaced by the regex literals (for the
+ * error messages) */
+LimaString restoreRegexLiterals(const LimaString& line);
+
 Common::MediaticData::EntityType
   resolveEntityName(const LimaString str,
                     const std::vector<LimaString>& activeEntityGroups);

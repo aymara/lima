@@ -164,3 +164,26 @@ add_test(
     LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
     $<TARGET_FILE:SharedSubAutomatonTest>
   )
+
+########### next test ###############
+
+# Issue #64: the units re"<regex>", and the negated units.
+SET(RegexUnitTest_SRCS
+   RegexUnitTest.cpp
+)
+
+add_executable(RegexUnitTest ${RegexUnitTest_SRCS})
+
+target_link_libraries(RegexUnitTest
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+  NAME RegexUnitTest
+  COMMAND  ${CMAKE_COMMAND} -E env
+    COMPILE_RULES=$<TARGET_FILE:compile-rules>
+    RULES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/rules
+    LIMA_CONF=${CMAKE_CURRENT_SOURCE_DIR}/src/conf${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/config${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/lib
+    LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
+    $<TARGET_FILE:RegexUnitTest>
+  )

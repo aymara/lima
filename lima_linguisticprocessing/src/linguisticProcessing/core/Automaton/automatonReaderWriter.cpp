@@ -32,6 +32,7 @@
 #include "andTransition.h"
 #include "setTransition.h"
 #include "deaccentuatedTransition.h"
+#include "regexTransition.h"
 #include "entityTransition.h"
 #include "entityGroupTransition.h"
 
@@ -438,6 +439,12 @@ readTransitionUnit(std::ifstream& file,MediaId language)
     t=new DeaccentuatedTransition(deaccentuatedForm,language);
     break;
   }
+  case T_REGEX: {
+    LimaString pattern;
+    Misc::readUTF8StringField(file,pattern);
+    t=new RegexTransition(pattern);
+    break;
+  }
   case T_EPSILON: {
     t=new EpsilonTransition();
     break;
@@ -751,6 +758,11 @@ writeTransitionUnit(std::ofstream& file,
     Misc::writeUTF8StringField(file,t->getDeaccentuatedForm());
     MediaId lang=t->getLanguage();
     file.write((char*) &lang,sizeof(unsigned char));
+    break;
+  }
+  case T_REGEX: {
+    RegexTransition* t=static_cast<RegexTransition*>(transition);
+    Misc::writeUTF8StringField(file,t->pattern());
     break;
   }
   case T_ENTITY_GROUP: {

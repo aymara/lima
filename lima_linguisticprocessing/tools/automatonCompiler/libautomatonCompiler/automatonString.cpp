@@ -902,6 +902,10 @@ bool AutomatonString::parseModifiers(const LimaString& s,
   if (s[begin] == CHAR_NEGATIVE_RE) {
     m_negative = true;
     begin++;
+    // the unit is one character shorter: without it, the last character
+    // was taken in the unit ([^a] was the word "a]") and the modifiers after
+    // a negated unit were ignored (^a? was the word "a?")
+    size--;
     foundModifiers=true;
   }
 
