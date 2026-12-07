@@ -29,7 +29,10 @@ public:
   // -----------------------------------------------------------------------
   //  Constructors
   // -----------------------------------------------------------------------
-  XmlConfigurationFileReader(ConfigurationStructure& theConfiguration);
+  /** @param fileName the file to be read, recorded in the modules and groups
+   * read, to report it in errors (#58) */
+  XmlConfigurationFileReader(ConfigurationStructure& theConfiguration,
+                             const QString& fileName = QString());
   ~XmlConfigurationFileReader();
 
   bool parse(QIODevice *device);

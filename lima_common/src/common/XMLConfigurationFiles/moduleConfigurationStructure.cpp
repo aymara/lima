@@ -17,6 +17,7 @@
 #include "xmlConfigurationFileExceptions.h"
 #include "moduleConfigurationStructure.h"
 
+#include <algorithm>
 #include <iostream>
 
 using namespace std;
@@ -32,25 +33,36 @@ class ModuleConfigurationStructurePrivate
 {
   friend class ModuleConfigurationStructure;
 
-  ModuleConfigurationStructurePrivate(const std::string& name);
+  ModuleConfigurationStructurePrivate(const std::string& name,
+                                      const std::string& fileName = "");
   ModuleConfigurationStructurePrivate(const ModuleConfigurationStructurePrivate& mod);
   ModuleConfigurationStructurePrivate& operator=(const ModuleConfigurationStructurePrivate& mod);
   ~ModuleConfigurationStructurePrivate();
 
   std::string m_name;
+  /** The configuration files this module's groups come from (#58): the file
+   * defining the module first, then the included ones, in inclusion order */
+  std::vector<std::string> m_fileNames;
 };
 
-ModuleConfigurationStructurePrivate::ModuleConfigurationStructurePrivate(const std::string& name) :
-    m_name(name)
-{}
+ModuleConfigurationStructurePrivate::ModuleConfigurationStructurePrivate(
+    const std::string& name, const std::string& fileName) :
+    m_name(name),
+    m_fileNames()
+{
+  if (!fileName.empty())
+    m_fileNames.push_back(fileName);
+}
 
 ModuleConfigurationStructurePrivate::ModuleConfigurationStructurePrivate(const ModuleConfigurationStructurePrivate& mod) :
-    m_name(mod.m_name)
+    m_name(mod.m_name),
+    m_fileNames(mod.m_fileNames)
 {}
 
 ModuleConfigurationStructurePrivate& ModuleConfigurationStructurePrivate::operator=(const ModuleConfigurationStructurePrivate& mod)
 {
   m_name = mod.m_name;
+  m_fileNames = mod.m_fileNames;
   return *this;
 }
 
@@ -71,6 +83,13 @@ ModuleConfigurationStructure::ModuleConfigurationStructure(const std::string& na
 ModuleConfigurationStructure::ModuleConfigurationStructure(const QString& name) :
     std::map< std::string, GroupConfigurationStructure >(),
     m_d(new ModuleConfigurationStructurePrivate(name.toStdString()))
+{}
+
+ModuleConfigurationStructure::ModuleConfigurationStructure(const QString& name,
+                                                           const QString& fileName) :
+    std::map< std::string, GroupConfigurationStructure >(),
+    m_d(new ModuleConfigurationStructurePrivate(name.toStdString(),
+                                                fileName.toStdString()))
 {}
 
 ModuleConfigurationStructure::ModuleConfigurationStructure(const ModuleConfigurationStructure& mod) :
@@ -109,6 +128,11 @@ const std::string& ModuleConfigurationStructure::getName() const
   return m_d->m_name;
 }
 
+const std::vector<std::string>& ModuleConfigurationStructure::getFileNames() const
+{
+  return m_d->m_fileNames;
+}
+
 GroupConfigurationStructure& ModuleConfigurationStructure::getGroupNamed(const std::string& name)
 {
   ModuleConfigurationStructure::iterator it = find(name);
@@ -116,33 +140,15 @@ GroupConfigurationStructure& ModuleConfigurationStructure::getGroupNamed(const s
   {
     XMLCFGLOGINIT;
     LWARN << "Error ("<<this<<"): no such group '" << name.c_str() << "' !";
-    throw NoSuchGroup(m_d->m_name+"["+name+"]");
+    throw NoSuchGroup(m_d->m_name+"["+name+"]", m_d->m_fileNames);
   }
   return ((*it).second);
 }
 
 string& ModuleConfigurationStructure::getParamValueAtKeyOfGroupNamed(const std::string& key, const std::string& groupName)
 {
-  try
-  {
-    return (getGroupNamed(groupName).getParamsValueAtKey(key));
-  }
-  catch (NoSuchGroup& nsg)
-  {
-    XMLCFGLOGINIT;
-    LWARN << "Getting param '"<<key.c_str()<<"' value for group '"<<groupName.c_str()<<"': "<< nsg.what();
-    throw NoSuchGroup(m_d->m_name+"["+groupName+"]["+key+"]");
-  }
-  catch (NoSuchParam& nsp)
-  {
-    XMLCFGLOGINIT;
-    LWARN << "Getting param '"<<key.c_str()<<"' value for group '"<<groupName.c_str()<<"': " << nsp.what();
-    throw NoSuchParam(m_d->m_name+"["+groupName+"]["+key+"]");
-  }
-  catch (...)
-  {
-    throw;
-  }
+  // the exceptions already name the module, the group and the file(s)
+  return (getGroupNamed(groupName).getParamsValueAtKey(key));
 }
 
 deque< string >& ModuleConfigurationStructure::getListValuesAtKeyOfGroupNamed(const std::string& key, const std::string& groupName)
@@ -184,7 +190,10 @@ void ModuleConfigurationStructure::addGroupNamed(const string& groupName)
 #endif
   if (find(groupName) == end())
   {
-    insert(make_pair(groupName, GroupConfigurationStructure(groupName)));
+    // a group being added is read from the file defining this module
+    insert(make_pair(groupName, GroupConfigurationStructure(
+      groupName, m_d->m_name,
+      m_d->m_fileNames.empty() ? std::string() : m_d->m_fileNames.front())));
   }
   else {
     XMLCFGLOGINIT;
@@ -214,14 +223,27 @@ void ModuleConfigurationStructure::addModule(const ModuleConfigurationStructure&
 {
   for (auto it = mod.cbegin(), it_end = mod.cend(); it!=it_end; it++)
   {
-    if (find((*it).first) == end())
+    auto existing = find((*it).first);
+    if (existing == end())
     {
+      // the group keeps the module and file it was defined in
       insert(*it);
     }
     else
     {
       XMLCFGLOGINIT;
-      LWARN << "group " << (*it).first.c_str() << " not added: already exists";
+      LWARN << "group " << (*it).first.c_str() << " from"
+            << (*it).second.getFileName() << "not added: already exists in"
+            << existing->second.getFileName();
+    }
+  }
+  // the included module's files are searched too, after this module's ones
+  for (const auto& fileName: mod.getFileNames())
+  {
+    if (std::find(m_d->m_fileNames.cbegin(), m_d->m_fileNames.cend(), fileName)
+        == m_d->m_fileNames.cend())
+    {
+      m_d->m_fileNames.push_back(fileName);
     }
   }
 }

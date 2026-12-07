@@ -7,6 +7,7 @@
 ########### next test ###############
 
 configure_file(test-config-file.xml test-config-file.xml COPYONLY)
+configure_file(test-config-file-included.xml test-config-file-included.xml COPYONLY)
 
 SET(XMLConfigurationFilesTest0_SRCS
    XMLConfigurationFilesTest0.cpp

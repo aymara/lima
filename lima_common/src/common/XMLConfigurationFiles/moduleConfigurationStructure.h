@@ -22,6 +22,7 @@
 #include <map>
 #include <deque>
 #include <string>
+#include <vector>
 
 namespace Lima {
 namespace Common {
@@ -41,11 +42,20 @@ public:
     ModuleConfigurationStructure();
     ModuleConfigurationStructure(const std::string& name);
     ModuleConfigurationStructure(const QString& name);
+    /** @brief a module named @p name, defined in the configuration file
+     * @p fileName: the groups added to it are marked as read from this file */
+    ModuleConfigurationStructure(const QString& name, const QString& fileName);
     ModuleConfigurationStructure(const ModuleConfigurationStructure& mod);
     ModuleConfigurationStructure& operator=(const ModuleConfigurationStructure& mod);
     virtual ~ModuleConfigurationStructure();
 
     const std::string& getName() const;
+
+    /** @brief the configuration files the groups of this module come from:
+     * the file defining it first, then the files of the modules included with
+     * addModule (recursively), in inclusion order, each only once. Each group
+     * knows its own file (GroupConfigurationStructure::getFileName). */
+    const std::vector<std::string>& getFileNames() const;
 
     GroupConfigurationStructure& getGroupNamed(const std::string& name) ;
     std::string& getParamValueAtKeyOfGroupNamed(const std::string& key, const std::string& name) ;

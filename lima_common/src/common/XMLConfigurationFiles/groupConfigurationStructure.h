@@ -34,6 +34,11 @@ public:
     GroupConfigurationStructure();
     GroupConfigurationStructure(const QJsonObject& group);
     GroupConfigurationStructure(const std::string& name);
+    /** @brief a group named @p name, defined in the module @p moduleName of
+     * the configuration file @p fileName */
+    GroupConfigurationStructure(const std::string& name,
+                                const std::string& moduleName,
+                                const std::string& fileName);
     GroupConfigurationStructure(const QString& name);
     GroupConfigurationStructure(const GroupConfigurationStructure& group);
     GroupConfigurationStructure& operator=(
@@ -41,6 +46,12 @@ public:
     virtual ~GroupConfigurationStructure();
 
     std::string& getName();
+    /** @brief the name of the module this group was defined in; empty if
+     * unknown. A group included in another module keeps its original module */
+    const std::string& getModuleName() const;
+    /** @brief the configuration file this group was read from; empty if
+     * unknown (e.g. a group built from JSON) */
+    const std::string& getFileName() const;
     std::string& getAttribute(const std::string& key);
     std::string& getParamsValueAtKey(const std::string& key);
     bool getParamsValueAtKey(const std::string& key, std::string& value);
