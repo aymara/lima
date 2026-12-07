@@ -78,6 +78,35 @@ Both the _`<left context>`_ and _`<right context>`_ use the formalism defined in
 | Subautomatons            | `%NounGroup`     |
 | Named entity types       | `<TypeName>`     |
 | Any word                 | `*`              |
+| Regular expression       | `re"ing$"`       |
+
+##### Regular expressions
+
+A unit `re"<regex>"` matches the tokens whose surface form matches the
+regular expression (Perl-compatible syntax, as `QRegularExpression`, with
+Unicode properties: `\w`, `\d`... cover all scripts). The regex is searched in
+the form, it is not anchored: use `^` and `$` to match the beginning or the end
+of the form, and `(?i)` to ignore case. For example, the following rule
+recognizes the tokens ending with "ing", and the second one a four-digit number
+after "the":
+
+    re"ing$":::GERUND:
+    the::re"^\d{4}$":YEAR:
+
+Inside the quotes, the characters of the rules syntax (`:`, spaces, `(`, `|`,
+`{`, `$`, `@`...) are not interpreted: they belong to the regex. Write `\"` for
+a quote; the other escape sequences are given unchanged to the regex. A regex
+unit takes the modifiers of the other units (`[re"\d"]`, `^re"\d"`,
+`&re"^chien"`, `re"x+"?`, `re"x+"{1-2}`), can be used as trigger, in contexts
+and in the patterns of subautomatons, but not in classes. `re"` only begins a
+regex at the beginning of a unit (after a space, `(`, `|`, `[`, `^`, `&`, `:`
+or `=`): `Pierre"` is still a word. An unclosed or invalid regex is an error of
+the compilation of the rules, with its location.
+
+Matching a regex costs more than finding a word: a word trigger is found in an
+index, while each regex trigger is tested on every token of the text. Use a few
+regex triggers, or put the regex in the context of a rule with a word or a
+category as trigger, where it is only tested when the trigger matches.
 
 ##### Grammatical categories (part of speech tags)
 
@@ -418,7 +447,8 @@ This section presents the EBNF grammar describing formaly the rules format.
      <alternative> :: = "(" <complexUnit> ("|" <complexUnit>) + ")"
      <simpleUnit> :: = ["&"] <generalizedWord>
      <generalizedWord> :: = <simpleWord> [<class>] | <category> |
-                           <class> | <Tstatus>
+                           <class> | <Tstatus> | <regex>
+     <regex> :: = 're"' <regular expression> '"'
      <preModifier> :: = "^"
      <postModifier> :: = "?" | "{" <cardinality> "-" <cardinality> "}"
      <cardinality> :: = <integer> | n '|' N '

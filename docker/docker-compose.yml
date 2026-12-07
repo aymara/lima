@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 CEA LIST
+#
+# SPDX-License-Identifier: MIT
+
+# LIMA with Docker Compose: the models are downloaded once into the
+# lima-models volume and shared by the services. See
+# https://aymara.github.io/lima/install/docker/
+#
+#   docker compose up -d server          # HTTP server on port 8080
+#   docker compose run --rm lima analyzeText \
+#       -l eng-UD_English-MERGE -p deepud my-text.txt   # file in ./data
+#
+# Settings (environment variables or a .env file next to this one):
+#   LIMA_IMAGE   the LIMA image (default aymara/lima-ubuntu22.04:latest; pin
+#                a release with e.g. aymara/lima-ubuntu22.04:3.2.0)
+#   LIMA_UDLANG  the model to install and serve, a treebank name as listed by
+#                `lima_models.py -a` (default eng-UD_English-MERGE)
+#   LIMA_PORT    the port of the server on the host (default 8080)
+#   LIMA_DATA    the host directory of your files, /data in the containers
+#                (default ./data)
+
+name: lima
+
+x-lima: &lima
+  image: ${LIMA_IMAGE:-aymara/lima-ubuntu22.04:latest}
+  environment:
+    LIMA_UDLANG: ${LIMA_UDLANG:-eng-UD_English-MERGE}
+    # Your own configuration files, searched before the installed ones: put
+    # them in ./conf and uncomment this line and the ./conf volume below.
+    # LIMA_CONF: /lima/conf:/usr/share/config/lima
+  volumes:
+    # Where lima_models.py installs the models (~/.local/share/lima)
+    - lima-models:/root/.local/share/lima
+    - ${LIMA_DATA:-./data}:/data
+    # - ./conf:/lima/conf:ro
+  working_dir: /data
+
+services:
+  # Installs the model of LIMA_UDLANG if it is not already in the volume,
+  # before the other services start
+  models:
+    <<: *lima
+    command: ["sh", "-c", "exec lima_models.py -i \"$$LIMA_UDLANG\""]
+
+  # The LIMA HTTP server, for the language of LIMA_UDLANG and the deepud
+  # pipeline:
+  #   curl "http://localhost:8080/?lang=ud-eng&pipeline=deepud" \
+  #       --data-binary @my-text.txt
+  server:
+    <<: *lima
+    command:
+      - sh
+      - -c
+      - >-
+        exec limaserver --language "ud-$${LIMA_UDLANG%%-*}"
+        --pipeline deepud --meta "udlang:$$LIMA_UDLANG"
+    ports:
+      - "${LIMA_PORT:-8080}:8080"
+    restart: unless-stopped
+    depends_on:
+      models:
+        condition: service_completed_successfully
+
+  # The LIMA command line tools, run on demand:
+  #   docker compose run --rm lima analyzeText -l eng-UD_English-MERGE \
+  #       -p deepud my-text.txt
+  #   docker compose run --rm lima lima_models.py -i fra
+  #   docker compose run --rm lima            # a shell in the container
+  lima:
+    <<: *lima
+    profiles: ["cli"]
+    command: ["bash"]
+    stdin_open: true
+    tty: true
+    depends_on:
+      models:
+        condition: service_completed_successfully
+
+volumes:
+  lima-models:

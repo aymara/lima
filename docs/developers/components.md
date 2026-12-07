@@ -19,7 +19,9 @@ An instance of that class is responsible for the plugins loading.
 This task is done by the call of its unique method `loadPlugins()` in its constructor
 at instanciation time.
 
-What loadPlugins method does is to look for a plugins directory under the `$LIMA_CONF` folder.
+What loadPlugins method does is to look for a `plugins` directory in each of the
+configuration directories (see [search paths](../usage/configuration.md#search-paths)).
+A library listed in several plugins files is loaded only once.
 Then, for each file found under plugins directory, it reads plugin names and deduces
 the shared libraries that need to be loaded.
 Once a shared library is identified, `Lima::AmosePluginsManager` delegates the task to

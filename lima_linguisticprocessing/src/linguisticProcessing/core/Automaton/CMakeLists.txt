@@ -32,6 +32,7 @@ SET(lima-lp-automaton_LIB_SRCS
    constraint.cpp
    recognizerMatch.cpp
    deaccentuatedTransition.cpp
+   regexTransition.cpp
    constraintFunctionFactory.cpp
    constraintFunctionManager.cpp
    basicConstraintFunctions.cpp
@@ -70,6 +71,7 @@ install(FILES
     transitionSearchStructure.h
     setTransition.h
     deaccentuatedTransition.h
+    regexTransition.h
     recognizer.h
     EntityFeatures.h
     posTransition.h

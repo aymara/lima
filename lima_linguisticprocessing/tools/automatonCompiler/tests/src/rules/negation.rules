@@ -1,0 +1,9 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# The negated units are the same word as the unit without negation, and keep
+# their modifiers: no keep, optional, cardinality ([^grand] was the word
+# "grand]", ^grand? the word "grand?")
+petit:[^grand] ^grand? ^grand{1-2} grand::A:

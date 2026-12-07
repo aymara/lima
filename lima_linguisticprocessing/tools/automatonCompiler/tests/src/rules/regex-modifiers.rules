@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Regexes with the modifiers of the units: no keep, negation, optional, head,
+# cardinality
+petit:[^re"\d"] ^re"x"?:&re"^chien"{1-2}:A:
