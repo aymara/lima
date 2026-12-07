@@ -28,7 +28,9 @@ ARG PYTHON_VERSION
 ARG PYTHON_SHORT_VERSION
 ARG PYTHON_FULL_VERSION
 ARG WITH_LIMA_RESOURCES
-ARG WITH_LEGACY_PIPELINES
+# The deprecated legacy eng/fre/por pipelines are not built (aymara maps
+# their names to the ud-* media and deepud)
+ARG WITH_LEGACY_PIPELINES=OFF
 ENV PATH="/opt/python/${PYTHON_SHORT_VERSION}/bin:${PATH}"
 
 ARG PYSIDE_VERSION
