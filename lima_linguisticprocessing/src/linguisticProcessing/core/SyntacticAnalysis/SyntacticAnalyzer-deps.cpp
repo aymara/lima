@@ -169,7 +169,6 @@ LimaStatusCode SyntacticAnalyzerDeps::process(
                           endSentence,
                           analysis,
                           result,
-                          true, // test all vertices=true
                           false,// stop at first success=false
                           false,  // only one success per type=true
                           false, // return at first success=false

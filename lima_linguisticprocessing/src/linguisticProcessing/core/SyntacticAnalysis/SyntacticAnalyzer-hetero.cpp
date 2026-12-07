@@ -213,7 +213,6 @@ LimaStatusCode SyntacticAnalyzerDepsHetero::process(AnalysisContent& analysis) c
                         endSentence,
                         analysis,
                         result,
-                        true,  // test all vertices=true
                         false, // stop at first success=false
                         false,  // only one success per type=true
                         false, // return at first success=false
@@ -246,7 +245,6 @@ LimaStatusCode SyntacticAnalyzerDepsHetero::process(AnalysisContent& analysis) c
                           boost::source(last,*graph),
                           analysis,
                           subSentResult,
-                          true,  // test all vertices=true
                           false, // stop at first success=false
                           true,  // only one success per type=true
                           false, // return at first success=false
@@ -304,7 +302,6 @@ LimaStatusCode SyntacticAnalyzerDepsHetero::process(AnalysisContent& analysis) c
                                      endSentence,
                                      analysis,
                                      subSentResult,
-                                     true, // test all vertices=true
                                      true, // stop at first success=false
                                      true, // only one success per type=true
                                      true, // return at first success=true

@@ -9,7 +9,6 @@
 #######################################################################
 # NOTE:for heterosyntagmatic relations, the recognizer with the
 # following parameters :
-# test all vertices: true
 # stop at first success: false
 # only one success per type: true
 # return at first success: false

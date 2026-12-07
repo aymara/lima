@@ -308,8 +308,7 @@ processOnEachSentence(AnalysisContent& analysis) const
       endSentence,
       analysis,
       seRecognizerResult
-/*                     bool testAllVertices=false,
-                     bool stopAtFirstSuccess=true,
+/*                     bool stopAtFirstSuccess=true,
                      bool onlyOneSuccessPerType=false,
                      bool returnAtFirstSuccess=false,
                      bool applySameRuleWhileSuccess=false */
@@ -344,7 +343,6 @@ processOnWholeText(AnalysisContent& analysis) const
                       analysis,
                       seRecognizerResult
 
-//                      bool testAllVertices=false,
 //                      bool stopAtFirstSuccess=true,
 //                      bool onlyOneSuccessPerType=false,
 //                      bool returnAtFirstSuccess=false,
@@ -362,7 +360,6 @@ processOnWholeText(AnalysisContent& analysis) const
 //                          anagraph->lastVertex(),
 //                          analysis,
 //                          seRecognizerResult,
-//                          false, // test all vertices=true
 //                          true, // stop rules search on a node at first success
 //                          true, // only one success per type
 //                          true  // stop exploration at first success

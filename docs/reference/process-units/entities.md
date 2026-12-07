@@ -63,7 +63,6 @@ updateGraph |  |
 resolveOverlappingEntities |  |
 overlappingEntitiesStrategy |  |
 storeInData |  |
-testAllVertices | if true, test all vertices, otherwise, skip recognized expressions (default is false) |
 stopAtFirstSuccess | if true, stop testing rules on the current node after one rule succeeded (default is true) |
 onlyOneSuccessPerType | if true, stop testing rules with same type as a previously successful rule (only used if stopAtFirstSuccess is false) (default is false) |
 returnAtFirstSuccess | if true, abort the search as soona rule is successful (if true, stopAtFirstSuccess will be set to true) (default is false) |
