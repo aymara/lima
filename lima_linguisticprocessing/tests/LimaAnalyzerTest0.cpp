@@ -447,6 +447,54 @@ void LimaAnalyzerTest0::test_compile_rules() {
     lima.error = false;
 }
 
+// The units of a pipeline, added at runtime or from its processUnitSequence,
+// can be removed (#171). ConllDumper needs no model.
+void LimaAnalyzerTest0::test_remove_pipeline_unit() {
+    LimaAnalyzer lima("ud-eng", "empty", "");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    using Units = std::vector<std::string>;
+
+    // A unit added by addPipelineUnit, with its handler
+    auto before = lima.pipelineUnits("empty", "ud-eng");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY(lima.addPipelineUnit("empty", "ud-eng", R"({"name": "RemoveTestDumper",
+        "class": "ConllDumper", "handler": "simpleStreamHandler"})"));
+    auto added = before;
+    added.push_back("RemoveTestDumper");
+    QCOMPARE(lima.pipelineUnits("empty", "ud-eng"), added);
+    QVERIFY2(lima.removePipelineUnit("empty", "ud-eng", "RemoveTestDumper"),
+             lima.errorMessage.c_str());
+    QCOMPARE(lima.pipelineUnits("empty", "ud-eng"), before);
+
+    // Units of the sequence of a pipeline: only the named one goes
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RemoveTestDumperA",
+        "class": "ConllDumper", "handler": "simpleStreamHandler"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RemoveTestDumperB",
+        "class": "ConllDumper", "handler": "simpleStreamHandler"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RemoveTestPipeline",
+        "class": "ProcessUnitPipeline",
+        "processUnitSequence": ["RemoveTestDumperA", "RemoveTestDumperB"]})"));
+    QVERIFY2(lima.addPipeline("remove-test", "ud-eng", "RemoveTestPipeline"),
+             lima.errorMessage.c_str());
+    QCOMPARE(lima.pipelineUnits("remove-test", "ud-eng"),
+             Units({"RemoveTestDumperA", "RemoveTestDumperB"}));
+    QVERIFY2(lima.removePipelineUnit("remove-test", "ud-eng", "RemoveTestDumperA"),
+             lima.errorMessage.c_str());
+    QCOMPARE(lima.pipelineUnits("remove-test", "ud-eng"), Units({"RemoveTestDumperB"}));
+
+    // Errors: a unit not (or no longer) in the pipeline, no such pipeline
+    QVERIFY(!lima.removePipelineUnit("remove-test", "ud-eng", "RemoveTestDumperA"));
+    QVERIFY(lima.error);
+    QVERIFY(lima.errorMessage.find("RemoveTestDumperA") != std::string::npos);
+    lima.error = false;
+    QVERIFY(!lima.removePipelineUnit("no-such-pipeline", "ud-eng", "RemoveTestDumperB"));
+    QVERIFY(lima.errorMessage.find("no-such-pipeline") != std::string::npos);
+    lima.error = false;
+    QVERIFY(lima.pipelineUnits("no-such-pipeline", "ud-eng").empty());
+    QVERIFY(lima.error);
+    lima.error = false;
+}
+
 // Compiled rules applied by a pipeline added at runtime
 void LimaAnalyzerTest0::test_rules_entities() {
     LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");

@@ -185,6 +185,12 @@ public:
   bool addPipelineUnit(const std::string& pipeline,
                        const std::string& media,
                        const std::string& jsonGroupString);
+  bool removePipelineUnit(const std::string& pipeline,
+                          const std::string& media,
+                          const std::string& unit);
+  bool pipelineUnits(const std::string& pipeline,
+                     const std::string& media,
+                     std::vector<std::string>& units);
 
   bool addResource(const std::string& media,
                    const std::string& jsonGroupString);
@@ -283,8 +289,10 @@ public:
   std::map<std::pair<MediaId, std::string>,
            std::shared_ptr<AbstractTextualAnalysisHandler>> analysisHandlers;
   /** The handlers named by the units added by addPipelineUnit (they are not
-   * in the configuration), by media and pipeline */
-  std::map<std::pair<MediaId, std::string>, std::set<std::string>> addedUnitsHandlers;
+   * in the configuration), by media and pipeline, and by unit name (to drop
+   * them with their unit, see removePipelineUnit) */
+  std::map<std::pair<MediaId, std::string>,
+           std::map<std::string, std::string>> addedUnitsHandlers;
   /** The output of the handlers whose output is not used: discarded (a stream
    * without buffer, safe for all the handlers, unlike a null one) */
   std::shared_ptr<std::ostream> discardedOutput = std::make_shared<std::ostream>(nullptr);
@@ -682,10 +690,80 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
   auto handler = jsonGroup["handler"].toString().toStdString();
   if (!handler.empty())
   {
-    addedUnitsHandlers[std::make_pair(mediaid, pipeline)].insert(handler);
+    addedUnitsHandlers[std::make_pair(mediaid, pipeline)][pu->getId()] = handler;
   }
 
   return true;
+}
+
+bool LimaAnalyzer::removePipelineUnit(const std::string& pipeline,
+                                      const std::string& media,
+                                      const std::string& unit)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->removePipelineUnit(pipeline, media, unit));
+}
+
+std::vector<std::string> LimaAnalyzer::pipelineUnits(const std::string& pipeline,
+                                                     const std::string& media)
+{
+  std::vector<std::string> units;
+  if (m_d != nullptr)
+  {
+    m_d->report(*this, m_d->pipelineUnits(pipeline, media, units));
+  }
+  return units;
+}
+
+bool LimaAnalyzerPrivate::removePipelineUnit(const std::string& pipeline,
+                                             const std::string& media,
+                                             const std::string& unit)
+{
+  return guarded("removePipelineUnit", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    auto pipe = MediaProcessors::changeable().getPipelineForId(mediaid, pipeline);
+    if (pipe == nullptr)
+    {
+      error = true;
+      errorMessage = "removePipelineUnit: no pipeline '" + pipeline
+        + "' for media " + media;
+      return false;
+    }
+    if (pipe->remove(unit) == 0)
+    {
+      error = true;
+      errorMessage = "removePipelineUnit: no unit '" + unit
+        + "' in the pipeline '" + pipeline + "' of media " + media;
+      return false;
+    }
+    // The handler it named (if added by addPipelineUnit) is no longer given
+    // to the analyses
+    auto added = addedUnitsHandlers.find(std::make_pair(mediaid, pipeline));
+    if (added != addedUnitsHandlers.end())
+    {
+      added->second.erase(unit);
+    }
+    return true;
+  });
+}
+
+bool LimaAnalyzerPrivate::pipelineUnits(const std::string& pipeline,
+                                        const std::string& media,
+                                        std::vector<std::string>& units)
+{
+  return guarded("pipelineUnits", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    auto pipe = MediaProcessors::single().getPipelineForId(mediaid, pipeline);
+    if (pipe == nullptr)
+    {
+      error = true;
+      errorMessage = "pipelineUnits: no pipeline '" + pipeline
+        + "' for media " + media;
+      return false;
+    }
+    units = pipe->unitIds();
+    return true;
+  });
 }
 
 bool LimaAnalyzerPrivate::report(LimaAnalyzer& analyzer, bool ok)
@@ -1121,7 +1199,10 @@ std::map<std::string, AbstractAnalysisHandler*> LimaAnalyzerPrivate::handlersFor
   auto added = addedUnitsHandlers.find(std::make_pair(media, pipeline));
   if (added != addedUnitsHandlers.end())
   {
-    names.insert(added->second.begin(), added->second.end());
+    for (const auto& unitHandler: added->second)
+    {
+      names.insert(unitHandler.second);
+    }
   }
   std::map<std::string, AbstractAnalysisHandler*> result;
   for (const auto& name: names)
