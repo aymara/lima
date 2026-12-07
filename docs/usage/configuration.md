@@ -7,24 +7,89 @@ directories first in the search paths.
 
 ## Search paths
 
-Configuration files are searched in this order:
+LIMA does not read its configuration and resources from a single directory
+but from a list of directories. **Each file is searched on its own** in this
+list, and the first directory containing it wins. A directory of the list can
+thus contain only the few files you changed: the other ones are still found
+further in the list.
 
-1. directories given with `--config-dir`;
-2. directories of the colon-separated `LIMA_CONF` environment variable;
-3. `$XDG_DATA_HOME` (or `~/.local/share/` if not defined);
-4. `$LIMA_DIST/config`;
-5. `/usr/share/config/lima`.
+For example, with:
 
-Resources (dictionaries, compiled rules, models) are searched the same way
-with `--resources-dir` and `LIMA_RESOURCES`.
+```bash
+export LIMA_CONF=$HOME/lima/conf:/usr/share/config/lima
+```
 
-For example:
+`$HOME/lima/conf` can contain only your own `lima-lp-ud-eng.xml`. It is used
+instead of the installed one, while all the other configuration files
+(`lima-common.xml`, `lima-lp-ud.xml`, …) are loaded from
+`/usr/share/config/lima`.
+
+The lists are separated by colons (`:`), or by semicolons (`;`) on Windows.
+
+### Configuration files
+
+The configuration directories are, in this order:
+
+1. the directories of the `LIMA_CONF` environment variable;
+2. `$XDG_DATA_HOME/lima/config` (`~/.local/share/lima/config` if
+   `XDG_DATA_HOME` is not defined), if it exists;
+3. only if none of the above gave a directory: the installed configuration,
+   `$LIMA_DIST/share/config/lima` if it exists, else
+   `/usr/share/config/lima`.
+
+!!! warning
+    As soon as `LIMA_CONF` is set, the installed configuration is not searched
+    anymore: put it at the end of the variable, as in the example above.
+    Otherwise, LIMA only finds the files of your directories.
+
+### Resources
+
+Resources (dictionaries, compiled rules, language models) are searched in:
+
+1. `$XDG_DATA_HOME/lima/resources` (`~/.local/share/lima/resources` if
+   `XDG_DATA_HOME` is not defined), if it exists. This is where
+   [`lima_models.py`](models.md) installs the models;
+2. the directories of the `LIMA_RESOURCES` environment variable or, if it is
+   not set, the installed resources, `$LIMA_DIST/share/apps/lima/resources` if
+   it exists, else `/usr/share/apps/lima/resources`.
+
+Because the models directory comes first, a stale file there hides the one of
+your own directories: check it first when a resource you changed seems to be
+ignored.
+
+### Command line options
+
+The `--config-dir` and `--resources-dir` options of
+[`analyzeText`](cli.md) and `limaserver` also take a list of directories, but
+they *replace* the lists above instead of being added to them: give all the
+directories needed, the installed ones included. For example:
+
+```bash
+analyzeText --config-dir=$HOME/lima/conf:/usr/share/config/lima ...
+```
+
+In Python, the `user_config_path` and `user_resources_path` arguments of
+[`aymara.lima.Lima`](python.md) are searched before `LIMA_CONF` and
+`LIMA_RESOURCES`, which are themselves searched before the configuration and
+resources of the package.
+
+### Example
 
 ```bash
 install -d ~/MyLima/conf ~/MyLima/resources
 export LIMA_CONF=~/MyLima/conf:/usr/share/config/lima
 export LIMA_RESOURCES=~/MyLima/resources:/usr/share/apps/lima/resources
 ```
+
+Then copy to `~/MyLima/conf` only the configuration files you want to change,
+and to `~/MyLima/resources` only the resources you rebuilt.
+
+The log configuration files (`log4cpp.properties`) are an exception to the
+"first found wins" rule: the ones of all the configuration directories are
+merged (see
+[`log4cpp.properties`](../reference/configuration-files.md#log4cppproperties)).
+The plugins lists (`plugins/` subdirectory) of all the configuration
+directories are also all loaded.
 
 ## Example: removing a step
 
