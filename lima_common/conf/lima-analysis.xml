@@ -504,22 +504,26 @@ SPDX-License-Identifier: MIT
       <map name="ner-fusion">
         <entry key="eng"    value="ner-fusion"/>
         <entry key="fre"    value="ner-fusion"/>
-        <entry key="ud"     value="ner-fusion"/>
+        <entry key="ud-eng" value="ner-fusion"/>
+        <entry key="ud-fra" value="ner-fusion"/>
       </map>
       <map name="ner-fusion-pretok">
         <entry key="eng"    value="ner-fusion-pretok"/>
         <entry key="fre"    value="ner-fusion-pretok"/>
-        <entry key="ud"     value="ner-fusion-pretok"/>
+        <entry key="ud-eng" value="ner-fusion-pretok"/>
+        <entry key="ud-fra" value="ner-fusion-pretok"/>
       </map>
       <map name="ner-deep">
         <entry key="eng"    value="ner-deep"/>
         <entry key="fre"    value="ner-deep"/>
-        <entry key="ud"     value="ner-deep"/>
+        <entry key="ud-eng" value="ner-deep"/>
+        <entry key="ud-fra" value="ner-deep"/>
       </map>
       <map name="ner-deep-pretok">
         <entry key="eng"    value="ner-deep-pretok"/>
         <entry key="fre"    value="ner-deep-pretok"/>
-        <entry key="ud"     value="ner-deep-pretok"/>
+        <entry key="ud-eng" value="ner-deep-pretok"/>
+        <entry key="ud-fra" value="ner-deep-pretok"/>
       </map>
       <map name="deep">
         <entry key="eng" value="deep"/>
