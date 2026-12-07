@@ -2,6 +2,11 @@
 
 Dumpers are the process units that write the final analysis results, usually at the end of a pipeline.
 
+A dumper formats the results; where they go (a stream, a file, the string
+returned to the caller…) depends on its `handler` and file parameters and on
+the handlers given by the client: see
+[Dumpers and handlers](../../developers/dumpers-and-handlers.md).
+
 ## AbstractTextualAnalysisDumper
 
 **Class:** AbstractTextualAnalysisDumper
@@ -15,7 +20,7 @@ parameters.
 
 Parameters |  |
 --- | --- |
-handler | the name of the handler process unit in the configuration file that will receive and handle the data written by the dumper |
+handler | the name of the handler that will receive and handle the data written by the dumper, if the client gives a handler of this name to the analysis; otherwise the file parameters below are used (see [Dumpers and handlers](../../developers/dumpers-and-handlers.md)) |
 temporaryFileMetadata | the name of the analysis metadata entry that contains the name of the file where to write. It supercedes the outputFile option and the suffix handling options |
 outputFile | the name of the file where the dumper will write. It supercedes the suffix handling options |
 stripInputSuffix | whether to remove the suffix of the input file before using it (when outputFile is not set) |

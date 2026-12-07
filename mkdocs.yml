@@ -169,6 +169,7 @@ nav:
   - Developers:
       - developers/index.md
       - Architecture: developers/architecture.md
+      - Dumpers and handlers: developers/dumpers-and-handlers.md
       - Writing a component: developers/components.md
       - Testing: developers/testing.md
       - Training neural models: developers/training-models.md
