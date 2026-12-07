@@ -21,6 +21,9 @@ private Q_SLOTS:
   void test_several_instances();
   void test_two_same_instances();
   void test_two_different_instances();
+  // issue #237: a failed construction must not break the earlier analyzer of
+  // the same language
+  void test_failed_instance_keeps_earlier_one();
   void test_analyzeText_lang_not_str();
   void test_analyzeText_lang_not_init();
   void test_analyzeText_pipeline_none_lang_ud();

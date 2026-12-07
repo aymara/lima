@@ -33,6 +33,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <exception>
 
 uint64_t t1;
 
@@ -505,6 +506,19 @@ void CoreLinguisticProcessingClientFactory::configure(
       throw InvalidConfiguration("no parameter lima-coreclient/mediaProcessingDefinitionFiles/available !");
     }
   }
+
+  // If anything throws after a media already initialized has been initialized
+  // again, give it back its previous process units: the analyzers using it
+  // stay usable (issue #237). initPipelines does it itself on its failures.
+  struct MediaInitializationGuard
+  {
+    int exceptions = std::uncaught_exceptions();
+    ~MediaInitializationGuard()
+    {
+      if (std::uncaught_exceptions() > exceptions)
+        MediaProcessors::changeable().abortMediaInitialization();
+    }
+  } mediaInitializationGuard;
 
   for (const auto& lang: langToload)
   {

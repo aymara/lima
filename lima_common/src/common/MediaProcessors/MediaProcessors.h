@@ -59,18 +59,36 @@ class LIMA_MEDIAPROCESSORS_EXPORT MediaProcessors : public Singleton<MediaProces
         /**
         * @brief (re)initialize the process units manager of a media.
         *
-        * A media already initialized has its process units (and the models
-        * they loaded) released first, then rebuilt from @ref procConf: the
-        * pipelines it had are instantiated again by the next call to
-        * initPipelines, which must follow.
+        * A media already initialized gets a new manager built from
+        * @ref procConf, but keeps its previous one and its pipelines until the
+        * next call to initPipelines, which must follow: it instantiates again
+        * the pipelines the media had, then releases the previous process units
+        * (and the models they loaded). If they cannot all be instantiated, it
+        * keeps the previous ones instead (issue #237).
         */
         void initMedia (
             MediaId,
             Common::XMLConfigurationFiles::ModuleConfigurationStructure& procConf );
 
+        /**
+        * @brief instantiate the @ref pipelines (all the declared ones if
+        * empty) for all the initialized medias.
+        *
+        * A failure only logs for a media initialized for the first time. For a
+        * media initialized again by initMedia, any failure gives it back its
+        * previous manager and pipelines and throws InvalidConfiguration.
+        */
         void initPipelines (
             Common::XMLConfigurationFiles::GroupConfigurationStructure& confModule,
             const std::deque<std::string>& pipelines );
+
+        /**
+        * @brief give back their previous manager and pipelines to the medias
+        * initialized again by initMedia and not yet by initPipelines. To call
+        * when the initialization is interrupted between them (by an
+        * exception). Does nothing otherwise.
+        */
+        void abortMediaInitialization();
 
         /**
         * @brief release the pipelines and the process units (and thus the
