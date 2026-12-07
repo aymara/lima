@@ -108,6 +108,61 @@ void LimaAnalyzerTest0::test_two_different_instances()
     QVERIFY( true );
 }
 
+void LimaAnalyzerTest0::test_failed_instance_keeps_earlier_one()
+{
+  LimaAnalyzer analyzer("ud-eng", "deepud", "", "", "",
+                        "udlang:eng-UD_English-EWT");
+  if (analyzer.error)
+    QSKIP("eng-UD_English-EWT model not available in this environment");
+  auto before = analyzer.analyzeText("Hello world.");
+  QVERIFY(!before.empty());
+
+  // The same language again, with models that cannot be found: the
+  // construction fails...
+  {
+    LimaAnalyzer failing("ud-eng", "deepud", "", "", "",
+                         "udlang:eng-UD_English-NoSuchTreebank");
+    QVERIFY(failing.error);
+    qDebug() << "failed construction:" << failing.errorMessage;
+  }
+
+  // ... and the earlier analyzer keeps its pipelines and models
+  auto after = analyzer.analyzeText("Hello world.");
+  QVERIFY2(!analyzer.error, analyzer.errorMessage.c_str());
+  QCOMPARE(after, before);
+  // (No successful construction after it here: two analyzers with their models
+  // would double the memory of this test, about 2.7 GB.)
+}
+
+void LimaAnalyzerTest0::test_failed_instance_other_home_keeps_earlier_one()
+{
+  // The scenario of issue #237: the models can no longer be found because HOME
+  // changed
+  LimaAnalyzer analyzer("ud-eng", "deepud", "", "", "",
+                        "udlang:eng-UD_English-EWT");
+  if (analyzer.error)
+    QSKIP("eng-UD_English-EWT model not available in this environment");
+  auto before = analyzer.analyzeText("Hello world.");
+  QVERIFY(!before.empty());
+
+  auto home = qgetenv("HOME");
+  qputenv("HOME", "/nonexistent-lima-test-237");
+  bool failed = false;
+  std::string after;
+  {
+    LimaAnalyzer failing("ud-eng", "deepud", "", "", "",
+                         "udlang:eng-UD_English-EWT");
+    failed = failing.error;
+    qDebug() << "construction with another HOME:" << failing.errorMessage;
+  }
+  after = analyzer.analyzeText("Hello world.");
+  qputenv("HOME", home);
+  if (!failed)
+    QSKIP("the models are found without HOME (e.g. in LIMA_RESOURCES)");
+  QVERIFY2(!analyzer.error, analyzer.errorMessage.c_str());
+  QCOMPARE(after, before);
+}
+
 void LimaAnalyzerTest0::test_unknownLanguage() {
     QVERIFY(LimaAnalyzer("this_is_not_a_language_name", "", "").error);
 }

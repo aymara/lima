@@ -13,6 +13,8 @@
 #include "common/MediaticData/mediaticData.h"
 #include "common/tools/FileUtils.h"
 #include <iostream>
+#include <memory>
+#include <vector>
 
 
 using namespace std;
@@ -35,21 +37,36 @@ class MediaProcessorsPrivate
 //   std::map<MediaId,MediaAnalysisDumper::Manager*> m_dumperManagers;
   std::map<std::string,std::map<MediaId,std::shared_ptr<MediaAnalysisDumper> > > m_analysisDumpers;
 
-  // The pipelines of the medias re-initialized by initMedia, to instantiate
-  // again in initPipelines
-  std::map<MediaId,std::set<std::string> > m_pipelinesToRestore;
+  /** The process units manager a media had before initMedia initialized it
+   * again. Its pipelines stay in m_pipelines (and usable) until initPipelines
+   * replaces them by the ones of the new manager, or keeps them if these cannot
+   * all be created (issue #237). */
+  struct PreviousMedia
+  {
+    MediaProcessUnit::Manager* manager = nullptr;
+    // the ids of the pipelines the media had
+    std::set<std::string> pipelines;
+  };
+  std::map<MediaId, PreviousMedia> m_previous;
 
   /** Removes the pipelines and analysis dumpers of a media and deletes its
    * process units manager (thus its process units, unless a pipeline in use
-   * still holds them). Returns the ids of the pipelines it had. */
-  std::set<std::string> release(MediaId med);
+   * still holds them). */
+  void release(MediaId med);
+
+  /** Gives back to the medias initialized again their previous manager (their
+   * previous pipelines are still in place), deleting the new managers. */
+  void rollback();
 
   /** Instantiates the pipeline @ref id of the media @ref med from its manager.
-   * Returns false (and logs) on failure. */
-  bool initPipeline(const std::string& id,
-                    const std::map<std::string,std::string>& pipelineMapping,
-                    MediaId med,
-                    MediaProcessUnit::Manager* manager);
+   * Returns nullptr on failure, with in @ref reason why: empty when the
+   * pipeline is just not defined for this media. */
+  std::shared_ptr<MediaProcessUnitPipeline> initPipeline(
+      const std::string& id,
+      const std::map<std::string,std::string>& pipelineMapping,
+      MediaId med,
+      MediaProcessUnit::Manager* manager,
+      std::string& reason);
 
   // recursive read of configuration files
   void includeProcessors(Common::XMLConfigurationFiles::ModuleConfigurationStructure& module,
@@ -83,6 +100,8 @@ MediaProcessors::~MediaProcessors()
     delete it->second;
     it->second=0;
   }
+  for (auto& [med, previous]: m_d->m_previous)
+    delete previous.manager;
   //   for (std::map<MediaId,MediaAnalysisDumper::Manager*>::iterator it=m_dumperManagers.begin();
   //        it!=m_dumperManagers.end();
   //        it++)
@@ -107,28 +126,63 @@ void MediaProcessors::initMedia (
   LDEBUG << "MediaProcessors::initMedia" << med;
 #endif
 
-  // A media initialized again (e.g. by a new analyzer, possibly with other
-  // models): release its former process units before building the new ones,
-  // otherwise their models would never be freed. Its former pipelines are
-  // instantiated again by initPipelines.
-  if (m_d->m_pipelineManagers.find(med) != m_d->m_pipelineManagers.end())
-  {
-    auto previous = m_d->release(med);
-    m_d->m_pipelinesToRestore[med].insert(previous.begin(), previous.end());
-  }
-
   MediaProcessUnitInitializationParameters lpuinit;
   lpuinit.media=med;
-  m_d->m_pipelineManagers[med] = new MediaProcessUnit::Manager(confProc,
-                                                               lpuinit);
+  auto manager = std::make_unique<MediaProcessUnit::Manager>(confProc, lpuinit);
 
   //   MediaAnalysisDumperInitializationParameters ladinit;
   //   ladinit.media=med;
   //   m_dumperManagers[lang]=new MediaAnalysisDumper::Manager(confDump,ladinit);
 
   // Recursive init for 'Processors'
-  auto& module = m_d->m_pipelineManagers[med]->getModuleConfigurationStructure();
+  auto& module = manager->getModuleConfigurationStructure();
   m_d->includeProcessors(module, module);
+
+  // A media initialized again (e.g. by a new analyzer, possibly with other
+  // models): its former manager and pipelines are kept until initPipelines has
+  // created the new ones. They are then released (otherwise their models would
+  // never be freed), or kept if the new ones cannot be created: the analyzers
+  // already using this media stay usable (issue #237).
+  auto managerItr = m_d->m_pipelineManagers.find(med);
+  if (managerItr != m_d->m_pipelineManagers.end())
+  {
+    if (m_d->m_previous.find(med) == m_d->m_previous.end())
+    {
+      auto& previous = m_d->m_previous[med];
+      previous.manager = managerItr->second;
+      for (const auto& [id, pipelines]: m_d->m_pipelines)
+      {
+        if (pipelines.find(med) != pipelines.end())
+          previous.pipelines.insert(id);
+      }
+    }
+    else
+    {
+      // initialized twice before initPipelines: the intermediate manager has
+      // no pipeline yet
+      delete managerItr->second;
+    }
+  }
+  m_d->m_pipelineManagers[med] = manager.release();
+}
+
+void MediaProcessors::abortMediaInitialization()
+{
+  m_d->rollback();
+}
+
+void MediaProcessorsPrivate::rollback()
+{
+  for (auto& [med, previous]: m_previous)
+  {
+    PROCESSORSLOGINIT;
+    LINFO << "MediaProcessors: keeping the previous process units of media"
+          << med;
+    auto& manager = m_pipelineManagers[med];
+    delete manager;
+    manager = previous.manager;
+  }
+  m_previous.clear();
 }
 
 void MediaProcessors::initPipelines(
@@ -169,52 +223,114 @@ void MediaProcessors::initPipelines(
     LDEBUG << "\t" << *pipItr << ", ";
   }
 #endif
-  // init pipelines for all available medias
-  for (auto pipItr = pipelinesToInit.cbegin();
-        pipItr != pipelinesToInit.cend(); pipItr++ )
+  // init pipelines for all available medias. Those of the medias initialized
+  // again are kept aside, to replace their previous ones only if all of them
+  // can be created
+  std::map<MediaId, std::map<std::string,
+                             std::shared_ptr<MediaProcessUnitPipeline>>> renewed;
+  std::vector<std::string> failures;
+  auto init = [&](const std::string& id,
+                  const std::map<std::string,std::string>& pipelineMapping,
+                  MediaId med,
+                  MediaProcessUnit::Manager* manager)
   {
-    //      std::cout << "initialize pipeline type  '" << *pipItr << "'" << std::endl;
-    const map<string,string>& pipelineMapping=allpipelines[*pipItr];
-    if ( pipelineMapping.empty() )
+    std::string reason;
+    auto pipeline = m_d->initPipeline(id, pipelineMapping, med, manager, reason);
+    if (m_d->m_previous.find(med) == m_d->m_previous.end())
     {
-      PROCESSORSLOGINIT;
-      LERROR << "no pipeline '" << *pipItr
-              << "' defined in pipeline declaration module!";
-      continue;
+      if (pipeline != nullptr)
+        m_d->m_pipelines[id][med] = pipeline;
     }
-    for (auto mapItr = m_d->m_pipelineManagers.cbegin();
-          mapItr != m_d->m_pipelineManagers.cend(); mapItr++ )
+    else if (pipeline != nullptr)
     {
-      m_d->initPipeline(*pipItr, pipelineMapping, mapItr->first, mapItr->second);
+      renewed[med][id] = pipeline;
     }
+    else if (!reason.empty())
+    {
+      failures.push_back("cannot create the pipeline '" + id + "' for media "
+                         + MediaticData::single().getMediaId(med) + ": "
+                         + reason);
+    }
+  };
+  try
+  {
+    for (auto pipItr = pipelinesToInit.cbegin();
+          pipItr != pipelinesToInit.cend(); pipItr++ )
+    {
+      //      std::cout << "initialize pipeline type  '" << *pipItr << "'" << std::endl;
+      const map<string,string>& pipelineMapping=allpipelines[*pipItr];
+      if ( pipelineMapping.empty() )
+      {
+        PROCESSORSLOGINIT;
+        LERROR << "no pipeline '" << *pipItr
+                << "' defined in pipeline declaration module!";
+        continue;
+      }
+      for (auto mapItr = m_d->m_pipelineManagers.cbegin();
+            mapItr != m_d->m_pipelineManagers.cend(); mapItr++ )
+      {
+        init(*pipItr, pipelineMapping, mapItr->first, mapItr->second);
+      }
+    }
+
+    // Create again, for the medias initialized again, the pipelines they had
+    // and that were not requested here (only for them: not to load them for
+    // the other medias)
+    std::set<std::string> initialized(pipelinesToInit.begin(),
+                                      pipelinesToInit.end());
+    for (const auto& [med, previous]: m_d->m_previous)
+    {
+      auto manager = m_d->m_pipelineManagers.at(med);
+      for (const auto& id: previous.pipelines)
+      {
+        if (initialized.find(id) != initialized.end())
+          continue;
+        auto mappingItr = allpipelines.find(id);
+        if (mappingItr != allpipelines.end())
+          init(id, mappingItr->second, med, manager);
+      }
+    }
+  }
+  catch (...)
+  {
+    // the new pipelines are released before the managers of their units
+    renewed.clear();
+    m_d->rollback();
+    throw;
   }
 
-  // Restore, for the medias initialized again, the pipelines they had and
-  // that were not requested here (only for them: not to load them for the
-  // other medias)
-  std::set<std::string> initialized(pipelinesToInit.begin(), pipelinesToInit.end());
-  for (const auto& [med, ids]: m_d->m_pipelinesToRestore)
+  if (!failures.empty())
   {
-    auto managerItr = m_d->m_pipelineManagers.find(med);
-    if (managerItr == m_d->m_pipelineManagers.end())
-      continue;
-    for (const auto& id: ids)
-    {
-      if (initialized.find(id) != initialized.end())
-        continue;
-      auto mappingItr = allpipelines.find(id);
-      if (mappingItr != allpipelines.end())
-        m_d->initPipeline(id, mappingItr->second, med, managerItr->second);
-    }
+    // The analyzers already using these medias keep their pipelines
+    renewed.clear();
+    m_d->rollback();
+    std::string message;
+    for (const auto& failure: failures)
+      message += (message.empty() ? "" : "; ") + failure;
+    throw InvalidConfiguration(message);
   }
-  m_d->m_pipelinesToRestore.clear();
+
+  // Replace the previous pipelines of the medias initialized again, then
+  // release their previous process units
+  for (auto& [med, previous]: m_d->m_previous)
+  {
+    for (auto& [id, pipelines]: m_d->m_pipelines)
+      pipelines.erase(med);
+    for (auto& [type, dumpers]: m_d->m_analysisDumpers)
+      dumpers.erase(med);
+    for (const auto& [id, pipeline]: renewed[med])
+      m_d->m_pipelines[id][med] = pipeline;
+    delete previous.manager;
+  }
+  m_d->m_previous.clear();
 }
 
-bool MediaProcessorsPrivate::initPipeline(
+std::shared_ptr<MediaProcessUnitPipeline> MediaProcessorsPrivate::initPipeline(
     const std::string& id,
     const std::map<std::string,std::string>& pipelineMapping,
     MediaId med,
-    MediaProcessUnit::Manager* manager)
+    MediaProcessUnit::Manager* manager,
+    std::string& reason)
 {
   const std::string& mediaStr=MediaticData::single().getMediaId ( med );
   auto entryItr = pipelineMapping.find ( mediaStr );
@@ -222,7 +338,7 @@ bool MediaProcessorsPrivate::initPipeline(
   {
     PROCESSORSLOGINIT;
     LINFO << "no pipeline '" << id << "' for media " << mediaStr;
-    return false;
+    return nullptr;
   }
 #ifdef DEBUG_CD
   PROCESSORSLOGINIT;
@@ -230,7 +346,6 @@ bool MediaProcessorsPrivate::initPipeline(
           << entryItr->second;
 #endif
   std::shared_ptr<MediaProcessUnit> pu = nullptr;
-  std::string reason;
   try
   {
     pu = manager->getObject( entryItr->second );
@@ -247,28 +362,26 @@ bool MediaProcessorsPrivate::initPipeline(
     PROCESSORSLOGINIT;
     LERROR << "no process unit '" << entryItr->second << "' for media " << mediaStr
            << (reason.empty() ? std::string() : ": " + reason);
-    return false;
+    if (reason.empty())
+      reason = "no process unit '" + entryItr->second + "'";
+    return nullptr;
   }
   auto  pipeline =  std::dynamic_pointer_cast<MediaProcessUnitPipeline> ( pu );
   if ( pipeline==nullptr )
   {
+    reason = "'" + entryItr->second + "' is not a pipeline";
     PROCESSORSLOGINIT;
     LERROR << "pipeline '" << id << "' for media "
             << mediaStr << " is not of type ProcessUnitPipeline!";
-    return false;
+    return nullptr;
   }
-  m_pipelines[id][med]=pipeline;
-  return true;
+  return pipeline;
 }
 
-std::set<std::string> MediaProcessorsPrivate::release(MediaId med)
+void MediaProcessorsPrivate::release(MediaId med)
 {
-  std::set<std::string> ids;
   for (auto& [id, pipelines]: m_pipelines)
-  {
-    if (pipelines.erase(med) > 0)
-      ids.insert(id);
-  }
+    pipelines.erase(med);
   for (auto& [type, dumpers]: m_analysisDumpers)
     dumpers.erase(med);
   auto managerItr = m_pipelineManagers.find(med);
@@ -277,7 +390,12 @@ std::set<std::string> MediaProcessorsPrivate::release(MediaId med)
     delete managerItr->second;
     m_pipelineManagers.erase(managerItr);
   }
-  return ids;
+  auto previousItr = m_previous.find(med);
+  if (previousItr != m_previous.end())
+  {
+    delete previousItr->second.manager;
+    m_previous.erase(previousItr);
+  }
 }
 
 void MediaProcessors::releaseMedia(MediaId med)
@@ -285,7 +403,6 @@ void MediaProcessors::releaseMedia(MediaId med)
   PROCESSORSLOGINIT;
   LINFO << "MediaProcessors::releaseMedia" << med;
   m_d->release(med);
-  m_d->m_pipelinesToRestore.erase(med);
 }
 
 
