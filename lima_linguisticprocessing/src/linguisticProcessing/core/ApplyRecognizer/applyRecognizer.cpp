@@ -44,7 +44,6 @@ m_sentenceBoundsData("SentenceBoundaries"),
 m_updateGraph(false),
 m_resolveOverlappingEntities(false),
 m_overlappingEntitiesStrategy(IGNORE_SMALLEST),
-m_testAllVertices(false),
 m_stopAtFirstSuccess(true),
 m_onlyOneSuccessPerType(false),
 m_graphId("PosGraph"),
@@ -140,14 +139,6 @@ void ApplyRecognizer::init(
   }
 
   try {
-    m_testAllVertices=
-      getBooleanParameter(unitConfiguration,"testAllVertices");
-  }
-  catch (Common::XMLConfigurationFiles::NoSuchParam& ) {
-    // optional parameter: keep default value
-  }
-
-  try {
     m_stopAtFirstSuccess=
       getBooleanParameter(unitConfiguration,"stopAtFirstSuccess");
   }
@@ -210,7 +201,6 @@ LimaStatusCode ApplyRecognizer::process(AnalysisContent& analysis) const
   LDEBUG << "    - updateGraph                 :" << m_updateGraph;
   LDEBUG << "    - resolveOverlappingEntities  :" << m_resolveOverlappingEntities;
   LDEBUG << "    - overlappingEntitiesStrategy :" << m_overlappingEntitiesStrategy;
-  LDEBUG << "    - testAllVertices             :" << m_testAllVertices;
   LDEBUG << "    - stopAtFirstSuccess          :" << m_stopAtFirstSuccess;
   LDEBUG << "    - onlyOneSuccessPerType       :" << m_onlyOneSuccessPerType;
   LDEBUG << "    - graphId                     :" << m_graphId;
@@ -352,7 +342,7 @@ processOnWholeText(AnalysisContent& analysis,
               anagraph->firstVertex(),
               anagraph->lastVertex(),
               analysis,seRecognizerResult,
-              m_testAllVertices,m_stopAtFirstSuccess,m_onlyOneSuccessPerType);
+              m_stopAtFirstSuccess,m_onlyOneSuccessPerType);
 
   //remove overlapping entities
   if (m_resolveOverlappingEntities)

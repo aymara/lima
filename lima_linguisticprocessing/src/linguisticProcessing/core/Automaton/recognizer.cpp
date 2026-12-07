@@ -620,7 +620,6 @@ uint64_t Recognizer::
         const LinguisticGraphVertex& end,
         AnalysisContent& analysis,
         std::vector<RecognizerMatch>& result,
-        bool testAllVertices,
         bool stopAtFirstSuccess,
         bool onlyOneSuccessPerType,
         bool returnAtFirstSuccess,
@@ -633,7 +632,6 @@ uint64_t Recognizer::
                end,
                analysis,
                result,
-               testAllVertices,
                stopAtFirstSuccess,
                onlyOneSuccessPerType,
                returnAtFirstSuccess,
@@ -650,7 +648,6 @@ uint64_t Recognizer::
         const LinguisticGraphVertex& downstreamBound,
         AnalysisContent& analysis,
         std::vector<RecognizerMatch>& result,
-        bool testAllVertices,
         bool stopAtFirstSuccess,
         bool onlyOneSuccessPerType,
         bool returnAtFirstSuccess,
@@ -669,7 +666,7 @@ uint64_t Recognizer::
   AULOGINIT;
   LDEBUG << "apply recognizer " << m_filename << " from vertex "
          << begin << " to vertex " << end;
-  LDEBUG << "  up bound: " << upstreamBound << "; down bound: " << downstreamBound << "; testAllVertices: " << testAllVertices;
+  LDEBUG << "  up bound: " << upstreamBound << "; down bound: " << downstreamBound;
   LDEBUG << "  stopAtFirstSuccess: " << stopAtFirstSuccess << "; onlyOneSuccessPerType: " << onlyOneSuccessPerType;
   LDEBUG << "  returnAtFirstSuccess: " << returnAtFirstSuccess << "; applySameRuleWhileSuccess: " << applySameRuleWhileSuccess;
 #endif
@@ -734,31 +731,28 @@ uint64_t Recognizer::
         numberOfRecognized++;
         if (returnAtFirstSuccess)
           return numberOfRecognized;
-        if (! testAllVertices) { // restart from end of recognized expression
-          // with useSentenceBounds, may be the case that the last vertex in the sentence/segment 
-          // is in the recognized expression: currentVertex may be outside the scope of the sentence
-          // how to test that ? => check if is a vertex following the downstreamBound
-          if (currentVertex==end || afterTheEnd.find(currentVertex)!=afterTheEnd.end()) {
+        // testOnVertex moved currentVertex to the end of the recognized
+        // expression (when stopAtFirstSuccess). With useSentenceBounds, the last
+        // vertex of the sentence/segment may be in the recognized expression:
+        // currentVertex may then be outside the scope of the sentence => check if
+        // it is a vertex following the downstreamBound
+        if (currentVertex==end || afterTheEnd.find(currentVertex)!=afterTheEnd.end()) {
 #ifdef DEBUG_LP
           LDEBUG << "success: reached the end, stop";
 #endif
-            break;
-          }
-#ifdef DEBUG_LP
-          LDEBUG << "success: continue from vertex " << currentVertex;
-#endif
-          // GC on 20110803: the clearing below was problematic in case of rules like that:
-          // [<Location.LOCATION>]:(t_capital_1st|t_capital){1-3} [,]::LOCATION:N_LOCATION
-          // which matches text before (left) the trigger which is not included in the match.
-          // thus the next vertex explored was the newly created one ; the vertex following
-          // it is already visited (this is in this case the comma) and the content of
-          // toVisit (the vertex after the trigger) was removed. Thus the search stopped after
-          // the new vertex.
-          // Warning: what is the inpact on the use of the testAllVertices parameter ? And is there
-          // any other side effect ?
-//           toVisit.clear();
-
+          break;
         }
+#ifdef DEBUG_LP
+        LDEBUG << "success: continue from vertex " << currentVertex;
+#endif
+        // GC on 20110803: toVisit is not cleared here: it was problematic in case of
+        // rules like that:
+        // [<Location.LOCATION>]:(t_capital_1st|t_capital){1-3} [,]::LOCATION:N_LOCATION
+        // which matches text before (left) the trigger which is not included in the match.
+        // thus the next vertex explored was the newly created one ; the vertex following
+        // it is already visited (this is in this case the comma) and the content of
+        // toVisit (the vertex after the trigger) was removed. Thus the search stopped after
+        // the new vertex.
       }
     }
 
@@ -773,8 +767,7 @@ uint64_t Recognizer::
 #endif
         toVisit.push_back(next);
         // do not put in visited unless it is really visited
-        // (otherwise, may be suppressed when testAllVertices is false
-        // and never visited)
+        // (otherwise, may be skipped after a success and never visited)
         //visited.insert(next);
       }
       else {

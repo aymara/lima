@@ -80,7 +80,6 @@ these parameters are:
 -   updateGraph: (yes or no, optional) Defaults to no;
 -   resolveOverlappingEntities: (yes or no, optional) Defaults to no;
 -   overlappingEntitiesStrategy: (IgnoreSmallest (default), IgnoreFirst or IgnoreSecond, optional)
--   testAllVertices: (yes or no, optional) Defaults to no;
 -   stopAtFirstSuccess: (yes or no, optional) Defaults to yes;
 -   onlyOneSuccessPerType: (yes or no, optional) Defaults to no;
 -   storeInData: (default to empty string)

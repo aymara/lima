@@ -116,7 +116,6 @@ LimaStatusCode SyntacticAnalyzerSimplify::process(
                           endSentence,
                           analysis,
                           result,
-                          true, // test all vertices=true
                           true, // stop rules search on a node at first success
                           true, // only one success per type
                           true  // stop exploration at first success 

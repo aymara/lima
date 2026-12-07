@@ -54,7 +54,6 @@ private:
   bool m_updateGraph;
   bool m_resolveOverlappingEntities;
   Automaton::OverlapResolutionStrategy m_overlappingEntitiesStrategy;
-  bool m_testAllVertices;
   bool m_stopAtFirstSuccess;
   bool m_onlyOneSuccessPerType;
   std::string m_graphId;

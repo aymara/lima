@@ -8,7 +8,6 @@
 #
 
 # NOTE: for these rules, the recognizer is called with the parameters:
-# test all vertices: true
 # stop at first success: false
 # only one success per type: false
 # return at first success: false

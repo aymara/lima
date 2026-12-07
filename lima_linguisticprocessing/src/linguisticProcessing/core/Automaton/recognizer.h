@@ -145,8 +145,6 @@ friend class AutomatonWriter;
    * @param end the last node to test (is also limit of the right context)
    * @param analysis the content of the analysis (may be modified)
    * @param result the results
-   * @param testAllVertices if true, test all vertices, otherwise, 
-   * skip recognized expressions
    * @param stopAtFirstSuccess if true, stop testing rules 
    * on the current node after one rule succeeded
    * @param onlyOneSuccessPerType if true, stop testing rules 
@@ -166,7 +164,6 @@ friend class AutomatonWriter;
                      const LinguisticGraphVertex& end,
                      AnalysisContent& analysis,
                      std::vector<RecognizerMatch>& result,
-                     bool testAllVertices=false,
                      bool stopAtFirstSuccess=true,
                      bool onlyOneSuccessPerType=false,
                      bool returnAtFirstSuccess=false,
@@ -183,8 +180,6 @@ friend class AutomatonWriter;
    * @param downstreamBound the limit of the right context)
    * @param analysis the content of the analysis (may be modified)
    * @param result the results
-   * @param testAllVertices if true, test all vertices, otherwise, 
-   * skip recognized expressions
    * @param stopAtFirstSuccess if true, stop testing rules 
    * after one rule succeeded
    * @param onlyOneSuccessPerType if true, stop testing rules 
@@ -206,7 +201,6 @@ friend class AutomatonWriter;
                      const LinguisticGraphVertex& downstreamBound,
                      AnalysisContent& analysis,
                      std::vector<RecognizerMatch>& result,
-                     bool testAllVertices,
                      bool stopAtFirstSuccess,
                      bool onlyOneSuccessPerType,
                      bool returnAtFirstSuccess,
