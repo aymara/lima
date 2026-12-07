@@ -43,6 +43,7 @@ The rules (`Events/birth.rules`, see below to compile them):
 
 ```text
 set encoding=utf8
+using modex Person-modex.xml,Location-modex.xml,Event-modex.xml
 using groups Person,Location,Event
 
 # the person and the mention of the birth
@@ -147,31 +148,14 @@ birth.txt` gives:
 Without `birthMerging`, the output has two `birth` events, one with the
 person and one with the place.
 
-!!! note "Compiling the rules"
-    `compile-rules` knows only the entity types declared in the `entities`
-    module of `lima-common.xml`, and the installed one declares none of the
-    named entities types. To compile the rules above, use a copy of
-    `lima-common.xml` whose `entities` module includes them:
+The `using modex` line loads the entity types of these ModEx definition files
+(`Person.PERSON`, `Location.CITY`, `Event.EVENT`), so that the rules can use
+them. Compile the rules, then put `birth.bin` in an `Events` directory of a
+[resources directory](../../usage/configuration.md#resources):
 
-    ```xml
-    <module name="entities">
-      <group name="include">
-        <list name="includeList">
-          <item value="SpecificEntities-modex.xml/entities"/>
-        </list>
-      </group>
-    </module>
-    ```
-
-    and put its directory first in the `--configDir` of `compile-rules`:
-
-    ```bash
-    compile-rules --configDir=$HOME/lima/compile-conf:$HOME/lima/conf:/usr/share/config/lima \
-        --language=ud-eng -obirth.bin birth.rules
-    ```
-
-    Then put `birth.bin` in an `Events` directory of a
-    [resources directory](../../usage/configuration.md#resources).
+```bash
+compile-rules --language=ud-eng -obirth.bin birth.rules
+```
 
 ### EventTemplateDefinition
 
