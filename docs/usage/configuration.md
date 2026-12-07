@@ -35,7 +35,11 @@ The configuration directories are, in this order:
    `XDG_DATA_HOME` is not defined), if it exists;
 3. only if none of the above gave a directory: the installed configuration,
    `$LIMA_DIST/share/config/lima` if it exists, else
-   `/usr/share/config/lima`.
+   `/usr/share/config/lima`;
+4. the directories of the installed
+   [ModEx packages](../guides/writing-a-modex.md#packaging-and-installing-a-modex)
+   (`$XDG_DATA_HOME/lima/modex/<Name>` and the ones of the `LIMA_MODEX`
+   environment variable).
 
 !!! warning
     As soon as `LIMA_CONF` is set, the installed configuration is not searched
@@ -51,7 +55,9 @@ Resources (dictionaries, compiled rules, language models) are searched in:
    [`lima_models.py`](models.md) installs the models;
 2. the directories of the `LIMA_RESOURCES` environment variable or, if it is
    not set, the installed resources, `$LIMA_DIST/share/apps/lima/resources` if
-   it exists, else `/usr/share/apps/lima/resources`.
+   it exists, else `/usr/share/apps/lima/resources`;
+3. the `resources` subdirectories of the installed
+   [ModEx packages](../guides/writing-a-modex.md#packaging-and-installing-a-modex).
 
 Because the models directory comes first, a stale file there hides the one of
 your own directories: check it first when a resource you changed seems to be

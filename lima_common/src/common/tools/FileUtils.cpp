@@ -195,6 +195,69 @@ void buildDirectoriesListForProject(QStringList& target,
 
 }
 
+namespace
+{
+// Whether dir is a ModEx package: a directory Name holding Name-modex.xml
+bool isModexPackage(const QDir& dir)
+{
+  return QFileInfo::exists(dir.absoluteFilePath(dir.dirName() + "-modex.xml"));
+}
+
+// Appends the package of path, or the packages it holds, to packages,
+// unless a package of the same name is already there
+void appendModexPackages(QStringList& packages, QStringList& names,
+                         const QString& path)
+{
+  QDir dir(path);
+  if (path.isEmpty() || !dir.exists())
+  {
+    return;
+  }
+  QList<QDir> candidates;
+  if (isModexPackage(dir))
+  {
+    candidates << dir;
+  }
+  else
+  {
+    const auto entries = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot,
+                                       QDir::Name);
+    for (const auto& entry: entries)
+    {
+      candidates << QDir(dir.absoluteFilePath(entry));
+    }
+  }
+  for (const auto& candidate: candidates)
+  {
+    if (isModexPackage(candidate) && !names.contains(candidate.dirName()))
+    {
+      names << candidate.dirName();
+      packages << QDir::cleanPath(candidate.absolutePath());
+    }
+  }
+}
+}
+
+QStringList modexPackagesDirectories()
+{
+  QStringList packages;
+  QStringList names;
+  QString var = getEnvVar("LIMA_MODEX");
+  if (!var.isEmpty())
+  {
+    for (const auto& path: var.split(LIMA_PATH_SEPARATOR, Qt::SkipEmptyParts))
+    {
+      appendModexPackages(packages, names, path);
+    }
+  }
+  QString dataHome = getDataHome();
+  if (!dataHome.isEmpty())
+  {
+    appendModexPackages(packages, names, dataHome + "/lima/modex");
+  }
+  return packages;
+}
+
 QStringList buildConfigurationDirectoriesList(const QStringList& projects,
                                               const QStringList& paths)
 {
@@ -238,6 +301,10 @@ QStringList buildConfigurationDirectoriesList(const QStringList& projects,
     }
   }
 
+  // 6. The ModEx packages, after everything else: their files have their own
+  // names (Name-modex.xml), they are not meant to hide other ones
+  appendNonEmptyDirs(configDirs, modexPackagesDirectories());
+
   QString var = getEnvVar(QString::fromStdString("LIMA_SHOW_CONFIG_PATH"));
   if ( !var.isEmpty() )
   {
@@ -263,6 +330,13 @@ QStringList buildResourcesDirectoriesList(const QStringList& projects,
   }
 
   appendNonEmptyDirs(resourcesDirs, paths);
+
+  // The resources of the ModEx packages, in their own subdirectory
+  // (resources/Name/ by convention)
+  for (const auto& package: modexPackagesDirectories())
+  {
+    appendNonEmptyDirs(resourcesDirs, QStringList(package + "/resources"));
+  }
 
   QString var = getEnvVar(QString::fromStdString("LIMA_SHOW_CONFIG_PATH"));
   if ( !var.isEmpty() )

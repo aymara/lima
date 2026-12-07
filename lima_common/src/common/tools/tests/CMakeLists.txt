@@ -48,3 +48,15 @@ else()
 message(STATUS "LIMA_DISABLE_FSW_TESTING is set: do NOT build tests for LimaFileSystemWatcher")
 endif()
 
+
+########### next test ###############
+
+# The discovery of the ModEx packages (#125)
+add_executable(ModexPackagesTest0 ModexPackagesTest.cpp)
+
+target_link_libraries(ModexPackagesTest0
+  lima-common-tools
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(NAME ModexPackagesTest0 COMMAND ModexPackagesTest0)
