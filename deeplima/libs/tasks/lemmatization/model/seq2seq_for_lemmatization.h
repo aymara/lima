@@ -55,7 +55,11 @@ public:
              torch::optim::Optimizer& opt,
              const torch::Device& device = torch::Device(torch::kCPU));
 
-  void evaluate(const std::vector<TorchMatrix<int64_t>>& input,
+  // Lemma accuracy (m_accuracy) and mean loss of the lemmas of a data set,
+  // in stat["output"]
+  void evaluate(const train_params_lemmatization_t& params,
+                const std::vector<TorchMatrix<int64_t>>& input,
+                const std::vector<std::vector<TorchMatrix<int64_t>>>& input_cat,
                 const std::vector<TorchMatrix<int64_t>>& gold,
                 nets::epoch_stat_t& stat,
                 const torch::Device& device = torch::Device(torch::kCPU));

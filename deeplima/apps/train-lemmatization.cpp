@@ -43,6 +43,8 @@ int main(int argc, char* argv[])
   ("train,t",           po::value<string>(&params.m_train_set_fn),            "File with training data")
   ("dev,d",             po::value<string>(&params.m_dev_set_fn),              "File with evaluation data")
   ("maxepoch,m",        po::value<size_t>(&params.m_max_epochs),              "Max epochs")
+  ("max-epochs-without-improvement", po::value<size_t>(&params.m_max_epochs_without_improvement)->default_value(params.m_max_epochs_without_improvement),
+                                                                              "Stop after this many epochs without better dev lemma accuracy")
   ("enc-hidden-dim",    po::value<size_t>(&params.m_encoder_rnn_hidden_dim),  "Encoder RNN hidden dim")
   ("enc-embd-dim",      po::value<size_t>(&params.m_encoder_embd_dim),        "Encoder character embedding dim")
   ("dec-hidden-dim",    po::value<size_t>(&params.m_decoder_rnn_hidden_dim),  "Decoder RNN hidden dim")
