@@ -112,6 +112,7 @@ SPDX-License-Identifier: MIT
         <item value="Person-modex.xml/resources-ud-eng"/>
         <item value="Event-modex.xml/resources-ud-eng"/>
         <item value="Product-modex.xml/resources-ud-eng"/>
+        <item value="Miscellaneous-modex.xml/resources-ud-eng"/>
       </list>
     </group>
   </module>

@@ -78,7 +78,7 @@ SPDX-License-Identifier: MIT
     </group>
 
     <group name="RnnNER" class="RnnNER">
-      <param key="model_prefix" value="ner-$udlang"/>
+      <param key="model_prefix" value="ner-$lang"/>
     </group>
 
     <group name="RnnTokensAnalyzer" class="RnnTokensAnalyzer">
