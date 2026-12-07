@@ -31,7 +31,6 @@ target_link_libraries(lima-lp-compounds
   lima-lp-propertycode
   lima-lp-linguisticprocessing-core
   lima-lp-linguisticdata
-  lima-lp-morphologicanalysis
   lima-lp-textsegmentation
   lima-common
   lima-common-tools

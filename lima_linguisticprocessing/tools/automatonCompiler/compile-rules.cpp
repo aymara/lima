@@ -78,7 +78,7 @@ Q_GLOBAL_STATIC_WITH_ARGS(std::string, HELP,
 +"--common-config-file=...   : =<configuration/file/name>  Optional. Default is lima-common.xml\n"
 +"--lp-config-file=...       : =<configuration/file/name>  Optional. Default is lima-analysis.xml\n"
 +"--encoding=...       : specify the encoding of the rules file\n"
-+"--useDictionary      : uses a dictionary to reorganize rules\n"
++"--useDictionary      : ignored (rules reorganization is not available)\n"
 +"--debug              : compiles in debug mode\n"
 +"\n"
 +"--listTriggers : list the triggers with the corresponding offest\n"
@@ -462,31 +462,11 @@ run(int argc, char** argv)
         exit(1);
       }
 
-      // if we want to use a dictionary to reorganize rules
+      // The rules reorganization with a dictionary has long been unavailable
       if (param.useDictionary)
       {
-	// Lima::TimeUtilsController("useDictionary", true);
-        try
-        {
-
-          std::string dicostr = "mainDictionary";
-          auto res = LinguisticResources::single().getResource(language,
-                                                               dicostr);
-
-          auto dico = std::dynamic_pointer_cast< AnalysisDict::AbstractAnalysisDictionary >(res);
-          if (dico == nullptr)
-          {
-            throw std::runtime_error("dictionary not available for language "+
-                                param.language);
-          }
-          // Reorganization not available
-          // reco.reorganizeRules(*dico);
-        }
-        // when character is searched out of text buffer
-        catch (std::exception& e)
-        {
-          std::cerr << "Error: " << e.what() << std::endl;
-        }
+        std::cerr << "Warning: --useDictionary is ignored (no rules reorganization)"
+                  << std::endl;
       }
 
       // write recognizer to file

@@ -25,7 +25,6 @@
 #include "transitionUnit.h"
 #include "transitionSearchStructure.h"
 #include "automatonReaderWriter.h"
-#include "linguisticProcessing/core/AnalysisDict/AbstractAnalysisDictionary.h"
 #include "linguisticProcessing/core/LinguisticResources/AbstractResource.h"
 #include "common/ProcessUnitFramework/AnalysisContent.h"
 #include <stdexcept>

@@ -3,7 +3,12 @@
 #
 # SPDX-License-Identifier: MIT
 
-add_subdirectory(AnalysisDict)
+# The morphological dictionaries and the dictionary-based morphological
+# analysis only serve the deprecated legacy eng/fre/por pipelines
+if (WITH_LEGACY_PIPELINES)
+  add_subdirectory(AnalysisDict)
+  add_subdirectory(MorphologicAnalysis)
+endif()
 add_subdirectory(AnalysisDumpers)
 add_subdirectory(ApplyRecognizer)
 add_subdirectory(Automaton)
@@ -16,7 +21,6 @@ add_subdirectory(FlatTokenizer)
 add_subdirectory(LinguisticAnalysisStructure)
 add_subdirectory(LinguisticProcessors)
 add_subdirectory(LinguisticResources)
-add_subdirectory(MorphologicAnalysis)
 add_subdirectory(PosTagger)
 add_subdirectory(RegexMatcher)
 add_subdirectory(SemanticAnalysis)

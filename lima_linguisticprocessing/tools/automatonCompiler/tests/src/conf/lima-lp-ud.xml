@@ -484,16 +484,6 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
 
-    <group name="FsaStringsPool">
-      <param key="mainKeys" value="globalFsaAccess"/>
-    </group>
-    <group name="mainDictionary" class="EnhancedAnalysisDictionary">
-      <param key="accessKeys" value="globalFsaAccess"/>
-      <param key="dictionaryValuesFile" value="LinguisticProcessings/eng/dicoDat-eng.dat"/>
-    </group>
-    <group name="globalFsaAccess" class="FsaAccess">
-      <param key="keyFile" value="LinguisticProcessings/eng/dicoKey-eng.dat"/>
-    </group>
     <group name="dictionaryCode" class="DictionaryCode">
       <param key="codeFile" value="LinguisticProcessings/eng/code-eng.dat"/>
       <param key="codeListFile" value="LinguisticProcessings/eng/codesList-eng.dat"/>

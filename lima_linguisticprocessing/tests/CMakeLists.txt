@@ -29,7 +29,6 @@ target_link_libraries(LimaAnalyzerTest0
     lima-common-tools
     lima-common-xmlconfigurationfiles
     lima-linguisticprocessing
-    lima-lp-analysisdict
     lima-lp-analysisdumpers
     lima-lp-analysishandlers
     lima-lp-applyrecognizer
@@ -53,7 +52,6 @@ target_link_libraries(LimaAnalyzerTest0
     lima-lp-linguisticprocessors
     lima-lp-linguisticresources
     lima-lp-misc
-    lima-lp-morphologicanalysis
     lima-lp-postagger
     lima-lp-propertycode
     lima-lp-regexmatcher
@@ -115,7 +113,6 @@ target_link_libraries(LimaAnalyzerTestForgedPipeline
     lima-common-tools
     lima-common-xmlconfigurationfiles
     lima-linguisticprocessing
-    lima-lp-analysisdict
     lima-lp-analysisdumpers
     lima-lp-analysishandlers
     lima-lp-applyrecognizer
@@ -139,7 +136,6 @@ target_link_libraries(LimaAnalyzerTestForgedPipeline
     lima-lp-linguisticprocessors
     lima-lp-linguisticresources
     lima-lp-misc
-    lima-lp-morphologicanalysis
     lima-lp-postagger
     lima-lp-propertycode
     lima-lp-regexmatcher

@@ -28,12 +28,10 @@ target_link_libraries(lima-linguisticprocessing
   lima-lp-regexmatcher
   lima-lp-wordsensetagger
   lima-lp-linguisticprocessing-core
-  lima-lp-analysisdict
   lima-lp-eventanalyzer
   lima-lp-corefsolver
   lima-lp-specificentities
   lima-lp-syntacticanalysis
-  lima-lp-morphologicanalysis
   lima-lp-dictionary
   #lima-lp-easyxmldumper
   lima-lp-analysisdumpers

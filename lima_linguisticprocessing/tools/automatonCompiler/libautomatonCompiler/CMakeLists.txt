@@ -28,7 +28,6 @@ ADD_DLL_TO_PATH(lima-lp-automatoncompiler)
 
 target_link_libraries(lima-lp-automatoncompiler
   lima-lp-automaton
-  lima-lp-analysisdict
   lima-xp-core
 )
 

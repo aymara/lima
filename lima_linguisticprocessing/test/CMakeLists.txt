@@ -133,14 +133,12 @@ target_link_libraries(analyzeXml
   lima-lp-linguisticresources
   lima-lp-client
   lima-lp-linguisticprocessing-core
-  lima-lp-analysisdict
   lima-lp-corefsolver
   lima-lp-linguisticanalysisstructure
   lima-lp-semanticanalysis
   lima-lp-misc
   lima-common-mediaprocessors
   lima-common-mediaticdata
-  lima-lp-morphologicanalysis
   lima-lp-postagger
   lima-common-processunitframework
   lima-lp-propertycode
@@ -198,7 +196,6 @@ target_link_libraries(readMultFile
   lima-lp-automaton
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
-  lima-lp-morphologicanalysis
   lima-lp-postagger
   lima-lp-eventanalyzer
   lima-lp-specificentities
@@ -215,7 +212,6 @@ target_link_libraries(readMultFile
   lima-common-xmlconfigurationfiles
   lima-lp-client
   lima-lp-linguisticanalysisstructure
-  lima-lp-analysisdict
   lima-lp-corefsolver
   lima-lp-annotationgraph
   lima-lp-flattokenizer
