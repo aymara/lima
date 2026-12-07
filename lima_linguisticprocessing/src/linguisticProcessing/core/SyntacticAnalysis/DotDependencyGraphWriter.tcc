@@ -8,7 +8,7 @@ class DependencyGraphVertexWriter
 {
 public:
   DependencyGraphVertexWriter(const Graph* graph,
-                              PosTagger::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> vertexWriter):
+                              LinguisticAnalysisStructure::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> vertexWriter):
     m_graph(graph),
     m_postaggingVertexWriter(vertexWriter)
   {}
@@ -21,7 +21,7 @@ public:
   
 private:
   const Graph* m_graph;
-  PosTagger::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> m_postaggingVertexWriter; 
+  LinguisticAnalysisStructure::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> m_postaggingVertexWriter; 
 };
 
 // write only edges of dependency graph
@@ -76,7 +76,8 @@ public:
     m_graph(w.m_graph),
     m_language(w.m_language),
     m_depGraph(w.m_depGraph),
-    m_processedVertices(0)
+    m_processedVertices(0),
+    m_syntacticData(w.m_syntacticData)
   {
     if (w.m_processedVertices!=0) {
       m_processedVertices=new

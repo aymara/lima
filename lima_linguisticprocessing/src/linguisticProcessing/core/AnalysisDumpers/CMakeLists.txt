@@ -22,6 +22,7 @@ SET(lima-lp-analysisdumpers_LIB_SRCS
    linearTextRepresentationDumper.cpp
    linearTextRepresentationLogger.cpp
    posGraphXmlDumper.cpp
+   DisambiguatedGraphXmlLogger.cpp
    SimpleXmlDumper.cpp
    WordFeatureExtractor.cpp
    BoWFeatureExtractor.cpp

@@ -24,8 +24,6 @@
 #include "common/AbstractFactoryPattern/SimpleFactory.h"
 #include "linguisticProcessing/common/annotationGraph/AnnotationData.h"
 
-// #include "linguisticProcessing/core/PosTagger/dotGraphWriter.h"
-// #include "linguisticProcessing/core/PosTagger/posTaggingGraphWriter.h"
 
 
 #include <fstream>
@@ -60,7 +58,15 @@ void DotDependencyGraphWriter::init(
   Manager* manager)
 
 {
-  DotGraphWriter::init(unitConfiguration,manager);
+  m_language = manager->getInitializationParameters().media;
+  try
+  {
+    m_outputSuffix = unitConfiguration.getParamsValueAtKey("outputSuffix");
+  }
+  catch (NoSuchParam& )
+  {
+    m_outputSuffix = std::string(".graph.dot");
+  }
 
   m_onlyDepEdges=false;
   try
@@ -141,7 +147,7 @@ LimaStatusCode DotDependencyGraphWriter::process(AnalysisContent& analysis) cons
       // write only the dependency graph
       // (but uses the PosTaggingVertexWriter to write the vertices
       // of the morphological graph)
-      PosTagger::
+      LinguisticAnalysisStructure::
         PosTaggingVertexWriter<LinguisticGraph, LinguisticGraphVertex>
         phoenixGraphVertexWriter(posgraph->getGraph(),
                                 m_language,
@@ -169,7 +175,7 @@ LimaStatusCode DotDependencyGraphWriter::process(AnalysisContent& analysis) cons
     {
       // write the morphological graph
       // and add the edges from the dependency graph
-      PosTagger::
+      LinguisticAnalysisStructure::
         PosTaggingVertexWriter<LinguisticGraph, LinguisticGraphVertex>
         vertexWriter(posgraph->getGraph(),
                     m_language,
@@ -186,7 +192,7 @@ LimaStatusCode DotDependencyGraphWriter::process(AnalysisContent& analysis) cons
         m_edgeDotOptions);
 
       boost::write_graphviz(ofs,
-                            *(syntacticData->dependencyGraph()),
+                            *(posgraph->getGraph()),
                     vertexWriter,
                     edgeWriter,
                     graphWriter);
@@ -309,7 +315,7 @@ void DotDependencyGraphWriter::write_graphviz(
 
     os << v << " ";
     DependencyGraphVertexWriter<DependencyGraph,DependencyGraphVertex>(
-        depGraph,PosTagger::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> (&lposgraph,m_language,m_vertexDisplay))(os,v);
+        depGraph,LinguisticAnalysisStructure::PosTaggingVertexWriter<LinguisticGraph,LinguisticGraphVertex> (&lposgraph,m_language,m_vertexDisplay))(os,v);
 
     for (boost::tie(outItr,outItrEnd)=out_edges(v,lposgraph);
          outItr!=outItrEnd;

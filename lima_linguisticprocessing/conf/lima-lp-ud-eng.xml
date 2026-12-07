@@ -228,63 +228,10 @@ SPDX-License-Identifier: MIT
     <group name="corefLogger" class="CorefSolvingLogger">
       <param key="outputSuffix" value=".wh"/>
     </group>
-    <group name="dotGraphWriterAfterSA" class="DotGraphWriter">
-      <param key="outputSuffix" value=".sa.dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
-      <list name="vertexDisplay">
-        <item value="lemme"/>
-        <item value="symbolicmicrocategory"/>
-        <item value="numericmicrocategory"/>
-        <!--item value="genders"/>
-        <item value="numbers"/-->
-      </list>
-    </group>
-    <group name="dotGraphWriter-forCorefEval" class="DotGraphWriter">
-      <param key="graph" value="AnalysisGraph"/>
-      <param key="outputSuffix" value=".sw.dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
-      <list name="vertexDisplay">
-        <item value="text"/>
-        <!--item value="inflectedform"/>
-        <item value="symbolicmicrocategory"/>
-        <item value="numericmicrocategory"/-->
-        <!--item value="genders"/>
-      <item value="numbers"/-->
-      </list>
-    </group>
-    <group name="dotGraphWriter-beforepos" class="DotGraphWriter">
-      <param key="graph" value="AnalysisGraph"/>
-      <param key="outputSuffix" value=".bp.dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
-      <list name="vertexDisplay">
-        <item value="text"/>
-        <item value="inflectedform"/>
-        <item value="symbolicmicrocategory"/>
-        <item value="numericmicrocategory"/>
-        <!--item value="genders"/>
-      <item value="numbers"/-->
-      </list>
-    </group>
-    <group name="dotGraphWriter" class="DotGraphWriter">
-      <param key="outputSuffix" value=".dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
-      <list name="vertexDisplay">
-        <item value="lemme"/>
-        <item value="symbolicmacrocategory"/>
-        <item value="symbolicmicrocategory"/>
-        <!--item value="numericmicrocategory"/-->
-      </list>
-    </group>
     <group name="dotDepGraphWriter" class="DotDependencyGraphWriter">
-      <param key="outputMode" value="SentenceBySentence"/> <!-- Valid values: FullGraph,SentenceBySentence -->
+      <param key="outputMode" value="FullGraph"/> <!-- Valid values: FullGraph,SentenceBySentence (needs SentenceBounds on PosGraph) -->
       <param key="writeOnlyDepEdges" value="false"/>
       <param key="outputSuffix" value=".sa.dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
       <list name="vertexDisplay">
         <item value="inflectedform"/>
         <item value="symbolicmicrocategory"/>

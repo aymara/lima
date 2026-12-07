@@ -218,8 +218,15 @@ Parameters |  |
 
 **Class:** DotGraphWriter
 
+!!! note "Legacy pipelines only"
+    `DotGraphWriter` annotates the graph with the n-gram matrices of the legacy
+    PoS taggers (the `trigramMatrix` parameter is required): it is only built
+    with `-DWITH_LEGACY_PIPELINES=ON`. Use `DotDependencyGraphWriter` with the
+    UD media.
+
 **Role:**
-The role of this process unit is to .
+The role of this process unit is to write an analysis graph in the GraphViz
+dot format.
 
 **Inputs:**
 
@@ -308,14 +315,19 @@ Parameters |  |
 **Class:** DotDependencyGraphWriter
 
 **Role:**
-The role of this process unit is to .
+The role of this process unit is to write the dependency graph of the analysis
+(the `PosGraph` vertices with their dependency relations) in the GraphViz dot
+format, for instance to inspect the output of the neural dependency parser.
 
-**Inputs:**
+**Inputs:** the `PosGraph` and the syntactic data of the analysis.
 
 Parameters |  |
 --- | --- |
- |  |
- |  |
+outputMode | `FullGraph` (default, one file per text) or `SentenceBySentence` (one file per sentence; needs sentence bounds on the `PosGraph`, which the `deepud` pipelines do not compute) |
+writeOnlyDepEdges | `true` to write only the dependency edges (default `false`) |
+outputSuffix | suffix of the output file names (default `.graph.dot`) |
+vertexDisplay | list of the vertex properties to display |
+graphDotOptions, nodeDotOptions, edgeDotOptions | maps of GraphViz options |
 
 **Outputs:** 
 
@@ -325,11 +337,9 @@ Parameters |  |
 
 ```xml
     <group name="dotDepGraphWriter" class="DotDependencyGraphWriter">
-      <param key="outputMode" value="SentenceBySentence"/> <!-- Valid values: FullGraph,SentenceBySentence -->
+      <param key="outputMode" value="FullGraph"/> <!-- Valid values: FullGraph,SentenceBySentence -->
       <param key="writeOnlyDepEdges" value="false"/>
       <param key="outputSuffix" value=".sa.dot"/>
-      <param key="trigramMatrix" value="trigramMatrix"/>
-      <param key="bigramMatrix" value="bigramMatrix"/>
       <list name="vertexDisplay">
         <item value="inflectedform"/>
         <item value="symbolicmicrocategory"/>

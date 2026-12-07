@@ -3,13 +3,14 @@
 #
 # SPDX-License-Identifier: MIT
 
-# The rule-based tokenizer, the morphological dictionaries and the
-# dictionary-based morphological analysis only serve the deprecated legacy
-# eng/fre/por pipelines
+# The rule-based tokenizer, the morphological dictionaries, the
+# dictionary-based morphological analysis and the statistical PoS taggers only
+# serve the deprecated legacy eng/fre/por pipelines
 if (WITH_LEGACY_PIPELINES)
   add_subdirectory(AnalysisDict)
   add_subdirectory(FlatTokenizer)
   add_subdirectory(MorphologicAnalysis)
+  add_subdirectory(PosTagger)
 endif()
 add_subdirectory(AnalysisDumpers)
 add_subdirectory(ApplyRecognizer)
@@ -21,7 +22,6 @@ add_subdirectory(EventAnalysis)
 add_subdirectory(LinguisticAnalysisStructure)
 add_subdirectory(LinguisticProcessors)
 add_subdirectory(LinguisticResources)
-add_subdirectory(PosTagger)
 add_subdirectory(RegexMatcher)
 add_subdirectory(SemanticAnalysis)
 add_subdirectory(SpecificEntities)

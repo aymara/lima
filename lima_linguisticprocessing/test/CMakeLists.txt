@@ -139,7 +139,6 @@ target_link_libraries(analyzeXml
   lima-lp-misc
   lima-common-mediaprocessors
   lima-common-mediaticdata
-  lima-lp-postagger
   lima-common-processunitframework
   lima-lp-propertycode
   lima-lp-specificentities
@@ -195,7 +194,6 @@ target_link_libraries(readMultFile
   lima-lp-automaton
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
-  lima-lp-postagger
   lima-lp-eventanalyzer
   lima-lp-specificentities
   lima-lp-syntacticanalysis

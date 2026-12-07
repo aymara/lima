@@ -41,7 +41,6 @@ target_link_libraries(lima-linguisticprocessing
   lima-lp-entitytracker
   lima-lp-applyrecognizer
   lima-lp-linguisticprocessors
-  lima-lp-postagger
   lima-lp-automaton
   lima-lp-analysishandlers
   lima-lp-client

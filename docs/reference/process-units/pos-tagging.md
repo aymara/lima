@@ -2,6 +2,11 @@
 
 Legacy (non-neural) part-of-speech taggers. The neural tagger is described with the [neural units](neural.md).
 
+!!! note "Legacy pipelines only"
+    These taggers, their n-gram matrices (`TrigramMatrix`, `BigramMatrix`) and
+    `DotGraphWriter` are only built with `-DWITH_LEGACY_PIPELINES=ON` (see
+    [Pipelines](../../usage/pipelines.md)).
+
 ## ViterbiPosTagger
 
 **Class:** ViterbiPosTagger

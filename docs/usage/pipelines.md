@@ -51,11 +51,12 @@ also runs the parser and the named entity recognizer on CoNLL-U input.
 
 The legacy configurations use a rule-based tokenizer, morphological
 dictionaries, a statistical part-of-speech tagger and a rule-based syntactic
-analyzer. The rule-based tokenizer and the morphological dictionary and
-analysis libraries (`lima-lp-flattokenizer`,
-`lima-lp-analysisdict`, `lima-lp-morphologicanalysis`, which hold the
+analyzer. The libraries of the first three
+(`lima-lp-flattokenizer`, `lima-lp-analysisdict`,
+`lima-lp-morphologicanalysis`, `lima-lp-postagger`, which hold the
 `FlatTokenizer`, `FlatTokenizerCharChart`, `EnhancedAnalysisDictionary`,
-`FsaAccess`, `SimpleWord`, `DefaultProperties`… classes) and the
+`FsaAccess`, `SimpleWord`, `DefaultProperties`, `ViterbiPosTagger`,
+`SvmToolPosTagger`, `TrigramMatrix`, `DotGraphWriter`… classes) and the
 `compile-dictionary`, `composedDict`, `check-dictionary` and `desaccent` tools
 are only built with this option.
 
