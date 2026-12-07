@@ -51,5 +51,14 @@ if (EIGEN3_FOUND)
        COMPONENT runtime
     )
 
+    # Abbreviations that never end a sentence, per language (aymara/lima#235)
+    install(
+       FILES abbreviations/abbreviations-eng.txt
+       DESTINATION share/apps/lima/resources/RnnTokenizer/ud
+       COMPONENT runtime
+    )
+
+    add_subdirectory(Tests)
+
 endif()
 

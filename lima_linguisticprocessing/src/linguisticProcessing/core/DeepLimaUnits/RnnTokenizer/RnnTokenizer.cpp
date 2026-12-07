@@ -24,6 +24,7 @@
 #include "linguisticProcessing/common/helpers/LangCodeHelpers.h"
 
 #include "RnnTokenizer.h"
+#include "AbbreviationRepair.h"
 
 #include "deeplima/mwt_lexicon.h"
 #include "deeplima/segmentation.h"
@@ -106,6 +107,11 @@ protected:
   // Expand only the tokens the segmenter flags as multiword, when its model
   // predicts them (trained with --mwt); otherwise, every dictionary match
   bool m_mwt_require_flag = false;
+
+  // Abbreviations that never end a sentence ("Mr."), whose splits and
+  // sentence breaks the segmenter gets wrong (aymara/lima#235), from
+  // RnnTokenizer/ud/abbreviations-<language>.txt in the resources
+  QSet<QString> m_abbreviations;
 
   // Parameters
   bool m_ignoreEOL;
@@ -297,6 +303,19 @@ void RnnTokenizerPrivate::init(GroupConfigurationStructure& unitConfiguration)
     load_mwt_dictionary(model_file_name + ".mwt");
   }
 
+  // The language of the treebank, eng for eng-UD_English-EWT
+  const auto language = QString::fromStdString(udlang.substr(0, udlang.find('-')));
+  auto abbreviations_file_name = findFileInPaths(
+    resources_path,
+    QString::fromUtf8("/RnnTokenizer/%1/abbreviations-%2.txt").arg(lang_str, language));
+  if (!abbreviations_file_name.isEmpty())
+  {
+    m_abbreviations = load_abbreviations(abbreviations_file_name);
+    TOKENIZERLOGINIT;
+    LINFO << "RnnTokenizerPrivate::init:" << m_abbreviations.size()
+          << "abbreviations in" << abbreviations_file_name;
+  }
+
   // The segmenter is loaded once and reused by every text: it was created and
   // its model loaded again for each text (about 0.14 s per analysis), as long
   // as it stalled on a second text (aymara/lima#172)
@@ -464,6 +483,7 @@ void RnnTokenizerPrivate::tokenize(const QString& text, std::vector<std::vector<
   {
     sentences.push_back(current_sentence);
   }
+  repair_abbreviations(sentences, m_abbreviations);
 
   LOG_MESSAGE(LINFO, "End of Tokenizer");
   TimeUtils::logElapsedTime("RnnTokenizerPrivate");
