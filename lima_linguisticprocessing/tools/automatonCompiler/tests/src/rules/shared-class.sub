@@ -1,0 +1,6 @@
+# This sub-automaton uses the class @Grand, which the rules file must define
+# before the "use subautomatons" line
+define subautomaton Pair {
+ pattern=@Grand chien
+ head=2
+}

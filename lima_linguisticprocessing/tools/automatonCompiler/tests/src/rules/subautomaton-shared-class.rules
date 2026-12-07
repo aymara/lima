@@ -1,0 +1,10 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+@Grand=(grand)
+use subautomatons shared-class.sub
+
+petit::%Pair:A:
++LengthInInterval(right.1.head,"1,5")

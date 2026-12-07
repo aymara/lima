@@ -102,6 +102,31 @@ One can define a pattern and use it in several rules. For example:
     $PREP:%NounGroup:%NounGroup:SYNTACTIC_RELATION:
     ...
 
+A subautomaton is known from its definition to the end of the file. If two
+subautomatons have the same name, the first definition is used and the second
+one is ignored, with a warning.
+
+To share subautomatons between several rules files, put their definitions in a
+separate file and load it with `use subautomatons` (one or more file names,
+separated by commas, found like the files of `use`):
+
+    use categoriesClassesDeclaration-fre.txt
+    use subautomatons common-subautomatons-fre.txt
+
+    $PREP:%NounGroup:%NounGroup:SYNTACTIC_RELATION:
+    ...
+
+Such a file contains only subautomaton definitions and comments. Its
+definitions are read as if they were written in the rules file at the place of
+the `use subautomatons` line: they can use the classes and the subautomatons
+already defined at this point (load the classes before the subautomatons that
+use them), and the file is read with the encoding of the rules file. An error in
+this file is reported with its location in this file, followed by the file and
+line that use it (`file common-subautomatons-fre.txt, line 12, included from
+file rules-fre-heterodeps.txt, line 19: ...`). The files included with
+`include` are compiled independently: they must load the subautomatons they
+use themselves.
+
 #### Named entity types
 
 Entities can contain other entities. For example, a measure can be defined as a number followed by a unit. If we have the named entity types NUMBER, UNIT and MEASURE, we can write the rule:
@@ -361,6 +386,7 @@ To allow to make more structured and readable rules files, the following syntax 
 * Lines starting with `#` are comments (a `#` not at the beginning of the line is not interpreted as a comment);
 * `include <file name>` (or more file names, separated by commas) allows the inclusion of external rules files. These files are interpreted completely independently: for example, the classes defined in included files are not accessible in the including file;
 * `use <file name>` (or more file names, separated by commas) allows to include definitions of external word classes;
+* `use subautomatons <file name>` (or more file names, separated by commas) allows to include definitions of external subautomatons (see [Subautomatons](#subautomatons));
 
 ## Rules formal specification
 

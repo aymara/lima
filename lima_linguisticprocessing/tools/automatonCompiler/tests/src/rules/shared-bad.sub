@@ -1,0 +1,7 @@
+# A sub-automatons file contains only sub-automaton definitions
+
+define subautomaton Pair {
+ pattern=grand chien
+}
+
+petit::%Pair:A:

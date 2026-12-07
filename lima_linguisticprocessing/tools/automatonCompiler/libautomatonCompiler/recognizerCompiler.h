@@ -31,7 +31,13 @@ namespace Automaton {
 class LIMA_AUTOMATONCOMPILER_EXPORT RecognizerCompiler
 {
  public:
-  RecognizerCompiler(const std::string& filename); 
+  /**
+   * @param filename the rules file to read
+   * @param parent the compiler of the file that uses this one (a file of
+   * classes or of sub-automatons), for the error messages
+   */
+  RecognizerCompiler(const std::string& filename,
+                     const RecognizerCompiler* parent = nullptr);
   ~RecognizerCompiler();
   
   /** 
@@ -70,8 +76,9 @@ class LIMA_AUTOMATONCOMPILER_EXPORT RecognizerCompiler
   bool endOfFile() { return m_stream->eof(); }
 
   /** 
-   * function to log error properly (filename, line number...)
-   * and throw exception
+   * function to log error properly (filename, line number, and the
+   * files and lines that included or used the current file) and throw a
+   * RecognizerCompilerException whose message holds this location
    * 
    * @param error 
    * @param ruleString 
@@ -82,6 +89,12 @@ class LIMA_AUTOMATONCOMPILER_EXPORT RecognizerCompiler
   void printWarning(const std::string& error,
                     const LimaString& line=LimaString()) const;
 
+  /**
+   * the location of the current line: "file F, line N", followed by
+   * ", included from file G, line M" for each file that included or used
+   * the current file, innermost first
+   */
+  std::string location() const;
 
  private:
 
@@ -93,6 +106,9 @@ class LIMA_AUTOMATONCOMPILER_EXPORT RecognizerCompiler
   LimaString m_currentLine; // just kept for better error identification
   std::ifstream* m_stream;
   uint64_t m_nbRule;
+  // the files (and the line in them) that included or used the current
+  // file, outermost first: kept for error messages
+  std::vector<std::pair<std::string,int>> m_includedFrom;
   
   // private functions
   void expandGazeteersInRule(LimaString& s, 
@@ -112,6 +128,9 @@ class LIMA_AUTOMATONCOMPILER_EXPORT RecognizerCompiler
   void readSubAutomaton(const LimaString& line,
                         const std::vector<Gazeteer>& gazeteers,
                         std::vector<SubAutomaton>& subAutomatons);
+  void readSubAutomatonsFile(const std::string& filename,
+                             const std::vector<Gazeteer>& gazeteers,
+                             std::vector<SubAutomaton>& subAutomatons);
   void readGazeteers(const std::string& filename,
                      std::vector<Gazeteer>& gazeteers,
                      const std::vector<SubAutomaton>& subAutomatons);
