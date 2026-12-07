@@ -16,6 +16,7 @@
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/AnalysisGraph.h"
 #include "linguisticProcessing/common/helpers/ConfigurationHelper.h"
 #include "linguisticProcessing/common/helpers/LangCodeHelpers.h"
+#include "linguisticProcessing/common/helpers/UserDictionaries.h"
 #include "linguisticProcessing/common/annotationGraph/AnnotationData.h"
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/LinguisticGraph.h"
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/MorphoSyntacticData.h"
@@ -407,8 +408,21 @@ void RnnTokensAnalyzerPrivate::init(GroupConfigurationStructure& unitConfigurati
         lemmatizer_model_file_name = "";
     }
 
+    // User lemma dictionaries (#274): RnnLemmatizer/ud/user/<language>/*.dic
+    // in the resources directories, then the userLemmaDictionaries list
+    auto language = QString::fromStdString(udlang.substr(0, udlang.find('-')));
+    QStringList missing;
+    auto user_lemma_files = userDictionaryFiles(
+        resources_path, QString::fromUtf8("RnnLemmatizer/%1/user/%2").arg(lang_str, language),
+        "dic", unitConfiguration, "userLemmaDictionaries", missing);
+    if (!missing.isEmpty())
+    {
+        throw InvalidConfiguration(QString("RnnTokensAnalyzerPrivate::init: user lemma dictionaries "
+                                           "not found: %1").arg(missing.join(", ")).toStdString());
+    }
+
     m_load_fn = [this, tagger_model_file_name, lemmatizer_model_file_name, lemmatizer_dictionary_file_name,
-                 lemmatizer_rules_file_name]()
+                 lemmatizer_rules_file_name, user_lemma_files]()
     {
         if (m_loaded)
         {
@@ -421,6 +435,21 @@ void RnnTokensAnalyzerPrivate::init(GroupConfigurationStructure& unitConfigurati
                                                                        "", "", "",
                                                                        lemmatizer_rules_file_name.toStdString(),
                                                                        m_pResolver, 1024, 8);
+        for (const auto& file: user_lemma_files)
+        {
+            try
+            {
+                auto n = m_tokensAnalyzer->load_user_lemm_dict(file.toStdString());
+                LEMMALOGINIT;
+                LINFO << "RnnTokensAnalyzer:" << n << "user lemmas in" << file;
+            }
+            catch (const std::exception& e)
+            {
+                LIMA_EXCEPTION_SELECT_LOGINIT(LEMMALOGINIT,
+                    "RnnTokensAnalyzer: can't load the user lemma dictionary " << file << ": " << e.what(),
+                    Lima::InvalidConfiguration);
+            }
+        }
         for (size_t i = 0; i < m_tokensAnalyzer->get_classes().size(); ++i)
         {
             m_dumper.set_classes(i, m_tokensAnalyzer->get_class_names()[i], m_tokensAnalyzer->get_classes()[i]);

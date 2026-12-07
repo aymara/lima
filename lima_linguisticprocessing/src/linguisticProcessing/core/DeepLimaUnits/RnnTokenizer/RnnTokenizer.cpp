@@ -22,6 +22,7 @@
 #include "linguisticProcessing/common/helpers/ConfigurationHelper.h"
 #include "linguisticProcessing/common/helpers/DeepTokenizerBase.h"
 #include "linguisticProcessing/common/helpers/LangCodeHelpers.h"
+#include "linguisticProcessing/common/helpers/UserDictionaries.h"
 
 #include "RnnTokenizer.h"
 #include "AbbreviationRepair.h"
@@ -107,6 +108,8 @@ protected:
   // Expand only the tokens the segmenter flags as multiword, when its model
   // predicts them (trained with --mwt); otherwise, every dictionary match
   bool m_mwt_require_flag = false;
+  // User multiword tokens (#274): expanded whatever the segmenter predicts
+  deeplima::MwtLexicon m_user_mwt;
 
   // Abbreviations that never end a sentence ("Mr."), whose splits and
   // sentence breaks the segmenter gets wrong (aymara/lima#235), from
@@ -316,6 +319,31 @@ void RnnTokenizerPrivate::init(GroupConfigurationStructure& unitConfiguration)
           << "abbreviations in" << abbreviations_file_name;
   }
 
+  // User multiword tokens (#274): RnnTokenizer/ud/user/<language>/*.mwt in
+  // the resources directories, then the userMwtDictionaries list
+  QStringList missing;
+  auto user_files = userDictionaryFiles(
+      resources_path, QString::fromUtf8("RnnTokenizer/%1/user/%2").arg(lang_str, language),
+      "mwt", unitConfiguration, "userMwtDictionaries", missing);
+  if (!missing.isEmpty())
+  {
+    throw InvalidConfiguration(QString("RnnTokenizerPrivate::init: user multiword token "
+                                       "dictionaries not found: %1").arg(missing.join(", ")).toStdString());
+  }
+  for (const auto& file: user_files)
+  {
+    try
+    {
+      auto n = m_user_mwt.load_user(file.toStdString());
+      TOKENIZERLOGINIT;
+      LINFO << "RnnTokenizerPrivate::init:" << n << "user multiword tokens in" << file;
+    }
+    catch (const std::exception& e)
+    {
+      throw InvalidConfiguration(QString("RnnTokenizerPrivate::init: %1").arg(e.what()).toStdString());
+    }
+  }
+
   // The segmenter is loaded once and reused by every text: it was created and
   // its model loaded again for each text (about 0.14 s per analysis), as long
   // as it stalled on a second text (aymara/lima#172)
@@ -366,11 +394,22 @@ void RnnTokenizerPrivate::append_new_word(std::vector< TPrimitiveToken >& curren
   // When the segmenter predicts multiword tokens, only the flagged ones are
   // expanded, from the dictionary then by the affix rules; otherwise, every
   // dictionary match (never by the rules)
+  // The user's entries come first and do not need the flag.
   std::vector<std::string> words;
   const bool flagged = (flags & token_flags_t::multiword);
-  if ((m_mwt_require_flag && !flagged)
-      || !m_mwt.expand(current_token.toStdString(), words, m_mwt_require_flag)
-      || words.size() < 2)
+  const auto surface = current_token.toStdString();
+  bool expanded = false;
+  if (const auto* w = m_user_mwt.lookup(surface))
+  {
+    words = *w;
+    expanded = true;
+  }
+  else
+  {
+    expanded = !(m_mwt_require_flag && !flagged)
+               && m_mwt.expand(surface, words, m_mwt_require_flag);
+  }
+  if (!expanded || words.size() < 2)
   {
     current_sentence.push_back(TPrimitiveToken(current_token, current_token_offset));
   }
