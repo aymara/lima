@@ -22,7 +22,7 @@ what it must be, and its lemma:
 
 ```text
 # form    UPOS [FEATS]           lemma
-aux	ADP	à
+mails	NOUN	mail
 tweets	NOUN Number=Plur	tweet
 covid	_	COVID-19
 ```
