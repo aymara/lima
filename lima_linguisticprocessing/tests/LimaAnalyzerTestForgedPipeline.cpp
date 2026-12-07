@@ -141,5 +141,122 @@ void LimaAnalyzerTestForgedPipeline::test_forged_pipeline()
     QVERIFY2(result.empty(), result.c_str());
 }
 
+namespace
+{
+// Whether the deeplima eng-UD_English-EWT models (lima_models -i
+// eng-UD_English-EWT) are installed
+bool ewtModelsInstalled()
+{
+    const QString tagger = "RnnTagger/ud/tagger-eng-UD_English-EWT.pt";
+    QStringList dirs = qEnvironmentVariable("LIMA_RESOURCES").split(':', Qt::SkipEmptyParts);
+    const QString xdg = qEnvironmentVariable("XDG_DATA_HOME",
+                                             QDir::homePath() + "/.local/share");
+    dirs << xdg + "/lima/resources";
+    return std::any_of(dirs.begin(), dirs.end(),
+                       [&tagger](const QString& d) { return QFile::exists(d + "/" + tagger); });
+}
+}
+
+void LimaAnalyzerTestForgedPipeline::test_created_pipeline()
+{
+    if (!ewtModelsInstalled())
+        QSKIP("eng-UD_English-EWT model not installed (lima_models -i eng-UD_English-EWT)");
+
+    // No pipeline of the configuration is needed: the analyzer is created
+    // with the "empty" one only, and the analysis uses the created one
+    LimaAnalyzer lima("ud", "empty", "", "", "", "udlang:eng-UD_English-EWT");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+
+    // "created" is not a pipeline of the configuration files
+    QVERIFY(!lima.addPipelineUnit("created", "ud", R"({"name": "createdTokenizer", "class": "RnnTokenizer", "model_prefix": "tokenizer-$udlang"})"));
+    lima.error = false;
+
+    QVERIFY2(lima.createPipeline("created", "ud"), lima.errorMessage.c_str());
+    QVERIFY2(lima.addPipelineUnit("created", "ud", R"(
+        {
+            "name": "createdTokenizer",
+            "class": "RnnTokenizer",
+            "model_prefix": "tokenizer-$udlang"
+        }
+    )"), lima.errorMessage.c_str());
+    QVERIFY2(lima.addPipelineUnit("created", "ud", R"(
+        {
+            "name": "createdTokensAnalyzer",
+            "class": "RnnTokensAnalyzer",
+            "tagger_model_prefix": "tagger-$udlang",
+            "lemmatizer_model_prefix": "lemmatizer-$udlang"
+        }
+    )"), lima.errorMessage.c_str());
+    QVERIFY2(lima.addPipelineUnit("created", "ud", R"(
+        {
+            "name": "createdConllDumper",
+            "class": "ConllDumper",
+            "format": "CoNLL-U",
+            "handler": "simpleStreamHandler",
+            "fakeDependencyGraph": "false",
+            "withColsHeader": "false"
+        }
+    )"), lima.errorMessage.c_str());
+
+    auto result = lima.analyzeText("This is a text.", "ud", "created");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    qDebug() << "LimaAnalyzerTestForgedPipeline::test_created_pipeline result:"
+             << Qt::endl << result;
+    // The CoNLL-U of the dumper: the tokens with their lemma and UPOS
+    const auto text = QString::fromStdString(result);
+    QVERIFY2(text.contains(QRegularExpression("^1\tThis\tthis\tPRON\t",
+                                              QRegularExpression::MultilineOption)),
+             result.c_str());
+    QVERIFY2(text.contains(QRegularExpression("^4\ttext\ttext\tNOUN\t",
+                                              QRegularExpression::MultilineOption)),
+             result.c_str());
+
+    // The pipeline stays: it runs again, and cannot be created again
+    QCOMPARE(lima.analyzeText("This is a text.", "ud", "created"), result);
+    QVERIFY(!lima.createPipeline("created", "ud"));
+    QVERIFY(lima.errorMessage.find("already exists") != std::string::npos);
+    lima.error = false;
+}
+
+void LimaAnalyzerTestForgedPipeline::test_create_pipeline_errors()
+{
+    LimaAnalyzer lima("ud", "empty", "", "", "", "udlang:eng-UD_English-EWT");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+
+    // A pipeline of the configuration
+    QVERIFY(!lima.createPipeline("empty", "ud"));
+    QVERIFY2(lima.errorMessage.find("already exists") != std::string::npos,
+             lima.errorMessage.c_str());
+    lima.error = false;
+
+    // An unknown media
+    QVERIFY(!lima.createPipeline("errors", "xyz"));
+    lima.error = false;
+
+    QVERIFY2(lima.createPipeline("errors", "ud"), lima.errorMessage.c_str());
+    QVERIFY(!lima.createPipeline("errors", "ud"));
+    lima.error = false;
+
+    // A pipeline that does not exist
+    QVERIFY(!lima.addPipelineUnit("no-such-pipeline", "ud",
+                                  R"({"name": "errorsDumper", "class": "ConllDumper"})"));
+    QVERIFY2(lima.errorMessage.find("no-such-pipeline") != std::string::npos,
+             lima.errorMessage.c_str());
+    lima.error = false;
+
+    // An invalid json group
+    QVERIFY(!lima.addPipelineUnit("errors", "ud", "{\"name\": "));
+    lima.error = false;
+
+    // An unknown process unit class
+    QVERIFY(!lima.addPipelineUnit("errors", "ud",
+                                  R"({"name": "errorsUnit", "class": "NoSuchClass"})"));
+    lima.error = false;
+
+    // The analyzer still works: the pipeline, empty, produces nothing
+    QCOMPARE(lima.analyzeText("This is a text.", "ud", "errors"), std::string());
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTestForgedPipeline)
 

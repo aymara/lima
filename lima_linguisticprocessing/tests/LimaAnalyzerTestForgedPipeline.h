@@ -17,6 +17,10 @@ private Q_SLOTS:
   void initTestCase();
 
   void test_forged_pipeline();
+  /** A pipeline created by createPipeline, then filled by addPipelineUnit */
+  void test_created_pipeline();
+  /** The errors of createPipeline and addPipelineUnit */
+  void test_create_pipeline_errors();
 
 private:
 };

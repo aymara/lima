@@ -199,6 +199,8 @@ public:
   bool addPipeline(const std::string& pipeline,
                    const std::string& media,
                    const std::string& unit);
+  bool createPipeline(const std::string& pipeline,
+                      const std::string& media);
   bool addEntityType(const std::string& group, const std::string& type);
   bool setRecognizerRules(const std::string& media,
                           const std::string& recognizer,
@@ -628,14 +630,9 @@ bool LimaAnalyzer::addPipelineUnit(const std::string& pipeline,
                      const std::string& media,
                      const std::string& jsonGroupString)
 {
-  if (! m_d->addPipelineUnit(pipeline, media, jsonGroupString))
-  {
-    error = true;
-    errorMessage = std::string("addPipelineUnit failed:") + pipeline + ", "
-        + media + ",\n" + jsonGroupString;
-    return false;
-  }
-  return true;
+  return m_d != nullptr
+    && m_d->report(*this, m_d->addPipelineUnit(pipeline, media,
+                                               jsonGroupString));
 }
 
 QJsonObject LimaAnalyzerPrivate::objectFromString(const QString& in)
@@ -668,32 +665,52 @@ bool LimaAnalyzerPrivate::addPipelineUnit(const std::string& pipeline,
                                           const std::string& media,
                                           const std::string& jsonGroupString)
 {
-  auto jsonGroup = QJsonDocument::fromJson(QByteArray::fromStdString(jsonGroupString)).object();
-  auto mediaid = Lima::Common::MediaticData::MediaticData::single().getMediaId(media);
-  auto pipe = MediaProcessors::changeable().getPipelineForId(mediaid, pipeline);
-  auto managers = Lima::MediaProcessors::single().managers();
-    // QString jsonGroupString =
-    //     "{ \"name\":\"cpptftokenizer\", "
-    //     "  \"class\":\"CppUppsalaTensorFlowTokenizer\", "
-    //     "  \"model_prefix\": \"tokenizer-eng\" }";
+  return guarded("addPipelineUnit", [&]() {
+    auto jsonDoc = QJsonDocument::fromJson(
+      QByteArray::fromStdString(jsonGroupString));
+    if (!jsonDoc.isObject())
+    {
+      error = true;
+      errorMessage = "addPipelineUnit: invalid json group " + jsonGroupString;
+      return false;
+    }
+    auto jsonGroup = jsonDoc.object();
+    auto mediaid = Lima::Common::MediaticData::MediaticData::single().getMediaId(media);
+    auto pipe = MediaProcessors::changeable().getPipelineForId(mediaid, pipeline);
+    if (pipe == nullptr)
+    {
+      error = true;
+      errorMessage = "addPipelineUnit: no pipeline '" + pipeline
+        + "' for media " + media + " (see createPipeline)";
+      return false;
+    }
+    // managers (Manager*) used in init of ProcessUnits are stored in
+    // m_pipelineManagers of MediaProcessors
+    const auto& managers = Lima::MediaProcessors::single().managers();
+    auto manager = managers.find(mediaid);
+    if (manager == managers.end() || manager->second == nullptr)
+    {
+      error = true;
+      errorMessage = "addPipelineUnit: media " + media + " is not initialized";
+      return false;
+    }
 
-  GroupConfigurationStructure unitConfig(jsonGroup);
+    GroupConfigurationStructure unitConfig(jsonGroup);
 
-  // managers (Manager*) used in init of ProcessUnits are stored in
-  // m_pipelineManagers of MediaProcessors
-  auto pu = MediaProcessUnit::Factory::getFactory(
-    jsonGroup["class"].toString().toStdString())->create(
-      unitConfig,
-      managers[mediaid]);
-  pipe->push_back(pu);
-  // Its handler, given to the analyses by this pipeline (handlersFor)
-  auto handler = jsonGroup["handler"].toString().toStdString();
-  if (!handler.empty())
-  {
-    addedUnitsHandlers[std::make_pair(mediaid, pipeline)][pu->getId()] = handler;
-  }
+    auto pu = MediaProcessUnit::Factory::getFactory(
+      jsonGroup["class"].toString().toStdString())->create(
+        unitConfig,
+        manager->second);
+    pipe->push_back(pu);
+    // Its handler, given to the analyses by this pipeline (handlersFor)
+    auto handler = jsonGroup["handler"].toString().toStdString();
+    if (!handler.empty())
+    {
+      addedUnitsHandlers[std::make_pair(mediaid, pipeline)][pu->getId()] = handler;
+    }
 
-  return true;
+    return true;
+  });
 }
 
 bool LimaAnalyzer::removePipelineUnit(const std::string& pipeline,
@@ -799,6 +816,13 @@ bool LimaAnalyzer::addPipeline(const std::string& pipeline,
 {
   return m_d != nullptr
     && m_d->report(*this, m_d->addPipeline(pipeline, media, unit));
+}
+
+bool LimaAnalyzer::createPipeline(const std::string& pipeline,
+                                  const std::string& media)
+{
+  return m_d != nullptr
+    && m_d->report(*this, m_d->createPipeline(pipeline, media));
 }
 
 bool LimaAnalyzer::addEntityType(const std::string& group,
@@ -941,6 +965,34 @@ bool LimaAnalyzerPrivate::addPipeline(const std::string& pipeline,
       return false;
     }
     return true;
+  });
+}
+
+bool LimaAnalyzerPrivate::createPipeline(const std::string& pipeline,
+                                         const std::string& media)
+{
+  return guarded("createPipeline", [&]() {
+    auto mediaid = MedData::single().getMediaId(media);
+    // addPipeline would replace an existing pipeline (e.g. deepud) for all
+    // the analyzers of the process
+    if (MediaProcessors::single().getPipelineForId(mediaid, pipeline)
+        != nullptr)
+    {
+      error = true;
+      errorMessage = "createPipeline: the pipeline '" + pipeline
+        + "' already exists for media " + media;
+      return false;
+    }
+    // An empty ProcessUnitPipeline named after the pipeline, as the "empty"
+    // one of the configuration files
+    QJsonObject unit;
+    unit["name"] = QString::fromStdString(pipeline);
+    unit["class"] = QString::fromUtf8("ProcessUnitPipeline");
+    unit["processUnitSequence"] = QJsonArray();
+    auto unitString = QJsonDocument(unit).toJson(QJsonDocument::Compact)
+      .toStdString();
+    return addProcessUnit(media, unitString) && !error
+      && addPipeline(pipeline, media, pipeline) && !error;
   });
 }
 

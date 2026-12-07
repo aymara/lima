@@ -134,6 +134,14 @@ public:
                    const std::string& media,
                    const std::string& unit);
 
+  /** Creates the pipeline of the media, empty: addPipelineUnit then appends
+   * units to it (e.g. a tokenizer, a tagger and a dumper), and analyzeText
+   * runs it as any pipeline. The pipeline must not exist for the media (as
+   * the pipelines, it is shared by the analyzers of the process), nor a
+   * process unit of its name. */
+  bool createPipeline(const std::string& pipeline,
+                      const std::string& media);
+
   /** Declares the named entity type group.type (and the group if needed),
    * e.g. for the rules given to setRecognizerRules. */
   bool addEntityType(const std::string& group, const std::string& type);
