@@ -228,6 +228,12 @@ directory (`Twitter/Twitter-ud-eng.bin` here): keep the resources in a
 subdirectory named after the package, so that they don't clash with the ones
 of LIMA or of other packages.
 
+The rules can call constraints and actions written in Python
+([`PythonConstraint` and `PythonAction`](../reference/modex-rules.md#constraints-and-actions-in-python)).
+Their modules can be put in the package directory, next to the configuration
+file (`Twitter/twitter_actions.py`), which is added to the Python path: give
+them a name unlikely to clash with other modules.
+
 LIMA finds the installed packages at run time, without any change to its
 configuration. For each media for which a package has a `resources-<media>`
 module, LIMA adds to the media the entity types of the package (its

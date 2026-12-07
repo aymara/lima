@@ -7,7 +7,7 @@ the [Writing a ModEx](../guides/writing-a-modex.md) guide.
 
 LIMA Modules of Extraction (or Modex) are used to recognize sequences of tokens in the text being analyzed and to take appropriate actions. They are composed of three kind of elements:
 * A XML configuration file describing the types of the elements to find and several other parameters. See the dedicated page for details;
-* Optionaly dynamicaly loadable libraries implementing rules constraints and actions;
+* Optionaly dynamicaly loadable libraries or [Python modules](#constraints-and-actions-in-python) implementing rules constraints and actions;
 * Binary representations of the rules allowing to recognize sequences of tokens.
 
 The purpose of this document is the definition of the rules declarative format that is then compiled into the binary representation. This recognition is based on a format of regular expressions that allows the construction of automatons for the recognition of particular expressions. These automatons are used in linguistic processing for:
@@ -407,6 +407,92 @@ actions: the named indexes of the sub-automatons (`right.1.head`) and `first`,
       they no longer apply to any token;
     * an argument designated all the elements whose index starts with it:
       `right.1` also designated `right.10` to `right.19`.
+
+### Constraints and actions in Python
+
+Constraints and actions can be written in Python, with no C++ library to
+compile. Two functions call them; their complement names the Python function,
+as `module:function` (or `module.function`):
+
+```
+@Iban::@IbanPart{2-7}:IBAN:
++PythonConstraint(trigger.1,"banking:is_country_code")
++PythonConstraint(trigger.1,right.1,"banking:same_block")
+=>PythonAction("banking:check_and_normalize")
+```
+
+* `PythonConstraint`, with one or two elements of the rule, calls the function
+  with one or two tokens, in the order of the rule. The constraint holds if
+  the function returns a true value.
+* `PythonAction`, with no element, calls the function with the match when the
+  rule succeeds. The function can read
+  and change `match.features`, the features of the entity that
+  `CreateSpecificEntity` creates next: put it before `CreateSpecificEntity`
+  (the default action is added after the actions of the rule). It rejects the
+  match by returning `False`; any other value, `None` included, accepts it.
+
+```python
+# banking.py
+def is_country_code(token):
+    return token.text[:2].isalpha() and token.text[:2].isupper()
+
+
+def same_block(first, second):
+    return second.position == first.position + first.length + 1
+
+
+def check_and_normalize(match):
+    iban = "".join(t.text for t in match.tokens)
+    digits = "".join(str(int(c, 36)) for c in iban[4:] + iban[:4])
+    if int(digits) % 97 != 1:
+        return False  # not an IBAN: no entity
+    match.features["value"] = iban
+```
+
+The functions receive simple Python objects (not the `aymara.lima` classes):
+
+| Object | Attributes |
+|--------|------------|
+| token | `text`, `lemma`, `pos` (the micro category, e.g. `NOUN`; the lemma and `pos` are empty before the part-of-speech tagging), `position` (in characters, from 1), `length` |
+| match | `text`, `type` (e.g. `Banking.IBAN`), `language` (the media, e.g. `ud-eng`), `position`, `length`, `tokens` (the tokens kept in the match), `features`, `stored_features` |
+
+`match.features` is a dictionary of the features of the entity, their values
+being strings. It starts with `value`, the normalized form of the entity (shown
+as `NE-value` in the CoNLL-U output), and the features set by the actions run
+before. Its changes are applied to the entity, whose features appear in the
+CoNLL-U output as `NE-<name>=<value>`: a removed key removes the feature, and a
+value is stored according to its type: `str`, `int`, `float`, `datetime.date`
+and `datetime.time` (others, and `value` always, are stored as strings).
+
+`match.stored_features` is a read-only dictionary of the features stored for
+the normalization actions by `SetEntityFeature` and the like (`=>SetEntityFeature(right.1,"year")`
+stores the year): a Python action can compute the entity's features from them.
+They stay stored: `NormalizeEntity` adds them to the entity and clears them.
+
+The module is imported once, at the first call, from the Python path
+(`PYTHONPATH`) and the directories of the [ModEx packages](../guides/writing-a-modex.md#packaging-and-installing-a-modex):
+a package can thus hold its Python modules next to its configuration file.
+An exception in a function is logged once with its traceback, and makes the
+constraint fail or rejects the match. Python is not needed to compile the
+rules, only to analyze texts with them:
+
+* in a Python program using `aymara.lima`, the functions run in its
+  interpreter, with its modules (those of its virtual environment included);
+* in `analyzeText` or another program, LIMA starts a Python interpreter at the
+  first call. Its library is the one already loaded in the process if any
+  (some LIMA libraries can be linked with one), otherwise the one named by the
+  `LIMA_PYTHON_LIBRARY` environment variable
+  (e.g. `/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0`, or
+  `/Library/Frameworks/Python.framework/Versions/3.12/Python` on macOS),
+  otherwise the most recent `libpython3.X` found (`python3.dll` on Windows).
+  The packages of the activated virtual environment (`VIRTUAL_ENV`) are added
+  to its path when it matches the version of this library; otherwise, use
+  `PYTHONPATH`.
+
+A function can be called several times for a match, and a constraint also
+while trying matches that finally fail: the functions should have no side
+effects. They hold Python's global interpreter lock: they are called one at a
+time, even when several texts are analyzed in parallel.
 
 ## Other syntax elements
 
