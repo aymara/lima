@@ -23,6 +23,14 @@ on:
         type: boolean
         default: false
 
+# A new push to master cancels this workflow's run of an older one (as the macOS
+# and Windows builds do): superseded runs held most of the organization's 20
+# concurrent jobs (GitHub Free), other repositories' jobs waiting behind them.
+# Tags, pull requests and manual runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+
 env:
   # Use docker.io for Docker Hub if empty
   REGISTRY: ghcr.io
@@ -41,7 +49,9 @@ env:
 jobs:
 
   # Detect which costly base-image Dockerfiles changed so we only rebuild the
-  # ones that actually need it: since the previous push (push to master), the
+  # ones that actually need it: since the last push this workflow built
+  # successfully (push to master: a cancelled or failed run's changes are
+  # still seen; else since the previous push), the
   # base branch (pull request) or the previous release, the last v* tag before
   # this commit (tag, manual run). The boolean outputs gate the base-image jobs
   # below; "force_base_images" (workflow_dispatch) overrides them all.
@@ -66,12 +76,19 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           base=""
           if [ "${GITHUB_EVENT_NAME}" = pull_request ]; then
             base=$(git merge-base "$PR_BASE" HEAD)
           elif [ "${GITHUB_EVENT_NAME}" = push ] && [ "${GITHUB_REF_TYPE}" = branch ]; then
-            if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; fi
+            # the commit of this workflow's last successful push run on this branch
+            built=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/build-qt6.yml/runs?branch=${GITHUB_REF_NAME}&event=push&status=success&per_page=1" \
+                      --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)
+            for candidate in "$built" "$BEFORE"; do
+              if [ -n "$candidate" ] && ! [[ "$candidate" =~ ^0+$ ]] && git cat-file -e "$candidate^{commit}" 2>/dev/null \
+                  && git merge-base --is-ancestor "$candidate" HEAD; then base=$candidate; break; fi
+            done
           else
             if [ "${GITHUB_REF_TYPE}" = tag ]; then from=HEAD^; else from=HEAD; fi
             base=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --match 'v*' "$from" 2>/dev/null || true)
