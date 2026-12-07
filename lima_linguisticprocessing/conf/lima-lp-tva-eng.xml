@@ -321,7 +321,6 @@ SPDX-License-Identifier: MIT
     </group>
     <group name="disambiguatedGraphXmlLogger" class="DisambiguatedGraphXmlLogger">
       <param key="outputSuffix" value=".disambiguated.xml"/>
-      <param key="dictionaryCode" value="dictionaryCode"/>
     </group>
     <group name="dotGraphWriter" class="DotGraphWriter">
       <param key="graph" value="AnalysisGraph"/>

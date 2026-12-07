@@ -32,7 +32,6 @@ target_link_libraries(lima-linguisticprocessing
   lima-lp-corefsolver
   lima-lp-specificentities
   lima-lp-syntacticanalysis
-  lima-lp-dictionary
   #lima-lp-easyxmldumper
   lima-lp-analysisdumpers
   lima-lp-textsegmentation
@@ -40,7 +39,6 @@ target_link_libraries(lima-linguisticprocessing
   lima-lp-semanticanalysis
   lima-lp-linguisticresources
   lima-lp-entitytracker
-  lima-lp-flattokenizer
   lima-lp-applyrecognizer
   lima-lp-linguisticprocessors
   lima-lp-postagger

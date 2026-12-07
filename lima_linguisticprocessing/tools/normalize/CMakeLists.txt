@@ -27,21 +27,24 @@ install(TARGETS normalizeTerm DESTINATION bin
 
 ########### next target ###############
 
-SET(desaccent_SRCS
-   desaccent.cpp
-)
+# desaccent uses the character chart of the legacy rule-based tokenizer
+if (WITH_LEGACY_PIPELINES)
+  SET(desaccent_SRCS
+     desaccent.cpp
+  )
 
-add_executable(desaccent ${desaccent_SRCS})
+  add_executable(desaccent ${desaccent_SRCS})
 
-target_link_libraries(desaccent
-  lima-lp-linguisticresources
-  lima-lp-flattokenizer
-  lima-lp-client
-  Boost::program_options
-)
+  target_link_libraries(desaccent
+    lima-lp-linguisticresources
+    lima-lp-flattokenizer
+    lima-lp-client
+    Boost::program_options
+  )
 
-install(TARGETS desaccent DESTINATION bin
-  COMPONENT runtime)
+  install(TARGETS desaccent DESTINATION bin
+    COMPONENT runtime)
+endif()
 
 
 ########### install files ###############

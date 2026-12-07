@@ -31,7 +31,6 @@
 #include "tstatusTransition.h"
 #include "andTransition.h"
 #include "setTransition.h"
-#include "deaccentuatedTransition.h"
 #include "regexTransition.h"
 #include "entityTransition.h"
 #include "entityGroupTransition.h"
@@ -432,12 +431,10 @@ readTransitionUnit(std::ifstream& file,MediaId language)
     break;
   }
   case T_DEACCENTUATED: {
-    LimaString deaccentuatedForm;
-    MediaId language;
-    Misc::readUTF8StringField(file,deaccentuatedForm);
-    file.read((char*)&language,sizeof(unsigned char));
-    t=new DeaccentuatedTransition(deaccentuatedForm,language);
-    break;
+    // The rules compiler has long stopped producing these transitions, which
+    // needed the character chart of the legacy rule-based tokenizer
+    throw runtime_error("Deaccentuated transitions are no longer supported: "
+                        "recompile the rules with the current compile-rules");
   }
   case T_REGEX: {
     LimaString pattern;
@@ -751,13 +748,6 @@ writeTransitionUnit(std::ofstream& file,
     for (;w!=w_end; w++) {
       Misc::writeUTF8StringField(file,Common::MediaticData::MediaticData::single().stringsPool(language)[*w]);
     }
-    break;
-  }
-  case T_DEACCENTUATED: {
-    DeaccentuatedTransition* t=static_cast<DeaccentuatedTransition*>(transition);
-    Misc::writeUTF8StringField(file,t->getDeaccentuatedForm());
-    MediaId lang=t->getLanguage();
-    file.write((char*) &lang,sizeof(unsigned char));
     break;
   }
   case T_REGEX: {

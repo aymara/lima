@@ -27,7 +27,6 @@
 #include "tstatusTransition.h"
 #include "andTransition.h"
 #include "setTransition.h"
-#include "deaccentuatedTransition.h"
 #include "common/MediaticData/mediaticData.h"
 #include <deque>
 #include "linguisticProcessing/core/LinguisticProcessors/LinguisticMetaData.h"
@@ -169,7 +168,6 @@ void TransitionSearchStructure<TargetType>::init(const std::vector<TargetType>& 
     case T_SET:
     case T_ENTITY:
     case T_ENTITY_GROUP:
-    case T_DEACCENTUATED:
     case T_REGEX: {
 //       LDEBUG << "TransitionSearchStructure: insert other Transition "
 //              << transition->printValue();

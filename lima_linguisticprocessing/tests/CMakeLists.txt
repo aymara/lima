@@ -39,10 +39,8 @@ target_link_libraries(LimaAnalyzerTest0
     lima-lp-compounds
     lima-lp-conllureader
     lima-lp-corefsolver
-    lima-lp-dictionary
     lima-lp-entitytracker
     lima-lp-eventanalyzer
-    lima-lp-flattokenizer
     lima-lp-helpers
     lima-lp-langdetector
     lima-lp-lineartextrepresentation
@@ -123,10 +121,8 @@ target_link_libraries(LimaAnalyzerTestForgedPipeline
     lima-lp-compounds
     lima-lp-conllureader
     lima-lp-corefsolver
-    lima-lp-dictionary
     lima-lp-entitytracker
     lima-lp-eventanalyzer
-    lima-lp-flattokenizer
     lima-lp-helpers
     lima-lp-langdetector
     lima-lp-lineartextrepresentation

@@ -662,7 +662,6 @@ SPDX-License-Identifier: MIT
     </group>
     <group name="disambiguatedGraphXmlLogger" class="DisambiguatedGraphXmlLogger">
       <param key="outputSuffix" value=".disambiguated.xml"/>
-      <param key="dictionaryCode" value="dictionaryCode"/>
     </group>
     <group name="debugSyntacticAnalysisLogger-chains" class="DebugSyntacticAnalysisLogger">
       <param key="outputSuffix" value=".syntanal.chains.txt"/>
@@ -1067,10 +1066,6 @@ Definition of dumpers
     </group>
     <group name="globalFsaAccess" class="FsaAccess">
       <param key="keyFile" value="LinguisticProcessings/fre/dicoKey-fre.dat"/>
-    </group>
-    <group name="dictionaryCode" class="DictionaryCode">
-      <param key="codeFile" value="LinguisticProcessings/fre/code-fre.dat"/>
-      <param key="codeListFile" value="LinguisticProcessings/fre/codesList-fre.dat"/>
     </group>
     <group name="idiomaticExpressionsRecognizer" class="AutomatonRecognizer">
       <param key="rules" value="LinguisticProcessings/fre/idiomaticExpressions-fre.bin"/>

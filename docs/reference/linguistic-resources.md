@@ -43,14 +43,6 @@ and are compiled at build time.
     </group>
 ```
 
-## dictionaryCode — `DictionaryCode`
-```xml
-    <group name="dictionaryCode" class="DictionaryCode">
-      <param key="codeFile" value="LinguisticProcessings/fre/code-fre.dat"/>
-      <param key="codeListFile" value="LinguisticProcessings/fre/codesList-fre.dat"/>
-    </group>
-```
-
 ## idiomaticExpressionsRecognizer — `AutomatonRecognizer`
 ```xml
     <group name="idiomaticExpressionsRecognizer" class="AutomatonRecognizer">

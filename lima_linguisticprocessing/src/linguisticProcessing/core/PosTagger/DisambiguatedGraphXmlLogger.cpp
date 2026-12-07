@@ -57,8 +57,7 @@ void DisambiguatedGraphXmlLogger::init(
 
 {
   /** @addtogroup ProcessUnitConfiguration
-   * - <b>&lt;group name="..." class="DictionaryCode"&gt;</b>
-   *    -  dictionaryCode : DictionaryCode resource
+   * - <b>&lt;group name="..." class="DisambiguatedGraphXmlLogger"&gt;</b>
    */
 
   AbstractLinguisticLogger::init(unitConfiguration,manager);

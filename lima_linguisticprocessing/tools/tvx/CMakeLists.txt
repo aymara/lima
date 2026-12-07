@@ -33,7 +33,6 @@ target_link_libraries(tvx
   lima-lp-automaton
   lima-lp-bagofwords
   lima-lp-client
-  lima-lp-flattokenizer
   lima-lp-linguisticanalysisstructure
   lima-lp-linguisticdata
   lima-lp-linguisticprocessing-core
