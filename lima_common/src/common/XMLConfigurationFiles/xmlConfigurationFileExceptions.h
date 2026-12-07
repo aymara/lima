@@ -18,6 +18,7 @@
 
 #include "common/LimaCommon.h"
 #include <string>
+#include <vector>
 #include <iostream>
 
 namespace Lima {
@@ -26,26 +27,57 @@ namespace Lima {
     {
 
       //! @brief exception related to the configuration file parsing
+      //!
+      //! It carries the configuration files where the missing element was
+      //! searched (#58): a group comes from a single file, but a module can be
+      //! made of groups coming from several files (the file defining it, then
+      //! the files it includes, in inclusion order). These file names are
+      //! appended to the message returned by what().
       class LIMA_XMLCONFIGURATIONFILES_EXPORT XMLConfigurationFileException : public LimaException
       {
       public:
-        //! @brief defaut constructor
-
-        //! @brief constructor with the error message
-        explicit XMLConfigurationFileException ( const std::string &mess = "") : LimaException ( mess ) {}
+        //! @brief constructor with the error message and, if known, the
+        //! configuration files concerned
+        explicit XMLConfigurationFileException (
+            const std::string &mess = "",
+            const std::vector<std::string>& files = {} ) :
+          LimaException ( withFiles(mess, files) ), m_files ( files ) {}
 
         XMLConfigurationFileException& operator=(const XMLConfigurationFileException&) = delete;
         XMLConfigurationFileException(const XMLConfigurationFileException&) = default;
+
+        //! @brief the configuration files where the element was searched, in
+        //! the order they were read; empty if unknown
+        const std::vector<std::string>& files() const { return m_files; }
+
+      private:
+        static std::string withFiles(const std::string& mess,
+                                     const std::vector<std::string>& files)
+        {
+          if (files.empty())
+            return mess;
+          auto result = mess + (files.size() == 1 ? " (file: " : " (files: ");
+          for (std::size_t i = 0; i < files.size(); i++)
+          {
+            if (i > 0)
+              result += ", ";
+            result += files[i];
+          }
+          return result + ")";
+        }
+
+        std::vector<std::string> m_files;
       };
 
       //! @brief return a message when a 'module' is not found
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchModule : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>module</i> that was not found
-        explicit NoSuchModule ( const std::string &name ) : XMLConfigurationFileException ( "No such module " + name ), moduleName ( name ) {}
-        //! @brief destructor (throw the exception)
+        //! @param files the configuration files where it was searched
+        explicit NoSuchModule ( const std::string &name,
+                                const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such module " + name, files ), moduleName ( name ) {}
         NoSuchModule& operator=(const NoSuchModule&) = delete;
         NoSuchModule(const NoSuchModule&) = default;
         virtual ~NoSuchModule() = default;
@@ -58,10 +90,12 @@ namespace Lima {
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchGroup : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>group</i> that was not found
-        NoSuchGroup ( const std::string &name ) : XMLConfigurationFileException ( "No such group " + name ),groupName ( name ) {/*std::cout << "No such group " << name << std::endl;*/}
-        virtual ~NoSuchGroup() throw() = default;
+        //! @param files the configuration files where it was searched
+        explicit NoSuchGroup ( const std::string &name,
+                               const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such group " + name, files ), groupName ( name ) {}
+        virtual ~NoSuchGroup() = default;
         NoSuchGroup(const NoSuchGroup&) = default;
         NoSuchGroup& operator=(const NoSuchGroup&) = delete;
       private:
@@ -73,12 +107,14 @@ namespace Lima {
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchAttribute : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>attribute</i> that was not found
-        NoSuchAttribute ( const std::string &name ) : XMLConfigurationFileException ( "No such attribute " + name ),attName ( name ) {/*std::cout << "No such attribute " << name << std::endl;*/}
+        //! @param files the configuration files where it was searched
+        explicit NoSuchAttribute ( const std::string &name,
+                                   const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such attribute " + name, files ), attName ( name ) {}
         NoSuchAttribute(const NoSuchAttribute&) = default;
         NoSuchAttribute& operator=(const NoSuchAttribute&) = delete;
-        virtual ~NoSuchAttribute() throw() {}
+        virtual ~NoSuchAttribute() = default;
       private:
         //! @brief the name of the <i>attribute</i> that was not found
         const std::string attName;
@@ -88,12 +124,14 @@ namespace Lima {
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchParam : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>param</i> that was not found
-        NoSuchParam ( const std::string &name ) : XMLConfigurationFileException ( "No such param '" + name + "'" ),paramName ( name ) {/*std::cout << "No such param " << name << std::endl;*/}
+        //! @param files the configuration files where it was searched
+        explicit NoSuchParam ( const std::string &name,
+                               const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such param '" + name + "'", files ), paramName ( name ) {}
         NoSuchParam(const NoSuchParam&) = default;
         NoSuchParam& operator=(const NoSuchParam&) = delete;
-        virtual ~NoSuchParam() throw() {}
+        virtual ~NoSuchParam() = default;
       private:
         //! @brief the name of the <i>param</i> that was not found
         const std::string paramName;
@@ -103,12 +141,14 @@ namespace Lima {
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchList : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>list</i> that was not found
-        NoSuchList ( const std::string &name ) : XMLConfigurationFileException ( "No such list " + name ),listName ( name ) {/*std::cout << "No such list " << name << std::endl;*/}
+        //! @param files the configuration files where it was searched
+        explicit NoSuchList ( const std::string &name,
+                              const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such list " + name, files ), listName ( name ) {}
         NoSuchList(const NoSuchList&) = default;
         NoSuchList& operator=(const NoSuchList&) = delete;
-        virtual ~NoSuchList() throw() {}
+        virtual ~NoSuchList() = default;
       private:
         //! @brief the name of the <i>list</i> that was not found
         const std::string listName;
@@ -118,20 +158,22 @@ namespace Lima {
       class LIMA_XMLCONFIGURATIONFILES_EXPORT NoSuchMap : public XMLConfigurationFileException
       {
       public:
-        //! @brief constructor (send a message was default)
         //! @param name the <i>map</i> that was not found
-        NoSuchMap ( const std::string &name ) : XMLConfigurationFileException ( "No such map " + name ),mapName ( name ) {/*std::cout << "No such map " << name << std::endl;*/}
+        //! @param files the configuration files where it was searched
+        explicit NoSuchMap ( const std::string &name,
+                             const std::vector<std::string>& files = {} ) :
+          XMLConfigurationFileException ( "No such map " + name, files ), mapName ( name ) {}
         NoSuchMap(const NoSuchMap&) = default;
         NoSuchMap& operator=(const NoSuchMap&) = delete;
-        virtual ~NoSuchMap() throw() {}
+        virtual ~NoSuchMap() = default;
       private:
         //! @brief the name of the <i>map</i> that was not found
         const std::string mapName;
       };
 
 
-    } // closing namespace Lima
+    } // closing namespace XMLConfigurationFiles
   } // closing namespace Common
-} // closing namespace XMLConfigurationFiles
+} // closing namespace Lima
 
 #endif

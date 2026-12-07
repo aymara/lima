@@ -18,6 +18,7 @@
 #include "groupConfigurationStructure.h"
 
 #include <iostream>
+#include <vector>
 #include <stdlib.h>
 
 #include <QJsonArray>
@@ -53,19 +54,29 @@ class GroupConfigurationStructurePrivate
 
   GroupConfigurationStructurePrivate() {}
   GroupConfigurationStructurePrivate(const QJsonObject& group);
-  GroupConfigurationStructurePrivate(const std::string& name);
+  GroupConfigurationStructurePrivate(const std::string& name,
+                                     const std::string& moduleName = "",
+                                     const std::string& fileName = "");
   GroupConfigurationStructurePrivate(
     const GroupConfigurationStructurePrivate& group);
   GroupConfigurationStructurePrivate& operator=(
     const GroupConfigurationStructurePrivate& group);
   ~GroupConfigurationStructurePrivate();
 
+  /** The group name, qualified by its module name when it is known */
+  std::string qualifiedName() const;
+  /** The file this group comes from, as an exception file list */
+  std::vector<std::string> files() const;
+
   MSS m_params;
   MSDS m_lists;
   MSS m_attributes;
   MSMSS m_maps;
   std::string m_groupName;
-
+  /** The module this group was defined in (#58) */
+  std::string m_moduleName;
+  /** The configuration file this group was read from (#58) */
+  std::string m_fileName;
   friend class XMLConfigurationFileHandler;
 };
 /**
@@ -82,7 +93,9 @@ GroupConfigurationStructurePrivate::GroupConfigurationStructurePrivate(
     m_lists(),
     m_attributes(),
     m_maps(),
-    m_groupName()
+    m_groupName(),
+    m_moduleName(),
+    m_fileName()
 {
   m_groupName = group["name"].toString().toStdString();
 
@@ -122,12 +135,16 @@ GroupConfigurationStructurePrivate::GroupConfigurationStructurePrivate(
 }
 
 GroupConfigurationStructurePrivate::GroupConfigurationStructurePrivate(
-  const std::string& name) :
+  const std::string& name,
+  const std::string& moduleName,
+  const std::string& fileName) :
     m_params(),
     m_lists(),
     m_attributes(),
     m_maps(),
-    m_groupName(name)
+    m_groupName(name),
+    m_moduleName(moduleName),
+    m_fileName(fileName)
 {}
 
 GroupConfigurationStructurePrivate::GroupConfigurationStructurePrivate(
@@ -136,7 +153,9 @@ GroupConfigurationStructurePrivate::GroupConfigurationStructurePrivate(
     m_lists(group.m_lists),
     m_attributes(group.m_attributes),
     m_maps(group.m_maps),
-    m_groupName(group.m_groupName)
+    m_groupName(group.m_groupName),
+    m_moduleName(group.m_moduleName),
+    m_fileName(group.m_fileName)
 {}
 
 GroupConfigurationStructurePrivate& GroupConfigurationStructurePrivate::operator=(
@@ -147,12 +166,27 @@ GroupConfigurationStructurePrivate& GroupConfigurationStructurePrivate::operator
     m_attributes=group.m_attributes;
     m_maps=group.m_maps;
     m_groupName=group.m_groupName;
+    m_moduleName=group.m_moduleName;
+    m_fileName=group.m_fileName;
     return *this;
 }
 
 GroupConfigurationStructurePrivate::~GroupConfigurationStructurePrivate()
 {
+}
 
+std::string GroupConfigurationStructurePrivate::qualifiedName() const
+{
+  if (m_moduleName.empty())
+    return m_groupName;
+  return m_moduleName + "[" + m_groupName + "]";
+}
+
+std::vector<std::string> GroupConfigurationStructurePrivate::files() const
+{
+  if (m_fileName.empty())
+    return {};
+  return {m_fileName};
 }
 
 
@@ -170,6 +204,13 @@ GroupConfigurationStructure::GroupConfigurationStructure(const QJsonObject& grou
 
 GroupConfigurationStructure::GroupConfigurationStructure(const std::string& name) :
   m_d(new GroupConfigurationStructurePrivate(name))
+{}
+
+GroupConfigurationStructure::GroupConfigurationStructure(
+    const std::string& name,
+    const std::string& moduleName,
+    const std::string& fileName) :
+  m_d(new GroupConfigurationStructurePrivate(name, moduleName, fileName))
 {}
 
 GroupConfigurationStructure::GroupConfigurationStructure(
@@ -194,13 +235,23 @@ std::string& GroupConfigurationStructure::getName()
   return m_d->m_groupName;
 }
 
+const std::string& GroupConfigurationStructure::getModuleName() const
+{
+  return m_d->m_moduleName;
+}
+
+const std::string& GroupConfigurationStructure::getFileName() const
+{
+  return m_d->m_fileName;
+}
+
 
 std::string& GroupConfigurationStructure::getAttribute(
     const std::string& key)
 {
   MSS::iterator it=m_d->m_attributes.find(key);
   if (it == m_d->m_attributes.end())
-    throw NoSuchAttribute(m_d->m_groupName+"["+key+"]");
+    throw NoSuchAttribute(m_d->qualifiedName()+"["+key+"]", m_d->files());
   return (it->second);
 }
 
@@ -208,7 +259,7 @@ string& GroupConfigurationStructure::getParamsValueAtKey(const string& key)
 {
   MSS::iterator it = m_d->m_params.find(key);
   if (it == m_d->m_params.end())
-    throw NoSuchParam(m_d->m_groupName+"["+key+"]");
+    throw NoSuchParam(m_d->qualifiedName()+"["+key+"]", m_d->files());
   //    cerr << "Found param value " << ((*it).second) << endl;
   return ((*it).second);
 }
@@ -307,7 +358,7 @@ std::deque<std::string>& GroupConfigurationStructure::getListsValueAtKey(
 {
   auto it = m_d->m_lists.find(key);
   if (it == m_d->m_lists.end())
-    throw NoSuchList(m_d->m_groupName+"["+key+"]");
+    throw NoSuchList(m_d->qualifiedName()+"["+key+"]", m_d->files());
   return (*it).second;
 }
 
@@ -319,8 +370,8 @@ std::map<std::string, std::string>& GroupConfigurationStructure::getMapAtKey(
   {
     XMLCFGLOGINIT;
     LWARN << "GroupConfigurationStructure::getMapAtKey No such map"
-          << m_d->m_groupName+"["+key+"]";
-    throw NoSuchMap(m_d->m_groupName+"["+key+"]");
+          << m_d->qualifiedName()+"["+key+"]" << "in" << m_d->m_fileName;
+    throw NoSuchMap(m_d->qualifiedName()+"["+key+"]", m_d->files());
   }
   return it->second;
 }
@@ -368,7 +419,7 @@ void GroupConfigurationStructure::addItemInListNamed(const string& item,
 {
   MSDS::iterator it = m_d->m_lists.find(listName);
   if (it == m_d->m_lists.end())
-    throw NoSuchList(m_d->m_groupName+"["+listName+"]");
+    throw NoSuchList(m_d->qualifiedName()+"["+listName+"]", m_d->files());
   /*
   deque<string> list((*it).second);
   list.push_back(item);
@@ -388,14 +439,15 @@ void GroupConfigurationStructure::addEntryInMap(
 {
   MSMSS::iterator it=m_d->m_maps.find(mapName);
   if (it == m_d->m_maps.end())
-    throw NoSuchMap(m_d->m_groupName+"["+mapName+"]");
+    throw NoSuchMap(m_d->qualifiedName()+"["+mapName+"]", m_d->files());
   auto entry = it->second.find(key);
   if (entry != it->second.end())
   {
     // the last entry wins, but the previous value is lost: say it (#72)
     XMLCFGLOGINIT;
     LERROR << "GroupConfigurationStructure::addEntryInMap: key" << key
-           << "defined twice in map" << mapName << "of group" << m_d->m_groupName
+           << "defined twice in map" << mapName << "of group" << m_d->qualifiedName()
+           << "in" << m_d->m_fileName
            << ": value" << entry->second << "replaced by" << value;
     entry->second = value;
     return;
@@ -437,6 +489,7 @@ std::ostream& operator<<(std::ostream& os,
                          const GroupConfigurationStructure& dgcs)
 {
   return os << "Group :        " << dgcs.m_d->m_groupName << endl
+            << "File :         " << dgcs.m_d->m_fileName << endl
             << "Attributes :   " << dgcs.m_d->m_attributes << endl
             << "Params :       " << dgcs.m_d->m_params << endl
             << "Lists :        " << dgcs.m_d->m_lists << endl

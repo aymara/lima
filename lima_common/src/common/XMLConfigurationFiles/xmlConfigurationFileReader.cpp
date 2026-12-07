@@ -30,7 +30,8 @@ public:
   // -----------------------------------------------------------------------
   //  Constructors
   // -----------------------------------------------------------------------
-  XmlConfigurationFileReaderPrivate(ConfigurationStructure& theConfiguration);
+  XmlConfigurationFileReaderPrivate(ConfigurationStructure& theConfiguration,
+                                    const QString& fileName);
   ~XmlConfigurationFileReaderPrivate() = default;
 
   bool parse(QIODevice *device);
@@ -65,15 +66,23 @@ public:
     * The structure where data will be stored
     */
   ConfigurationStructure& m_configuration;
+
+  /*
+    * The file being read, recorded in the modules and groups (#58)
+    */
+  QString m_fileName;
 };
 
-XmlConfigurationFileReaderPrivate::XmlConfigurationFileReaderPrivate(ConfigurationStructure& theConfiguration) :
+XmlConfigurationFileReaderPrivate::XmlConfigurationFileReaderPrivate(ConfigurationStructure& theConfiguration,
+                                                                     const QString& fileName) :
     m_reader(),
-    m_moduleName(""), m_groupName(""), m_configuration(theConfiguration)
+    m_moduleName(""), m_groupName(""), m_configuration(theConfiguration),
+    m_fileName(fileName)
 {}
 
-XmlConfigurationFileReader::XmlConfigurationFileReader(ConfigurationStructure& theConfiguration) :
-    m_d(new XmlConfigurationFileReaderPrivate(theConfiguration))
+XmlConfigurationFileReader::XmlConfigurationFileReader(ConfigurationStructure& theConfiguration,
+                                                       const QString& fileName) :
+    m_d(new XmlConfigurationFileReaderPrivate(theConfiguration, fileName))
 {}
 
 XmlConfigurationFileReader::~XmlConfigurationFileReader()
@@ -143,7 +152,7 @@ void XmlConfigurationFileReaderPrivate::readModule()
   LTRACE << "XmlConfigurationFileReader::readModule module name is " << m_moduleName;
   if ((m_configuration.find(m_moduleName.toStdString())) == (m_configuration. end()))
   {
-    m_configuration.insert(std::make_pair(m_moduleName.toStdString(), ModuleConfigurationStructure(m_moduleName)));
+    m_configuration.insert(std::make_pair(m_moduleName.toStdString(), ModuleConfigurationStructure(m_moduleName, m_fileName)));
   }
   while (m_reader.readNextStartElement())
   {

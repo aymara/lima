@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+
+<!--
+SPDX-FileCopyrightText: 2026 CEA LIST <gael.de-chalendar@cea.fr>
+
+SPDX-License-Identifier: MIT
+-->
+
+<!-- A module included in module1 of test-config-file.xml by the tests (#58) -->
+<modulesConfig>
+  <module name="module2">
+    <group name="group1">
+      <param key="p1" value="included"/>
+    </group>
+    <group name="group3">
+      <param key="p3" value="v3"/>
+    </group>
+  </module>
+</modulesConfig>

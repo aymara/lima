@@ -55,7 +55,7 @@ XMLConfigurationFileParserPrivate::XMLConfigurationFileParserPrivate(
 XMLConfigurationFileParserPrivate::XMLConfigurationFileParserPrivate(
   const QString &configurationFileName) :
     m_configuration(),
-    m_parser(m_configuration),
+    m_parser(m_configuration, configurationFileName),
     m_configurationFileName(configurationFileName)
 {
     XMLCFGLOGINIT;
@@ -127,7 +127,7 @@ ModuleConfigurationStructure& XMLConfigurationFileParser::getModuleConfiguration
     XMLCFGLOGINIT;
     LDEBUG << "XMLConfigurationFileParser::getModuleConfiguration no such module"
             << moduleName << "in" << m_d->m_configurationFileName;
-    throw NoSuchModule(std::string(m_d->m_configurationFileName.toStdString())+":["+moduleName+"]");
+    throw NoSuchModule(moduleName, {m_d->m_configurationFileName.toStdString()});
   }
   return (*it).second;
 }
@@ -143,41 +143,17 @@ std::string& XMLConfigurationFileParser::getModuleGroupParamValue(
     const std::string& groupName,
     const std::string& key)
 {
-  XMLCFGLOGINIT;
   try
   {
     return (getModuleConfiguration(moduleName).getParamValueAtKeyOfGroupNamed(key, groupName));
   }
-  catch(NoSuchModule& nsm)
+  catch(XMLConfigurationFileException& e)
   {
-    //std::cerr << nsm.what() << " "
-    //          << m_d->m_configurationFileName.toUtf8().constData() << std::endl;
-    LWARN << nsm.what() << " " << m_d->m_configurationFileName;
-      //not LERROR because user may want the module to be optional -> no error
-      throw NoSuchModule(std::string(m_d->m_configurationFileName.toUtf8().constData())
-              +":["+moduleName
-              +"]["+groupName+"]["+key+"]");
-  }
-  catch(NoSuchGroup& nsg)
-  {
-    //std::cerr << nsg.what() << " "
-    //          << m_d->m_configurationFileName.toUtf8().constData() << std::endl;
-    LWARN << nsg.what() << " " << m_d->m_configurationFileName;
-      throw NoSuchGroup(std::string(m_d->m_configurationFileName.toUtf8().constData())
-              +":["+moduleName+"]["
-              +groupName+"]["+key+"]");
-  }
-  catch(NoSuchParam& nsp)
-  {
-    //std::cerr << nsp.what() << " "
-    //          << m_d->m_configurationFileName.toUtf8().constData() << std::endl;
-    LWARN << nsp.what() << " " << m_d->m_configurationFileName;
-      throw NoSuchParam(std::string(m_d->m_configurationFileName.toUtf8().constData())+":["
-              +moduleName+"]["+groupName+"]["+key+"]");
-  }
-  catch(...)
-  {
-      throw;
+    // not LERROR because user may want the parameter to be optional -> no
+    // error. The exception already names the element and its file(s)
+    XMLCFGLOGINIT;
+    LWARN << e.what();
+    throw;
   }
 }
 
