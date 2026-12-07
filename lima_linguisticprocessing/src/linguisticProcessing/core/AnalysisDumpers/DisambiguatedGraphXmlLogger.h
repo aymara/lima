@@ -7,10 +7,10 @@
  *   Copyright (C) 2004-2012 by CEA LIST                               *
  *                                                                         *
  ***************************************************************************/
-#ifndef LIMA_LINGUISTICPROCESSING_POSTAGGERDISAMBIGUATEDGRAPHXMLLOGGER_H
-#define LIMA_LINGUISTICPROCESSING_POSTAGGERDISAMBIGUATEDGRAPHXMLLOGGER_H
+#ifndef LIMA_LINGUISTICPROCESSING_ANALYSISDUMPERS_DISAMBIGUATEDGRAPHXMLLOGGER_H
+#define LIMA_LINGUISTICPROCESSING_ANALYSISDUMPERS_DISAMBIGUATEDGRAPHXMLLOGGER_H
 
-#include "PosTaggerExport.h"
+#include "AnalysisDumpersExport.h"
 #include "linguisticProcessing/common/misc/AbstractLinguisticLogger.h"
 #include "linguisticProcessing/common/PropertyCode/PropertyManager.h"
 
@@ -20,13 +20,13 @@ namespace Lima
 namespace LinguisticProcessing
 {
 
-namespace PosTagger
+namespace AnalysisDumpers
 {
 
 /**
 @author Benoit Mathieu
 */
-class LIMA_POSTAGGER_EXPORT DisambiguatedGraphXmlLogger : public AbstractLinguisticLogger
+class LIMA_ANALYSISDUMPERS_EXPORT DisambiguatedGraphXmlLogger : public AbstractLinguisticLogger
 {
 public:
   DisambiguatedGraphXmlLogger();
@@ -52,4 +52,4 @@ private:
 
 }
 
-#endif // LIMA_LINGUISTICPROCESSING_POSTAGGERDISAMBIGUATEDGRAPHXMLLOGGER_H
+#endif // LIMA_LINGUISTICPROCESSING_ANALYSISDUMPERS_DISAMBIGUATEDGRAPHXMLLOGGER_H

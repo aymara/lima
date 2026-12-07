@@ -38,7 +38,7 @@ namespace Lima
 namespace LinguisticProcessing
 {
 
-namespace PosTagger
+namespace AnalysisDumpers
 {
 
 SimpleFactory<MediaProcessUnit,DisambiguatedGraphXmlLogger> disambiguatedGraphXmlLoggerFactory("DisambiguatedGraphXmlLogger");
@@ -75,7 +75,7 @@ LimaStatusCode DisambiguatedGraphXmlLogger::process(
   auto metadata = std::dynamic_pointer_cast<LinguisticMetaData>(analysis.getData("LinguisticMetaData"));
   if (metadata == 0)
   {
-    PTLOGINIT;
+    DUMPERLOGINIT;
     LERROR << "no LinguisticMetaData ! abort";
     return MISSING_DATA;
   }
@@ -83,7 +83,7 @@ LimaStatusCode DisambiguatedGraphXmlLogger::process(
   ofstream out;
   if (!openLogFile(out,metadata->getMetaData("FileName")))
   {
-    PTLOGINIT;
+    DUMPERLOGINIT;
     LERROR << "Can't open log file ";
     return CANNOT_OPEN_FILE_ERROR;
   }

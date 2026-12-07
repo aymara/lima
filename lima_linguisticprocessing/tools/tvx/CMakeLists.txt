@@ -39,7 +39,6 @@ target_link_libraries(tvx
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
   lima-lp-misc
-  lima-lp-postagger
   lima-lp-propertycode
   lima-lp-specificentities
   lima-lp-syntacticanalysis

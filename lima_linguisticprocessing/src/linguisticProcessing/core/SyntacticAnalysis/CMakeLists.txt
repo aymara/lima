@@ -39,7 +39,6 @@ DECLARE_LIMA_PLUGIN(lima-lp-syntacticanalysis)
 target_link_libraries(lima-lp-syntacticanalysis
     lima-lp-automaton
     lima-lp-linguisticprocessors
-    lima-lp-postagger
     lima-lp-textsegmentation
 )
 

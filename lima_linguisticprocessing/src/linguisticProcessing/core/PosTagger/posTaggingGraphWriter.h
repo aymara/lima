@@ -10,6 +10,7 @@
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/LinguisticGraph.h"
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/MorphoSyntacticData.h"
 #include "ngramMatrices.h"
+#include "linguisticProcessing/core/LinguisticAnalysisStructure/GraphvizWriters.h"
 #include "common/Data/strwstrtools.h"
 #include "common/MediaticData/mediaticData.h"
 #include <string>
@@ -20,6 +21,8 @@ namespace LinguisticProcessing
 {
 namespace PosTagger
 {
+
+using LinguisticAnalysisStructure::PosTaggingVertexWriter;
 
 class LIMA_POSTAGGER_EXPORT PosTaggingGraphWriter
 {

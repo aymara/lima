@@ -43,6 +43,7 @@ install(FILES
     MorphoSyntacticDataUtils.h
     ChainIdStruct.h
     AgglutinatedToken.h
+    GraphvizWriters.h
   DESTINATION include/linguisticProcessing/core/LinguisticAnalysisStructure
   COMPONENT devel
 )

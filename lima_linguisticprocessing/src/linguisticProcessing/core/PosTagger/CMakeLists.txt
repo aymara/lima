@@ -18,7 +18,6 @@ SET(lima-lp-postagger_LIB_SRCS
    dummyPosTagger.cpp
    greedyPosTagger.cpp
    ViterbiPosTagger.cpp
-   DisambiguatedGraphXmlLogger.cpp
 )
 
 SET(lima-lp-postagger_LIB_LINK

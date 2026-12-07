@@ -50,7 +50,6 @@ target_link_libraries(LimaAnalyzerTest0
     lima-lp-linguisticprocessors
     lima-lp-linguisticresources
     lima-lp-misc
-    lima-lp-postagger
     lima-lp-propertycode
     lima-lp-regexmatcher
     lima-lp-se-datetime
@@ -132,7 +131,6 @@ target_link_libraries(LimaAnalyzerTestForgedPipeline
     lima-lp-linguisticprocessors
     lima-lp-linguisticresources
     lima-lp-misc
-    lima-lp-postagger
     lima-lp-propertycode
     lima-lp-regexmatcher
     lima-lp-se-datetime

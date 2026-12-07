@@ -21,8 +21,7 @@
 #include "DependencyGraph.h"
 #include "SyntacticData.h"
 #include "common/MediaProcessors/MediaProcessUnit.h"
-#include "linguisticProcessing/core/PosTagger/dotGraphWriter.h"
-#include "linguisticProcessing/core/PosTagger/posTaggingGraphWriter.h"
+#include "linguisticProcessing/core/LinguisticAnalysisStructure/GraphvizWriters.h"
 #include "linguisticProcessing/core/LinguisticAnalysisStructure/LinguisticGraph.h"
 
 namespace Lima {
@@ -48,7 +47,7 @@ class SyntacticData;
 /** @brief This class is a process units that dumps to file a dependency graph
  * in the GraphViz dot file format.
  */
-class LIMA_SYNTACTICANALYSIS_EXPORT DotDependencyGraphWriter : public DotGraphWriter
+class LIMA_SYNTACTICANALYSIS_EXPORT DotDependencyGraphWriter : public MediaProcessUnit
 {
  public:
    /** This enum defines the output modes. The values are read in the 
@@ -91,6 +90,11 @@ class LIMA_SYNTACTICANALYSIS_EXPORT DotDependencyGraphWriter : public DotGraphWr
    * the process unit configuration file.
    */
   bool m_onlyDepEdges;
+
+  /** @brief Suffix of the output file names (outputSuffix parameter,
+   * .graph.dot by default) */
+  std::string m_outputSuffix;
+  MediaId m_language;
 
   std::map<std::string,std::string> m_graphDotOptions;
   std::map<std::string,std::string> m_nodeDotOptions;
