@@ -287,25 +287,8 @@ Options)");
     configDirs = configPath.split(LIMA_PATH_SEPARATOR);
   }
 
-
-  bool udInLangs = false;
-  bool oneUdLangInLangs = false;
-  for (const auto& lang: languages)
-  {
-    if (lang == "ud")
-    {
-      udInLangs = true;
-      break;
-    }
-    if (lang.rfind("ud-", 0) == 0)
-    {
-      oneUdLangInLangs = true;
-    }
-  }
-  if (!udInLangs and oneUdLangInLangs)
-  {
-    languages.push_back("ud");
-  }
+  // A ud-<lang> media is self-contained: the ud media is not initialized with
+  // it (its pipelines would load a second set of models)
   std::deque<std::string> langs(languages.size());
   std::copy(languages.begin(), languages.end(), langs.begin());
   std::set<std::string> dumpers;
