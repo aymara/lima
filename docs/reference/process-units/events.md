@@ -60,6 +60,12 @@ born:<Person.PERSON> *{0-2}::Event.EVENT:
 =<ClearEventTemplate()
 ```
 
+The configuration groups below are *added* to copies of the installed
+`lima-lp-ud-eng.xml` and `lima-analysis.xml`, put in your own configuration
+directory: a file found there replaces the installed file of the same name as
+a whole (see [search paths](../../usage/configuration.md#search-paths)), so a
+file holding only these groups would lose the `deepud` pipelines.
+
 In the `Resources` module of `lima-lp-ud-eng.xml`, the template definition and
 the compiled rules:
 
@@ -217,7 +223,7 @@ removes the templates that lack a mandatory element.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `eventTemplate` | param | the name of the `EventTemplateDefinition` resource. Required: the unit cannot be initialized without it |
+| `eventTemplate` | param | the name of the `EventTemplateDefinition` resource. Required: without it, or if the resource does not exist, an error is logged and LIMA crashes when initializing the unit |
 | `mandatoryElements` | list | the roles a template must have to be kept |
 | `optionalMention` | param | `true`: the role of the `templateMention` is not mandatory (by default, it is) |
 | `maxCharCompatibleEvents` | param | the maximum distance, in characters, between two merged templates (default 200) |
@@ -245,7 +251,9 @@ removes the templates that lack a mandatory element.
 **Class:** EventTemplateDataDumper
 
 **Role:** writes the event templates in a binary format, read by the
-`EventHandler` handler (`analyzeText -d event`). It is a
+`EventHandler` handler, which gives them to the client program with
+`getEvents()` (`analyzeText -d event` creates this handler but does not print
+its events). It is a
 [dumper](dumpers.md#abstracttextualanalysisdumper).
 
 **Inputs:**
