@@ -52,7 +52,6 @@ FeatureExtractorFactory<FeatureProperty> FeaturePropertyFactory(FeatureProperty_
 FeatureExtractorFactory<FeatureTstatus> FeatureTstatusFactory(FeatureTstatus_ID);
 FeatureExtractorFactory<FeatureSpecificEntity> FeatureSpecificEntityFactory(FeatureSpecificEntity_ID);
 FeatureExtractorFactory<FeatureLemmaSpecificEntity> FeatureLemmaSpecificEntityFactory(FeatureLemmaSpecificEntity_ID);
-FeatureExtractorFactory<FeatureStoredData> FeatureStoredDataFactory(FeatureStoredData_ID);
 
 //***********************************************************************
 // Feature list
@@ -316,27 +315,6 @@ getValue(const LinguisticAnalysisStructure::AnalysisGraph* graph,
   }
   
   return mxvalue;
-}
-
-//***********************************************************************
-FeatureStoredData::FeatureStoredData(MediaId language, const std::string& complement):
-AbstractFeatureExtractor(language,complement)
-{
-}
-
-std::string FeatureStoredData::
-getValue(const LinguisticAnalysisStructure::AnalysisGraph* graph, 
-         LinguisticGraphVertex v,
-         AnalysisContent &analysis) const
-{
-  LIMA_UNUSED(analysis)
-  Token* token=get(vertex_token,*(graph->getGraph()),v);
-  if (token==0) {
-    return "";
-  }
-  ostringstream oss;
-  oss << token->position() ;
-  return oss.str();
 }
 
 } // end namespace
