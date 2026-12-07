@@ -806,6 +806,17 @@ bool Automaton::testFromState(const Tstate firstState,
   vector<uint64_t> backtrackDepth;
   backtrackDepth.push_back(0);
 
+  // The constraint checklist at each branching point of backtrackDepth: a
+  // backtrack restores it, so that a path does not compare with the values
+  // stored on an abandoned one (e.g. by an optional element matched there and
+  // absent from this path) (#23). Only for the rules with constraints.
+  const bool hasConstraints = !checkList.empty();
+  const ConstraintCheckList initialCheckList = checkList;
+  vector<ConstraintCheckList> checkListAtBranch;
+  if (hasConstraints) {
+    checkListAtBranch.push_back(initialCheckList);
+  }
+
 // #ifdef DEBUG_LP
 //   LDEBUG << "before while (S size: " << S.size() << ")";
 //   LDEBUG << "S: " << S;
@@ -867,8 +878,15 @@ bool Automaton::testFromState(const Tstate firstState,
         currentMatch.popBackVertex();
       }
       backtrackDepth.pop_back();
+      if (hasConstraints) {
+        checkList = checkListAtBranch.back();
+        checkListAtBranch.pop_back();
+      }
       if (backtrackDepth.empty()) { // came back to start point
         backtrackDepth.push_back(0);
+        if (hasConstraints) {
+          checkListAtBranch.push_back(initialCheckList);
+        }
       }
       backtrack=false;
 
@@ -887,6 +905,16 @@ bool Automaton::testFromState(const Tstate firstState,
 //     if (lastTransitionWithThisVertex)
 //       LDEBUG << "=> is last transition for vertex " << vertex << " depth == " << backtrackDepth.back();
 #endif
+
+    // The checklist before the constraints of this transition: restored if
+    // they fail (one may have stored a value before), saved if this vertex
+    // is a branching point
+    ConstraintCheckList checkListBefore;
+    const bool keepCheckList = hasConstraints
+        && (!lastTransitionWithThisVertex || trans->numberOfConstraints() > 0);
+    if (keepCheckList) {
+      checkListBefore = checkList;
+    }
 
     //if (trans->match(graph,vertex,analysis,checkList)) {
     // TODO: call checkConstraints for every vertex in the deque?
@@ -914,6 +942,9 @@ bool Automaton::testFromState(const Tstate firstState,
         // will have to come back to this branching point
         // take size of multi-terms matching into account for backtrack depth (from GazeteerTransition)
         backtrackDepth.push_back(dffsPos.first.size());
+        if (hasConstraints) {
+          checkListAtBranch.push_back(std::move(checkListBefore));
+        }
       }
       else {
         backtrackDepth.back()+=dffsPos.first.size();
@@ -970,8 +1001,13 @@ bool Automaton::testFromState(const Tstate firstState,
         backtrack=true;
       }
     }
-    else if (lastTransitionWithThisVertex) {
-      backtrack=true;
+    else {
+      if (keepCheckList) {
+        checkList = std::move(checkListBefore);
+      }
+      if (lastTransitionWithThisVertex) {
+        backtrack=true;
+      }
     }
   }
 
