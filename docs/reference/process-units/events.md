@@ -165,7 +165,7 @@ person and one with the place.
     ```
 
     Then put `birth.bin` in an `Events` directory of a
-    [resources directory](../../usage/configuration.md#search-paths).
+    [resources directory](../../usage/configuration.md#resources).
 
 ### EventTemplateDefinition
 
