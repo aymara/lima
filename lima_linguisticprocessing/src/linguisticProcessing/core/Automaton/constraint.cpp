@@ -197,11 +197,13 @@ checkConstraint(const AnalysisGraph& graph,
   if (compare) {
     if (firstVertex == ConstraintCheckListElement::novalue ||
         secondVertex == ConstraintCheckListElement::novalue) {
-      success=false;
+      // The element matched first stored no value: it is an absent optional
+      // element. The constraint is ignored, negative or not, as it is when
+      // the absent element is the one matched second (its transition, which
+      // compares, is not taken) (#23)
+      return true;
     }
-    else {
-      success=(*m_functionAddr)(graph,firstVertex,secondVertex,analysis);
-    }
+    success=(*m_functionAddr)(graph,firstVertex,secondVertex,analysis);
   }
 
 //  LDEBUG << " -> " << success << " => "

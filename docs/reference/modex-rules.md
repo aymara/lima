@@ -294,14 +294,33 @@ context (`right.head` would be `right.4`, the fourth element of the right contex
 The names are shared by all the sub-automatons of the rules file: if two of them
 define the same name, the first definition is used.
 
-A constraint return true if and only if:
-  * its element(s) is/are found;
-  * its function returns true.
+A constraint holds if its function returns true for its element(s), and a
+negative constraint (`+!Constraint(...)`) if it returns false.
 
-This means that a constraint will return false if refering to an absent optional element. For example, the following rule will **not** match the text `a c`:
+A constraint on an optional element that is absent from the match is ignored:
+it holds, negative or not, and its function is not called. For example, the
+following rule matches `c a` as well as `b c a`:
 
     a:b? c::TYPE:
     +Constraint(left.1,"value")
+    +OtherConstraint(left.1,left.2)
+
+When the optional element is present, the constraints on it are checked. If one
+of them fails, the element is not part of the match: here, the rule matches
+`c a` within `b c a` (without `b`), as it would if `b` were absent. A constraint
+whose function has an effect (as `CreateRelationBetween`) does not have it when
+one of its elements is absent.
+
+!!! note "Rules written for LIMA 3.2 and before"
+    A binary constraint on an absent optional element was ignored only when this
+    element came after the other one in the order the automaton matches them
+    (the trigger, then the right context from left to right, then the left
+    context from right to left). Otherwise, the rule did not match
+    ([#23](https://github.com/aymara/lima/issues/23)). Unary constraints and
+    constraints with the trigger were already ignored on an absent element.
+    Besides, a constraint could compare with an element matched on a path the
+    automaton had abandoned: in `a::b? c:`, with a constraint on `right.1` and
+    `right.2`, `b` matched and then rejected was still compared with `c`.
 
 The actions are defined following the constraints (or in the following lines) by a `=` followed by a `>` or `<` sign and the function name.
 * `=>DoSomething()` indicates that the _DoSomething_ action will be executed in case of successful matching of the rule;

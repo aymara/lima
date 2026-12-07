@@ -40,6 +40,8 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include <QtCore/QCoreApplication>
@@ -651,6 +653,79 @@ void LimaAnalyzerTest0::test_rules_event_template_elements() {
          pos = result.find("role=\"a\"", pos + 1))
         ++nbA;
     QCOMPARE(nbA, size_t(1));
+}
+
+// Issue #23: a constraint on an absent optional element is ignored. The
+// element of a binary constraint matched first stores its vertex, the other
+// one compares with it: when the first one was an absent optional element,
+// the comparison failed, so the rule did not match. NoSpaceWith holds for two
+// adjacent tokens.
+void LimaAnalyzerTest0::test_rules_absent_optional_constraint() {
+    LimaAnalyzer lima("ud-eng", "deepud", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error || lima.analyzeText("Python.").empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    lima.error = false;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto rules = writeFile(dir, "optional.rules",
+        "set encoding=utf8\nusing groups RulesOptional\n"
+        "set defaultAction=>CreateSpecificEntity()\n"
+        // right context: the optional element is matched first
+        "yak::$PUNCT? dog:RulesOptional.RIGHT:\n"
+        "+NoSpaceWith(right.1,right.2)\n"
+        // left context, matched from the trigger: the optional element too
+        "emu:dog $PUNCT?::RulesOptional.LEFT:\n"
+        "+NoSpaceWith(left.1,left.2)\n"
+        // the optional element is matched, then the path fails: the path
+        // without it must not compare with the vertex it stored
+        "gnu::$PUNCT? $PUNCT:RulesOptional.STALE:\n"
+        "+NoSpaceWith(right.1,right.2)\n");
+    auto bin = dir.filePath("optional.bin").toStdString();
+    QVERIFY(lima.addEntityType("RulesOptional", "RIGHT"));
+    QVERIFY(lima.addEntityType("RulesOptional", "LEFT"));
+    QVERIFY(lima.addEntityType("RulesOptional", "STALE"));
+    QVERIFY2(lima.compileRules("ud-eng", rules, bin), lima.errorMessage.c_str());
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesOptionalMicros",
+        "class": "SpecificEntitiesMicros", "RulesOptional.RIGHT": ["PROPN"],
+        "RulesOptional.LEFT": ["PROPN"], "RulesOptional.STALE": ["PROPN"]})"));
+    QVERIFY(lima.addResource("ud-eng", R"({"name": "RulesOptionalRules",
+        "class": "AutomatonRecognizer", "rules": ""})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesOptionalRecognition",
+        "class": "ApplyRecognizer", "automaton": "RulesOptionalRules",
+        "applyOnGraph": "PosGraph", "useSentenceBounds": "no"})"));
+    QVERIFY(lima.addProcessUnit("ud-eng", R"({"name": "RulesOptionalPipeline",
+        "class": "ProcessUnitPipeline", "processUnitSequence": ["RnnTokenizer",
+        "RnnTokensAnalyzer", "RnnDependencyParser", "RulesOptionalRecognition",
+        "conllDumper"]})"));
+    QVERIFY2(lima.addPipeline("deepud-optional", "ud-eng", "RulesOptionalPipeline"),
+             lima.errorMessage.c_str());
+    QVERIFY2(lima.loadRecognizerRules("ud-eng", "RulesOptionalRules", bin),
+             lima.errorMessage.c_str());
+
+    auto found = [&lima](const std::string& text, const std::string& type) {
+        auto result = lima.analyzeText(text, "ud-eng", "deepud-optional");
+        return std::make_pair(
+            result.find("RulesOptional." + type) != std::string::npos, result);
+    };
+    // text, entity type, expected: absent (ignored constraint), present and
+    // satisfied, present and not satisfied (the element is not matched, and
+    // without it the rule does not match either)
+    const std::vector<std::tuple<std::string, std::string, bool>> cases = {
+        {"A yak dog runs.", "RIGHT", true},
+        {"A yak (dog runs.", "RIGHT", true},
+        {"A yak ( dog runs.", "RIGHT", false},
+        {"A dog emu runs.", "LEFT", true},
+        {"A dog( emu runs.", "LEFT", true},
+        {"A dog ( emu runs.", "LEFT", false},
+        {"A gnu ( ) runs.", "STALE", true},
+    };
+    for (const auto& [text, type, expected] : cases) {
+        auto [isFound, result] = found(text, type);
+        QVERIFY2(!lima.error, lima.errorMessage.c_str());
+        QVERIFY2(isFound == expected,
+                 (text + (expected ? ": no " : ": unexpected ") + type
+                  + " entity\n" + result).c_str());
+    }
 }
 
 // CoNLL-U input for the deepud-pretok pipelines: one sentence by list of
