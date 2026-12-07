@@ -31,6 +31,14 @@ on:
         - all
         default: factoryia
 
+# A new push to master cancels this workflow's run of an older one (as the macOS
+# and Windows builds do): superseded runs held most of the organization's 20
+# concurrent jobs (GitHub Free), other repositories' jobs waiting behind them.
+# Tags, pull requests and manual runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+
 env:
   # Use docker.io for Docker Hub if empty
   REGISTRY: ghcr.io
