@@ -64,6 +64,29 @@ inline QByteArray compileRules(const QString& rules, const QString& outputDir)
   return file.readAll();
 }
 
+// Compiles the rules file tests/src/rules/<rules> into <outputDir>/<rules>.bin
+// and returns the exit code of compile-rules (-1 if it did not finish), with
+// its error output in <errors>.
+inline int compileRulesWithErrors(const QString& rules, const QString& outputDir,
+                                  QString& errors)
+{
+  auto rulesDir = qEnvironmentVariable("RULES_DIR");
+  QProcess process;
+  process.setProgram(compileRulesProgram());
+  process.setArguments(compileRulesConfigArguments()
+                       << "-o" + QDir(outputDir).filePath(rules + ".bin")
+                       << QDir(rulesDir).filePath(rules));
+  process.start();
+  if (!process.waitForFinished(120000)
+      || process.exitStatus() != QProcess::NormalExit)
+  {
+    errors = process.errorString();
+    return -1;
+  }
+  errors = QString::fromUtf8(process.readAllStandardError());
+  return process.exitCode();
+}
+
 // Compiles the rules file tests/src/rules/<rules> and returns, for the
 // transitions that carry a constraint, the capture <capture> of
 // 'right.3'#wordT:'6'+[ (1: the transition id, used by the actions with an

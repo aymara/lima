@@ -1,0 +1,12 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+use subautomatons shared-pair.sub
+# Pair is defined in shared-pair.sub as in subautomaton-named.rules: the
+# compiled rules are the same
+
+
+petit::%Pair:A:
++LengthInInterval(right.1.head,"1,5")

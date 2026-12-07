@@ -1,0 +1,7 @@
+# Sub-automatons shared by several rules files (issue #42), used with
+# "use subautomatons shared-pair.sub"
+
+define subautomaton Pair {
+ pattern=grand chien
+ head=2
+}

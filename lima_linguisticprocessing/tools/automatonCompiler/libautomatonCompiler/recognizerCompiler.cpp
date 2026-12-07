@@ -72,24 +72,39 @@ Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_DEFINE_TYPE, (QLatin1String("define
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_DEFINE_SUBAUTOMATON, (QLatin1String("define subautomaton ")));
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_SUBAUTOMATON_PATTERN, (QLatin1String("pattern")));
 Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_SUBAUTOMATON_INDEX, (QLatin1String("index ")));
+// sub-automatons defined in external files, shared by several rules files:
+// use subautomatons file1,file2 (issue #42)
+Q_GLOBAL_STATIC_WITH_ARGS(LimaString, STRING_USE_SUBAUTOMATONS, (QLatin1String("use subautomatons ")));
 
 
 
 //************************************************************
 // constructors and destructors
-RecognizerCompiler::RecognizerCompiler(const std::string& filename):
+RecognizerCompiler::RecognizerCompiler(const std::string& filename,
+                                       const RecognizerCompiler* parent):
 m_defaultAction(),
 m_activeEntityGroups(),
 m_lineNumber(0),
 m_filename(filename),
 m_currentLine(),
 m_stream(0),
-m_nbRule(0)
+m_nbRule(0),
+m_includedFrom()
 {
   AUCLOGINIT;
   LDEBUG << "Opening recognizer compiler with file " << filename;
+  if (parent != nullptr) {
+    m_includedFrom = parent->m_includedFrom;
+    m_includedFrom.emplace_back(parent->m_filename, parent->m_lineNumber);
+  }
   m_stream=new ifstream(filename.c_str(), std::ifstream::binary);
   if (! m_stream || !m_stream->good()) {
+    delete m_stream;
+    m_stream = 0;
+    if (parent != nullptr) {
+      // the error is on the line of the parent that uses this file
+      parent->throwError("no file "+filename);
+    }
     LERROR << "Cannot open file [" << filename << "]";
     throw AutomatonCompilerException("no file "+filename);
   }
@@ -118,12 +133,15 @@ void RecognizerCompiler::buildRecognizer(Recognizer& reco,
   uint64_t tmpLineNumber=m_lineNumber;
 
   if (! filename.empty()) {
-    tmpStream=m_stream;
-    m_stream=new ifstream(filename.c_str(), std::ifstream::binary);
-    if (! m_stream || !m_stream->good()) {
-      LERROR << "Cannot open file [" << filename << "]";
-      throw AutomatonCompilerException("no file "+filename);
+    auto stream=new ifstream(filename.c_str(), std::ifstream::binary);
+    if (! stream->good()) {
+      delete stream;
+      // the error is on the include line of the current file
+      throwError("no file "+filename);
     }
+    tmpStream=m_stream;
+    m_stream=stream;
+    m_includedFrom.emplace_back(m_filename, m_lineNumber);
     m_filename=filename;
     m_lineNumber=0;
   }
@@ -248,6 +266,24 @@ void RecognizerCompiler::buildRecognizer(Recognizer& reco,
           s.mid(beginFilename,(nextFilename==-1)?nextFilename:nextFilename-beginFilename));
         searchFile(filename);
         buildRecognizer(reco, language, filename);
+        beginFilename=nextFilename+1;
+      } while (nextFilename != -1);
+
+      continue;
+    }
+
+    // check if must load sub-automatons from external files (before the
+    // gazeteers: this keyword begins like the one of the gazeteers)
+    if (s.indexOf(*STRING_USE_SUBAUTOMATONS) == 0) {
+      int
+        beginFilename=STRING_USE_SUBAUTOMATONS->size(),
+        nextFilename=0;
+      do {
+        nextFilename=findSpecialCharacter(s,CHAR_SEP_LISTFILENAME,beginFilename);
+        string filename=Common::Misc::limastring2utf8stdstring(
+          s.mid(beginFilename,(nextFilename==-1)?nextFilename:nextFilename-beginFilename).trimmed());
+        searchFile(filename);
+        readSubAutomatonsFile(filename,gazeteers,subAutomatons);
         beginFilename=nextFilename+1;
       } while (nextFilename != -1);
 
@@ -389,6 +425,9 @@ void RecognizerCompiler::buildRecognizer(Recognizer& reco,
                              m_filename,
                              m_lineNumber);
     }
+    catch (RecognizerCompilerException&) {
+      throw; // already located
+    }
     catch (AutomatonCompilerException& e) {
       throwError(e.what(),m_currentLine);
     }
@@ -428,6 +467,7 @@ void RecognizerCompiler::buildRecognizer(Recognizer& reco,
     m_stream=tmpStream;
     m_filename=tmpFilename;
     m_lineNumber=tmpLineNumber;
+    m_includedFrom.pop_back();
   }
 
   // Lima::TimeUtilsController* ctrl3  = new Lima::TimeUtilsController("initializeSearchStructure", true);
@@ -460,6 +500,11 @@ readSubAutomaton(const LimaString& line,
   LimaString s;
   while (!endOfSubAutomaton) {
     readline(s);
+    if (s.isEmpty() && endOfFile()) {
+      throwError("definition of sub-automaton not terminated by "
+                 + Common::Misc::limastring2utf8stdstring(LimaString(CHAR_SUBAUTOMATON_END))
+                 + " at the beginning of a line", line);
+    }
     int i=s.indexOf(CHAR_SUBAUTOMATON_END);
     // ending sign "}" should be on beginning of line: easier
     // to distinguish from cardinality signs
@@ -500,8 +545,55 @@ readSubAutomaton(const LimaString& line,
   LDEBUG << "read sub automaton " << sub;
 #endif
 
-  sub.buildAutomatonString(gazeteers,subAutomatons);
+  for (const auto& other: subAutomatons) {
+    if (other.getName() == sub.getName()) {
+      // the references to a sub-automaton use its first definition
+      printWarning("sub-automaton "
+                   + Common::Misc::limastring2utf8stdstring(sub.getName())
+                   + " already defined: second definition is ignored", line);
+      return;
+    }
+  }
+
+  try {
+    sub.buildAutomatonString(gazeteers,subAutomatons);
+  }
+  catch (RecognizerCompilerException&) {
+    throw; // already located
+  }
+  catch (AutomatonCompilerException& e) {
+    throwError(e.what(),line);
+  }
   subAutomatons.push_back(sub);
+}
+
+//**********************************************************************
+// read a file of sub-automatons shared by several rules files: it contains
+// only sub-automaton definitions (and comments). The definitions can use the
+// classes and the sub-automatons already known by the including file.
+//**********************************************************************
+void RecognizerCompiler::
+readSubAutomatonsFile(const std::string& filename,
+                      const std::vector<Gazeteer>& gazeteers,
+                      std::vector<SubAutomaton>& subAutomatons)
+{
+#ifdef DEBUG_LP
+  AUCLOGINIT;
+  LDEBUG << "reading sub-automatons file: " << filename;
+#endif
+  RecognizerCompiler reco(filename, this);
+  LimaString s;
+  while (! reco.endOfFile()) {
+    reco.readline(s);
+    if (s.trimmed().isEmpty()) { continue; } // skip blank lines
+    if (s[0] == CHAR_COMMENT) { continue; } // skip comments
+    if (s.indexOf(*STRING_DEFINE_SUBAUTOMATON)==0) {
+      reco.readSubAutomaton(s.mid(STRING_DEFINE_SUBAUTOMATON->size()),
+                            gazeteers,subAutomatons);
+      continue;
+    }
+    reco.throwError("a sub-automatons file can only contain sub-automaton definitions",s);
+  }
 }
 
 //**********************************************************************
@@ -569,6 +661,9 @@ addRuleWithGazeteerTrigger(const LimaString& gazeteerName,
                            m_activeEntityGroups,
                            m_filename,
                            m_lineNumber);
+  }
+  catch (RecognizerCompilerException&) {
+    throw; // already located
   }
   catch (AutomatonCompilerException& e) {
     throwError(e.what(),m_currentLine);
@@ -659,8 +754,7 @@ void RecognizerCompiler::readline(LimaString& line) {
   }
   catch (exception& e) {
     ostringstream oss;
-    oss <<  "file " << m_filename << ",line "
-        << m_lineNumber << ": " << e.what();
+    oss << location() << ": " << e.what();
     AUCLOGINIT;
     LERROR << "Recognizer compiler Error: " << oss.str();
     throw RecognizerCompilerException(oss.str());
@@ -684,7 +778,7 @@ void RecognizerCompiler::readGazeteers(const std::string& filename,
 #ifdef DEBUG_LP
   LDEBUG << "reading gazeteer file: " << filename;
 #endif
-  RecognizerCompiler reco(filename);
+  RecognizerCompiler reco(filename, this);
   while (! reco.endOfFile()) {
     Gazeteer g;
     try
@@ -932,17 +1026,25 @@ parseTypeDefinition(const LimaString& str,
   attributes.push_back(Misc::limastring2utf8stdstring(str.mid(offset)));
 }
 
+std::string RecognizerCompiler::location() const {
+  ostringstream oss;
+  oss << "file " << m_filename << ", line " << m_lineNumber;
+  for (auto it=m_includedFrom.rbegin(); it!=m_includedFrom.rend(); it++) {
+    oss << ", included from file " << it->first << ", line " << it->second;
+  }
+  return oss.str();
+}
+
 void RecognizerCompiler::
 throwError(const std::string& error,
            const LimaString& ruleString) const {
   AUCLOGINIT;
-  LERROR << "Error file " << m_filename
-         << ", line " << m_lineNumber
-         << ": " << error;
+  auto message = location() + ": " + error;
+  LERROR << ("Error " + message);
   if (! ruleString.isEmpty()) {
     LERROR << "in rule: " << ruleString;
   }
-  throw AutomatonCompilerException(error);
+  throw RecognizerCompilerException(message);
 }
 
 void RecognizerCompiler::
@@ -950,9 +1052,7 @@ printWarning(const std::string& error,
              const LimaString& ruleString) const {
   AUCLOGINIT;
   // print warnings in LERROR, because they should not be missed !
-  LERROR << "Warning file " << m_filename
-        << ", line " << m_lineNumber
-        << ": " << error;
+  LERROR << ("Warning " + location() + ": " + error);
   if (! ruleString.isEmpty()) {
     LERROR << "in rule: " << ruleString;
   }

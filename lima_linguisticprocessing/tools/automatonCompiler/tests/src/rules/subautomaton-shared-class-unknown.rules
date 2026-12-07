@@ -1,0 +1,9 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+use subautomatons shared-class.sub
+@Grand=(grand)
+
+petit::%Pair:A:
