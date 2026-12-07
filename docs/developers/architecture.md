@@ -75,6 +75,11 @@ Pipelines and module wiring are defined in XML, in
 `deepud-pretok` and `deeplima` pipelines; the `*-modex.xml` files define
 rule-based modules). To change which steps run or in which order, edit the
 configuration, not the C++. See [Configuration files](../reference/configuration-files.md).
+A program can also build pipelines at run time with `LimaAnalyzer`
+(`lima.h`): `createPipeline` creates an empty one and `addPipelineUnit`
+appends units, given as JSON objects with the content of a configuration
+group (e.g. `{"name": "conllDumper", "class": "ConllDumper", "handler":
+"simpleStreamHandler"}`).
 
 ## Linguistic data
 
