@@ -62,6 +62,29 @@ void ProcessUnitPipeline<ProcessUnit>::push_back(std::shared_ptr<ProcessUnit> pu
 }
 
 template <typename ProcessUnit>
+std::size_t ProcessUnitPipeline<ProcessUnit>::remove(const std::string& unitId)
+{
+  PROCESSUNITFRAMEWORKLOGINIT;
+  LINFO << "remove unit '" << unitId.c_str() << "' from pipeline '"
+        << this->getId().c_str() << "'";
+  auto size = m_processUnitSequence.size();
+  m_processUnitSequence.remove_if([&unitId](const std::shared_ptr<ProcessUnit>& pu)
+                                  { return pu->getId() == unitId; });
+  return size - m_processUnitSequence.size();
+}
+
+template <typename ProcessUnit>
+std::vector<std::string> ProcessUnitPipeline<ProcessUnit>::unitIds() const
+{
+  std::vector<std::string> ids;
+  for (const auto& pu: m_processUnitSequence)
+  {
+    ids.push_back(pu->getId());
+  }
+  return ids;
+}
+
+template <typename ProcessUnit>
 LimaStatusCode ProcessUnitPipeline<ProcessUnit>::process(
     AnalysisContent& analysis) const
 {

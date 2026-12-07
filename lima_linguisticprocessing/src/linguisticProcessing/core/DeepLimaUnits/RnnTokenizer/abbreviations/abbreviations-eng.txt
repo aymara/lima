@@ -1,0 +1,24 @@
+# Abbreviations that never end a sentence, with their period, one per line.
+# The RnnTokenizer merges them when the segmenter splits off their period, and
+# joins a sentence it ends to the next one (aymara/lima#235). Keep out those
+# that may end a sentence: "St." (Street), "Jr.", "etc.", "U.S."...
+Mr.
+Mrs.
+Ms.
+Messrs.
+Mmes.
+Dr.
+Prof.
+Rev.
+Hon.
+Gen.
+Sen.
+Rep.
+Gov.
+Pres.
+Capt.
+Col.
+Lt.
+Sgt.
+Cpl.
+Adm.

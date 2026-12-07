@@ -35,6 +35,8 @@ SET(lima-lp-automaton_LIB_SRCS
    constraintFunctionFactory.cpp
    constraintFunctionManager.cpp
    basicConstraintFunctions.cpp
+   pythonConstraintFunctions.cpp
+   pythonRuntime.cpp
    automatonReaderWriter.cpp
    automatonCommon.cpp
    searchGraph.cpp
@@ -52,6 +54,8 @@ target_link_libraries(lima-lp-automaton
   lima-lp-linguisticanalysisstructure
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
+  lima-common-tools
+  ${CMAKE_DL_LIBS}
 )
 
 set_target_properties(lima-lp-automaton PROPERTIES VERSION ${LIMA_LP_LIB_VERSION} SOVERSION ${LIMA_LP_LIB_SOVERSION})
@@ -64,6 +68,7 @@ install(TARGETS lima-lp-automaton DESTINATION ${LIB_INSTALL_DIR}
 install(FILES
     AutomatonExport.h
     constraintFunction.h
+    pythonConstraintFunctions.h
     transition.h
     rule.h
     transitionSearchStructure.h

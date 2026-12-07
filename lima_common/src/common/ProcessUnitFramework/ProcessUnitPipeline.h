@@ -13,6 +13,8 @@
 #include "common/ProcessUnitFramework/AnalysisContent.h"
 #include <list>
 #include <set>
+#include <string>
+#include <vector>
 
 namespace Lima
 {
@@ -64,6 +66,16 @@ public:
     typename ProcessUnit::Manager* manager);
 
   void push_back(std::shared_ptr<ProcessUnit> pu);
+
+  /**
+   * @brief Removes from the pipeline the process units of id unitId (the
+   * units of its sub-pipelines are kept).
+   * @return the number of units removed (0 if the pipeline has no such unit)
+   */
+  std::size_t remove(const std::string& unitId);
+
+  /** The ids of the process units of the pipeline, in their order */
+  std::vector<std::string> unitIds() const;
 
 private:
   void debugPrintInactiveUnits() const;

@@ -129,6 +129,16 @@ void LimaAnalyzerTestForgedPipeline::test_forged_pipeline()
     auto result = lima.analyzeText("This is a text on 02/05/2022.", "ud", "empty");
     qDebug() << "LimaAnalyzerTestForgedPipeline::test_forged_pipeline result:" << Qt::endl << result;
     QVERIFY(!lima.error);
+    QVERIFY(!result.empty());
+
+    // Without its dumper (#171), the pipeline analyzes but writes nothing
+    QVERIFY2(lima.removePipelineUnit("empty", "ud", "conllDumper"),
+             lima.errorMessage.c_str());
+    QCOMPARE(lima.pipelineUnits("empty", "ud"),
+             std::vector<std::string>({"RnnTokenizer", "RnnTokensAnalyzer"}));
+    result = lima.analyzeText("This is a text on 02/05/2022.", "ud", "empty");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(result.empty(), result.c_str());
 }
 
 namespace

@@ -58,6 +58,16 @@ const QByteArray packageConfig = R"(<?xml version='1.0' encoding='UTF-8'?>
 </modulesConfig>
 )";
 
+// The Python functions of the rules, in the package directory (#251)
+const QByteArray packageActions = R"(
+def is_gizmo(token):
+    return token.text.startswith("gizmo")
+
+
+def mark(match):
+    match.features["origin"] = "python-" + match.tokens[0].lemma
+)";
+
 const std::string text = "We bought a gizmotron yesterday.";
 const std::string meta = "udlang:eng-UD_English-EWT";
 }
@@ -91,8 +101,14 @@ void LimaAnalyzerTestModexPackage::test_package_pipeline()
   QVERIFY(rules.open(QIODevice::WriteOnly));
   rules.write("set encoding=utf8\nusing groups PKGTEST\n"
               "set defaultAction=>CreateSpecificEntity()\n"
-              "gizmotron:::PKGTEST.THING:\n");
+              "gizmotron:::PKGTEST.THING:\n"
+              "+PythonConstraint(trigger.1,\"modexpackagetest_actions:is_gizmo\")\n"
+              "=>PythonAction(\"modexpackagetest_actions:mark\")\n");
   rules.close();
+  QFile actions(package + "/modexpackagetest_actions.py");
+  QVERIFY(actions.open(QIODevice::WriteOnly));
+  actions.write(packageActions);
+  actions.close();
   qunsetenv("LIMA_MODEX");
   {
     LimaAnalyzer compiler("ud", "empty", "");
@@ -114,6 +130,9 @@ void LimaAnalyzerTestModexPackage::test_package_pipeline()
     auto result = lima.analyzeText(text, "ud", "deepud-pkgtest", meta);
     QVERIFY2(!lima.error, lima.errorMessage.c_str());
     QVERIFY2(result.find("NE=B-PKGTEST.THING") != std::string::npos,
+             result.c_str());
+    // The Python functions of the package are found and set a feature
+    QVERIFY2(result.find("NE-origin=python-gizmotron") != std::string::npos,
              result.c_str());
 
     // The pipelines of LIMA are not changed

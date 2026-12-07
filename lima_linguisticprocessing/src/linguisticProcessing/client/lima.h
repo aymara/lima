@@ -98,6 +98,20 @@ public:
                        const std::string& media,
                        const std::string& jsonGroupString);
 
+  /** Removes from the pipeline of the media its process units named unit,
+   * from the configuration or added by addPipelineUnit (the units of its
+   * sub-pipelines are kept). As for addPipelineUnit, the pipeline is shared
+   * by the analyzers of the media of the process: they all go without the
+   * unit from the next analysis. An error if the pipeline has no such unit. */
+  bool removePipelineUnit(const std::string& pipeline,
+                          const std::string& media,
+                          const std::string& unit);
+
+  /** The names of the process units of the pipeline of the media, in their
+   * order (empty, with an error, if there is no such pipeline) */
+  std::vector<std::string> pipelineUnits(const std::string& pipeline,
+                                         const std::string& media);
+
   /** Adds to the resources of the media the one defined by the group json
    * string, as in addPipelineUnit (e.g. {"name": "MyRules", "class":
    * "AutomatonRecognizer", "rules": ""}). It is created when first used. A
