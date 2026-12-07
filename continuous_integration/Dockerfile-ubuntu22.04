@@ -100,12 +100,16 @@ RUN ninja && ninja install && DESTDIR=/staging ninja install
 #    arch-independent and already installed; the Qt GUI gains nothing from AVX2, so
 #    both are skipped here to halve the extra build. Mirror the resulting shared
 #    libraries into /usr/.../glibc-hwcaps/x86-64-v3/ for the loader to auto-select.
-RUN mkdir -p /src/lima/build-v3 && cd /src/lima/build-v3 \
+#    HWCAPS_V3=no skips it (pull requests: their image is never pushed, and the
+#    baseline build is enough to check that the code builds and passes the tests).
+ARG HWCAPS_V3="yes"
+RUN if [ "$HWCAPS_V3" != "yes" ]; then echo "x86-64-v3 build skipped"; else \
+    mkdir -p /src/lima/build-v3 && cd /src/lima/build-v3 \
     && cmake -G Ninja -DWITH_LIMA_RESOURCES:BOOL=OFF -DCMAKE_INSTALL_PREFIX:PATH=/opt/lima-v3 -DCMAKE_BUILD_TYPE:STRING=Release -DLIMA_VERSION_RELEASE:STRING="$(cat /src/lima/release)" -DSHORTEN_POR_CORPUS_FOR_SVMLEARN:BOOL=ON -DCTEST_OUTPUT_ON_FAILURE=ON -DTORCH_CUDA_ARCH_LIST=6.1 -DCMAKE_PREFIX_PATH=/src/lima/extern/libtorch -DWITH_DEBUG_MESSAGES=ON -DWITH_ARCH=OFF -DLIMA_ARCH_FLAGS="-march=x86-64-v3" -DWITH_ASAN=OFF -DWITH_GUI=OFF .. \
     && ninja && ninja install \
     && bash /src/lima/continuous_integration/populate-hwcaps.sh /opt/lima-v3 /usr x86-64-v3 \
     && bash /src/lima/continuous_integration/populate-hwcaps.sh /opt/lima-v3 /staging/usr x86-64-v3 \
-    && rm -rf /opt/lima-v3 /src/lima/build-v3
+    && rm -rf /opt/lima-v3 /src/lima/build-v3; fi
 
 # The deepud unit tests need models (the French default one, which
 # LimaAnalyzerTest0 names, and eng-UD_English-EWT, LimaAnalyzerTestForgedPipeline's): install them with LIMA's own lima_models.py, from
