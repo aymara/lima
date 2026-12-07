@@ -201,12 +201,11 @@ void LimaAnalyzerTestForgedPipeline::test_created_pipeline()
                                               QRegularExpression::MultilineOption)),
              result.c_str());
 
-    // The pipeline is shared by the analyzers of the process: another one
-    // runs it, and cannot create it again
-    LimaAnalyzer other("ud", "empty", "", "", "", "udlang:eng-UD_English-EWT");
-    QCOMPARE(other.analyzeText("This is a text.", "ud", "created"), result);
-    QVERIFY(!other.createPipeline("created", "ud"));
-    QVERIFY(other.errorMessage.find("already exists") != std::string::npos);
+    // The pipeline stays: it runs again, and cannot be created again
+    QCOMPARE(lima.analyzeText("This is a text.", "ud", "created"), result);
+    QVERIFY(!lima.createPipeline("created", "ud"));
+    QVERIFY(lima.errorMessage.find("already exists") != std::string::npos);
+    lima.error = false;
 }
 
 void LimaAnalyzerTestForgedPipeline::test_create_pipeline_errors()
