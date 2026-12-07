@@ -203,19 +203,6 @@ public:
                        AnalysisContent &) const override;
 };
 
-//--------------------------------------------------------
-#define FeatureStoredData_ID "storedData"
-class LIMA_ANALYSISDUMPERS_EXPORT FeatureStoredData : public AbstractFeatureExtractor
-{
-public:
-  FeatureStoredData(MediaId language, const std::string& complement="");
-  ~FeatureStoredData() {}
-
-  std::string getValue(const LinguisticAnalysisStructure::AnalysisGraph* graph,
-                       LinguisticGraphVertex v,
-                       AnalysisContent &) const override;
-};
-
 } // end namespace
 } // end namespace
 
