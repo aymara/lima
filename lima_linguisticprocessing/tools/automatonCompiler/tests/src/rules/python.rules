@@ -1,0 +1,10 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Constraints and actions in Python (#251): compiling needs no Python
+petit::chien:A:
++PythonConstraint(right.1,"pymodex_test:is_short")
++PythonConstraint(trigger.1,right.1,"pymodex_test:ordered")
+=>PythonAction("pymodex_test:normalize")

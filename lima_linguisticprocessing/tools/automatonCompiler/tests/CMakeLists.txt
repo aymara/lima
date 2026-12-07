@@ -187,3 +187,32 @@ add_test(
     LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
     $<TARGET_FILE:RegexUnitTest>
   )
+
+########### next test ###############
+
+# Issue #251: ModEx constraints and actions written in Python. The test embeds
+# a Python interpreter (skipped if no Python library is found).
+SET(PythonModexTest_SRCS
+   PythonModexTest.cpp
+)
+
+add_executable(PythonModexTest ${PythonModexTest_SRCS})
+
+target_include_directories(PythonModexTest PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../../src)
+
+target_link_libraries(PythonModexTest
+  lima-lp-automaton
+  Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+  NAME PythonModexTest
+  COMMAND  ${CMAKE_COMMAND} -E env
+    COMPILE_RULES=$<TARGET_FILE:compile-rules>
+    RULES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/rules
+    LIMA_CONF=${CMAKE_CURRENT_SOURCE_DIR}/src/conf${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/config${_lima_path_sep}${CMAKE_BINARY_DIR}/execEnv/lib
+    LIMA_RESOURCES=${CMAKE_BINARY_DIR}/execEnv/resources
+    PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/src/python
+    $<TARGET_FILE:PythonModexTest>
+  )
