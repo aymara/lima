@@ -179,7 +179,6 @@ Parameters |  |
 ```xml
     <group name="disambiguatedGraphXmlLogger" class="DisambiguatedGraphXmlLogger">
       <param key="outputSuffix" value=".disambiguated.xml"/>
-      <param key="dictionaryCode" value="dictionaryCode"/>
     </group>
 ```
 

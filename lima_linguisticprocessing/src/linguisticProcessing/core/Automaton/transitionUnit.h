@@ -42,7 +42,7 @@ typedef enum {
   T_TSTATUS,
   T_AND,
   T_SET,
-  T_DEACCENTUATED,
+  T_DEACCENTUATED, // no longer supported, kept for the numbering of the next types
   T_ENTITY,
   T_ENTITY_GROUP,
   T_GAZETEER,

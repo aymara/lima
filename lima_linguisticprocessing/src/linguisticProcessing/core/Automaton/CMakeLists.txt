@@ -31,7 +31,6 @@ SET(lima-lp-automaton_LIB_SRCS
    gazeteerTransition.cpp
    constraint.cpp
    recognizerMatch.cpp
-   deaccentuatedTransition.cpp
    regexTransition.cpp
    constraintFunctionFactory.cpp
    constraintFunctionManager.cpp
@@ -50,7 +49,6 @@ add_library(lima-lp-automaton SHARED
 ADD_DLL_TO_PATH(lima-lp-automaton)
 
 target_link_libraries(lima-lp-automaton
-  lima-lp-flattokenizer
   lima-lp-linguisticanalysisstructure
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
@@ -70,7 +68,6 @@ install(FILES
     rule.h
     transitionSearchStructure.h
     setTransition.h
-    deaccentuatedTransition.h
     regexTransition.h
     recognizer.h
     EntityFeatures.h

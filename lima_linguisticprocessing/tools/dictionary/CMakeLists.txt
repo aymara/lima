@@ -46,20 +46,22 @@ endif()
 
 ########### next target ###############
 
-SET(compile-dictionary_SRCS
-  compileDictionary.cpp
-  KeysLogger.cpp
-  DictionaryReader.cpp
-)
+if (WITH_LEGACY_PIPELINES)
+  SET(compile-dictionary_SRCS
+    compileDictionary.cpp
+    KeysLogger.cpp
+    DictionaryReader.cpp
+  )
 
-add_executable(compile-dictionary ${compile-dictionary_SRCS})
+  add_executable(compile-dictionary ${compile-dictionary_SRCS})
 
-target_link_libraries(compile-dictionary
-  lima-lp-flattokenizer
-)
+  target_link_libraries(compile-dictionary
+    lima-lp-flattokenizer
+  )
 
-install(TARGETS compile-dictionary DESTINATION bin
-  COMPONENT runtime)
+  install(TARGETS compile-dictionary DESTINATION bin
+    COMPONENT runtime)
+endif()
 
 
 ########### next target ###############

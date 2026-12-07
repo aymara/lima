@@ -144,7 +144,6 @@ target_link_libraries(analyzeXml
   lima-lp-propertycode
   lima-lp-specificentities
   lima-lp-syntacticanalysis
-  lima-lp-flattokenizer
   lima-common-xmlconfigurationfiles
 #   lima-xp-multimediadocumenthandler
   lima-lp-textsegmentation
@@ -214,7 +213,6 @@ target_link_libraries(readMultFile
   lima-lp-linguisticanalysisstructure
   lima-lp-corefsolver
   lima-lp-annotationgraph
-  lima-lp-flattokenizer
   ${QT_LIBRARIES}
   ${Boost_LIBRARIES}
 )

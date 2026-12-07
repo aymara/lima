@@ -4,6 +4,12 @@ Process units that split the input text into tokens and sentences.
 
 ## FlatTokenizer
 
+!!! note "Legacy pipelines only"
+    The rule-based tokenizer serves the deprecated legacy `eng`, `fre` and `por`
+    pipelines and is only built with `-DWITH_LEGACY_PIPELINES=ON` (see
+    [Pipelines](../../usage/pipelines.md)). The UD media tokenize with
+    `RnnTokenizer` or read CoNLL-U with `ConlluReader`.
+
 **Class:** FlatTokenizer
 
 **Role:**
