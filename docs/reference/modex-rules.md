@@ -314,13 +314,15 @@ one of its elements is absent.
 !!! note "Rules written for LIMA 3.2 and before"
     A binary constraint on an absent optional element was ignored only when this
     element came after the other one in the order the automaton matches them
-    (the trigger, then the right context from left to right, then the left
-    context from right to left). Otherwise, the rule did not match
+    (the trigger, then the left context from right to left, then the right
+    context from left to right). Otherwise, the rule did not match
     ([#23](https://github.com/aymara/lima/issues/23)). Unary constraints and
     constraints with the trigger were already ignored on an absent element.
     Besides, a constraint could compare with an element matched on a path the
     automaton had abandoned: in `a::b? c:`, with a constraint on `right.1` and
-    `right.2`, `b` matched and then rejected was still compared with `c`.
+    `right.2`, when the token after `a` could be `b` or `c` (as in
+    `a::$PUNCT? $PUNCT:` on `a ( )`), this token matched as `b`, then
+    rejected, was still compared with itself as `c`.
 
 The actions are defined following the constraints (or in the following lines) by a `=` followed by a `>` or `<` sign and the function name.
 * `=>DoSomething()` indicates that the _DoSomething_ action will be executed in case of successful matching of the rule;
