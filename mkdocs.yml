@@ -141,6 +141,7 @@ nav:
       - Pipelines: usage/pipelines.md
       - Output formats: usage/output-formats.md
       - Configuring LIMA: usage/configuration.md
+      - User dictionaries: usage/user-dictionaries.md
       - Graphical interface: usage/gui.md
   - Guides:
       - guides/index.md

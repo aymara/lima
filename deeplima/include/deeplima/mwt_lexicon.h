@@ -177,6 +177,42 @@ public:
     }
   }
 
+  /**
+   * Adds the dictionary entries of a user file (issue #274), in the format
+   * above (the count is not used), replacing the entries of the same
+   * surface. Rule lines are ignored and no seq2seq model is loaded. Returns
+   * the number of entries read.
+   */
+  size_t load_user(const std::string& fn)
+  {
+    std::ifstream f(fn);
+    if (!f.is_open())
+    {
+      throw std::runtime_error("MwtLexicon: can't open \"" + fn + "\"");
+    }
+    size_t loaded = 0;
+    std::string line;
+    while (std::getline(f, line))
+    {
+      if (!line.empty() && '\r' == line.back())
+      {
+        line.pop_back();
+      }
+      if (line.empty() || '#' == line[0])
+      {
+        continue;
+      }
+      const std::vector<std::string> fields = split(line);
+      if (fields.size() < 4 || fields[0].empty())
+      {
+        continue;
+      }
+      m_dict.insert_or_assign(fields[0], std::vector<std::string>(fields.begin() + 2, fields.end()));
+      ++loaded;
+    }
+    return loaded;
+  }
+
   size_t size() const
   {
     return m_dict.size();

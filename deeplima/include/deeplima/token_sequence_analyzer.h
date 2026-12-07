@@ -364,6 +364,7 @@ public:
       }
       // TODO replace value 128 below (max_input_word_len) by an optimizable parameter
       m_lemm.init(128, m_cls.get_output_str_dicts_names(), m_cls.get_output_str_dicts());
+      m_lemm_loaded = true;
 
       m_cls.register_handler([this](
                              std::shared_ptr< StdMatrix<uint8_t> > classes,
@@ -432,6 +433,92 @@ public:
 
   virtual ~TokenSequenceAnalyzer()
   {
+  }
+
+  /**
+   * Loads a user lemma dictionary (issue #274): its entries are checked
+   * before anything else (see lemmatize) and a later file replaces the
+   * entries of an earlier one. One entry per line, tab-separated:
+   *   form  UPOS FEATS  lemma    the exact UPOS and features (.dic format)
+   *   form  UPOS        lemma    any features
+   *   form  _           lemma    any part of speech
+   * Empty lines and lines starting with '#' are ignored. An entry whose UPOS
+   * or features the lemmatization model does not know is skipped with a
+   * warning. Returns the number of entries loaded.
+   */
+  size_t load_user_lemm_dict(const std::string& fn)
+  {
+    if (!m_lemm_loaded)
+    {
+      std::cerr << "load_user_lemm_dict: no lemmatization model, " << fn << " ignored" << std::endl;
+      return 0;
+    }
+    const morph_model::morph_model_t& mm = m_lemm.get_morph_model();
+    std::ifstream f(fn, std::ios::in);
+    if (!f)
+    {
+      throw std::runtime_error(std::string("load_user_lemm_dict failed to open file ") + fn);
+    }
+    size_t loaded = 0;
+    size_t line_num = 0;
+    std::string line;
+    while (std::getline(f, line))
+    {
+      ++line_num;
+      if (!line.empty() && '\r' == line.back())
+      {
+        line.pop_back();
+      }
+      if (line.empty() || '#' == line[0])
+      {
+        continue;
+      }
+      const std::vector<std::string> v = utils::split(line, '\t');
+      if (v.size() != 3 || v[0].empty() || v[2].empty())
+      {
+        std::cerr << fn << ":" << line_num << ": expected \"form<TAB>UPOS [FEATS]<TAB>lemma\", line skipped" << std::endl;
+        continue;
+      }
+      const StringIndex::idx_t form_idx = m_stridx.get_idx(v[0]);
+      const StringIndex::idx_t lemma_idx = m_stridx.get_idx(v[2]);
+      if ("_" == v[1] || v[1].empty())
+      {
+        m_user_lemm_form[form_idx] = lemma_idx;
+        ++loaded;
+        continue;
+      }
+      const std::vector<std::string> upos_feats = utils::split(v[1], ' ');
+      std::map<std::string, std::set<std::string>> feats;
+      bool ok = upos_feats.size() <= 2;
+      if (ok && upos_feats.size() == 2)
+      {
+        try
+        {
+          ok = deeplima::CoNLLU::CoNLLULine::parse_feats(upos_feats[1], feats);
+        }
+        catch (const std::logic_error&)
+        {
+          ok = false;
+        }
+      }
+      if (!ok || !mm.can_convert(upos_feats[0], feats))
+      {
+        std::cerr << fn << ":" << line_num << ": UPOS or features unknown to the lemmatization model, line skipped: "
+                  << line << std::endl;
+        continue;
+      }
+      if (upos_feats.size() == 1)
+      {
+        const morph_model::morph_feats_t upos(mm.get_upos_id(upos_feats[0]));
+        m_user_lemm_upos[lemm_cache_key_t(form_idx, upos)] = lemma_idx;
+      }
+      else
+      {
+        m_user_lemm_exact[lemm_cache_key_t(form_idx, mm.convert(upos_feats[0], feats))] = lemma_idx;
+      }
+      ++loaded;
+    }
+    return loaded;
   }
 
   virtual void register_handler(const output_callback_t fn) override
@@ -692,8 +779,40 @@ protected:
     }
   }
 
+  bool has_user_lemm() const
+  {
+    return !(m_user_lemm_exact.empty() && m_user_lemm_upos.empty() && m_user_lemm_form.empty());
+  }
+
+  // The user lemma of the word, if any: exact UPOS and features, then UPOS, then form
+  bool user_lemma(StringIndex::idx_t form_idx, const morph_model::morph_feats_t& feats,
+                  StringIndex::idx_t& lemma) const
+  {
+    const auto e = m_user_lemm_exact.find(lemm_cache_key_t(form_idx, feats));
+    if (m_user_lemm_exact.end() != e)
+    {
+      lemma = e->second;
+      return true;
+    }
+    const morph_model::morph_feats_t upos(m_lemm.get_morph_model().decode_upos(feats));
+    const auto u = m_user_lemm_upos.find(lemm_cache_key_t(form_idx, upos));
+    if (m_user_lemm_upos.end() != u)
+    {
+      lemma = u->second;
+      return true;
+    }
+    const auto f = m_user_lemm_form.find(form_idx);
+    if (m_user_lemm_form.end() != f)
+    {
+      lemma = f->second;
+      return true;
+    }
+    return false;
+  }
+
   /**
    * Lemmatizes buffer[0, end - offset). Per word, the first that applies:
+   *   0. the user dictionaries (load_user_lemm_dict);
    *   1. a UPOS the lemmatization model learned is always lemmatized as is;
    *   2. the dictionary (form, UPOS+FEATS), which also caches 6 and 7 below;
    *   3. at sentence start, the fixed-ini / lower-ini UPOS lists;
@@ -715,13 +834,17 @@ protected:
     for (size_t i = 0; i < end - offset; ++i)
     {
       const StringIndex::idx_t form_idx = buffer[i].m_form_idx;
+      const morph_model::morph_feats_t morph_feats_i = m_lemm.get_morph_feats(classes, i + offset);
+      if (has_user_lemm() && user_lemma(form_idx, morph_feats_i, lemm_buffer[i]))
+      {
+        continue;
+      }
       if (m_lemm.is_fixed(classes, i + offset))
       {
         lemm_buffer[i] = form_idx;
         continue;
       }
 
-      const morph_model::morph_feats_t morph_feats_i = m_lemm.get_morph_feats(classes, i + offset);
       const lemm_cache_key_t form_key(form_idx, morph_feats_i);
       const auto it = m_lemm_cache.find(form_key);
       if (m_lemm_cache.end() != it)
@@ -776,6 +899,13 @@ protected:
   std::shared_ptr< StdMatrix<uint8_t> > m_classes;
 
   std::unordered_map<lemm_cache_key_t, StringIndex::idx_t, lemm_cache_key_hash> m_lemm_cache;
+  bool m_lemm_loaded = false;
+
+  // User lemma dictionaries (load_user_lemm_dict): by form and UPOS+FEATS,
+  // by form and UPOS, by form
+  std::unordered_map<lemm_cache_key_t, StringIndex::idx_t, lemm_cache_key_hash> m_user_lemm_exact;
+  std::unordered_map<lemm_cache_key_t, StringIndex::idx_t, lemm_cache_key_hash> m_user_lemm_upos;
+  std::unordered_map<StringIndex::idx_t, StringIndex::idx_t> m_user_lemm_form;
 
   // The three caches below has been added to allow to force copying the
   // (possibly lowercased) token as lemma, for a fixed list of pos tags for a given language

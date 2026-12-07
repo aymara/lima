@@ -1083,4 +1083,75 @@ void LimaAnalyzerTest0::test_conll_sentence_ending_in_entity() {
     QCOMPARE(sentences[1], (std::vector<std::string>{"1 Il 2", "2 dort 0", "3 . 2"}));
 }
 
+namespace
+{
+/** Writes text to dir/path, creating its directories */
+bool writeResource(const QTemporaryDir& dir, const QString& path, const QByteArray& text)
+{
+  QFileInfo info(dir.filePath(path));
+  if (!QDir().mkpath(info.absolutePath()))
+    return false;
+  QFile file(info.absoluteFilePath());
+  if (!file.open(QIODevice::WriteOnly))
+    return false;
+  return file.write(text) == text.size();
+}
+}
+
+// User lemma dictionaries (#274): RnnLemmatizer/ud/user/<language>/*.dic of
+// a resources directory, checked before the model, the exact UPOS and
+// features first, then the UPOS, then the form; a later file wins
+void LimaAnalyzerTest0::test_user_lemma_dictionaries() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(writeResource(dir, "RnnLemmatizer/ud/user/eng/a.dic",
+        "# user lemmas\n"
+        "texts\tNOUN Number=Plur\ttext-exact\n"
+        "texts\tNOUN\ttext-upos\n"
+        "texts\t_\ttext-form\n"
+        "analyzes\tNOUN\tanalyze-noun\n"
+        "analyzes\tVERB\tanalyze-verb\n"
+        "Python\t_\tpython-a\n"
+        "Python\tNOTAUPOS\tskipped\n"
+        "not a valid line\n"));
+    QVERIFY(writeResource(dir, "RnnLemmatizer/ud/user/eng/b.dic",
+        "Python\t_\tpython-b\n"));
+    // Another language's files are not loaded
+    QVERIFY(writeResource(dir, "RnnLemmatizer/ud/user/fra/a.dic",
+        "texts\t_\ttext-fra\n"));
+
+    LimaAnalyzer analyzer("ud-eng", "deepud", "", "", dir.path().toStdString(),
+                          "udlang:eng-UD_English-MERGE");
+    if (analyzer.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = analyzer.analyzeText("Python analyzes texts.");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!analyzer.error, analyzer.errorMessage.c_str());
+    QVERIFY2(result.find("\ttexts\ttext-exact\tNOUN\t") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("\tanalyzes\tanalyze-verb\tVERB\t") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("\tPython\tpython-b\t") != std::string::npos, result.c_str());
+}
+
+// A user multiword token (#274) is expanded though the segmenter of the
+// English MERGE model, trained with multiword tokens, does not flag it
+void LimaAnalyzerTest0::test_user_mwt_dictionary() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(writeResource(dir, "RnnTokenizer/ud/user/eng/test.mwt",
+        "foobar\t1\tfoo\tbar\n"));
+
+    LimaAnalyzer analyzer("ud-eng", "deepud", "", "", dir.path().toStdString(),
+                          "udlang:eng-UD_English-MERGE");
+    if (analyzer.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = analyzer.analyzeText("Python likes foobar.");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!analyzer.error, analyzer.errorMessage.c_str());
+    QVERIFY2(result.find("\n3-4\tfoobar\t") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("\n3\tfoo\t") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("\n4\tbar\t") != std::string::npos, result.c_str());
+}
+
 QTEST_GUILESS_MAIN(LimaAnalyzerTest0)

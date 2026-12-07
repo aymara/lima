@@ -27,6 +27,7 @@ the first unit of the `deepud` and `deeplima` pipelines.
 | Parameter | Description |
 | --- | --- |
 | `model_prefix` | Model file name without extension, in `RnnTokenizer/ud/`. Default configuration: `tokenizer-$udlang` |
+| `userMwtDictionaries` (list) | Optional. User multiword token files, added to the `*.mwt` files of `RnnTokenizer/ud/user/<language>/`; see [User dictionaries](../../usage/user-dictionaries.md#multiword-tokens) |
 
 **Effects:** creates the `AnalysisGraph` (one vertex per token) and the
 sentence boundaries.
@@ -58,6 +59,7 @@ morphological features and, when a lemmatizer model is available, its lemma.
 | --- | --- |
 | `tagger_model_prefix` | Tagger model name in `RnnTagger/ud/`. Default configuration: `tagger-$udlang` |
 | `lemmatizer_model_prefix` | Lemmatizer model name in `RnnLemmatizer/ud/`. Default configuration: `lemmatizer-$udlang`. An optional `.dic` file with the same name is used as a lemma cache |
+| `userLemmaDictionaries` (list) | Optional. User lemma files, added to the `*.dic` files of `RnnLemmatizer/ud/user/<language>/`; see [User dictionaries](../../usage/user-dictionaries.md#lemmas) |
 
 **Effects:** creates the `PosGraph` and the annotation data; makes the
 tagging results available to the dependency parser.

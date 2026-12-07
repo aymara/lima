@@ -43,6 +43,7 @@ install(FILES
   ConfigurationHelper.h
   DeepTokenizerBase.h
   LangCodeHelpers.h
+  UserDictionaries.h
   DESTINATION include/linguisticProcessing/common/helpers
   COMPONENT devel
 )
