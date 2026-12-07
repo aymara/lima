@@ -236,7 +236,8 @@ While testing a rule, the automaton explores all the paths of its repetitions
 (`*{0-n}`) to find the longest match: a constraint is also verified on elements
 of paths that are not the match. A function that only records an element of the
 rule must therefore be an action, applied once to the elements of the match.
-This is the case of `AddTemplateElement`, which fills the event templates
+This is the case of `AddTemplateElement`, which fills the
+[event templates](process-units/events.md#event-templates)
 ([#69](https://github.com/aymara/lima/issues/69)):
 
     <A>::*{0-n} <B> *{0-n} <B>:EVENT:
