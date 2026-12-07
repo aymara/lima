@@ -759,6 +759,16 @@ void RecognizerCompiler::readline(LimaString& line) {
     LERROR << "Recognizer compiler Error: " << oss.str();
     throw RecognizerCompilerException(oss.str());
   }
+  // the regex units re"<regex>" are replaced by placeholders, so that the
+  // characters of their regexes are not taken for rules syntax
+  if (!line.isEmpty() && line[0] != CHAR_COMMENT) {
+    std::string error;
+    auto replaced = replaceRegexLiterals(line, error);
+    if (!error.empty()) {
+      throwError(error, line);
+    }
+    line = replaced;
+  }
 }
 
 bool isRuleSeparator(LimaChar c) {
@@ -1039,10 +1049,11 @@ void RecognizerCompiler::
 throwError(const std::string& error,
            const LimaString& ruleString) const {
   AUCLOGINIT;
-  auto message = location() + ": " + error;
+  auto message = location() + ": " + Misc::limastring2utf8stdstring(
+    restoreRegexLiterals(Misc::utf8stdstring2limastring(error)));
   LERROR << ("Error " + message);
   if (! ruleString.isEmpty()) {
-    LERROR << "in rule: " << ruleString;
+    LERROR << "in rule: " << restoreRegexLiterals(ruleString);
   }
   throw RecognizerCompilerException(message);
 }
@@ -1052,9 +1063,10 @@ printWarning(const std::string& error,
              const LimaString& ruleString) const {
   AUCLOGINIT;
   // print warnings in LERROR, because they should not be missed !
-  LERROR << ("Warning " + location() + ": " + error);
+  LERROR << ("Warning " + location() + ": " + Misc::limastring2utf8stdstring(
+    restoreRegexLiterals(Misc::utf8stdstring2limastring(error))));
   if (! ruleString.isEmpty()) {
-    LERROR << "in rule: " << ruleString;
+    LERROR << "in rule: " << restoreRegexLiterals(ruleString);
   }
 }
 

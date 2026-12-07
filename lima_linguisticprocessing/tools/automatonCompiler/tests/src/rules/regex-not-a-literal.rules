@@ -1,0 +1,8 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Not regexes: re" only begins a regex at the beginning of a unit, and re,
+# ~ and /H/ (in the existing rules) are words
+petit::re Pierre"x ~ /H/:A:

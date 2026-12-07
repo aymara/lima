@@ -169,7 +169,8 @@ void TransitionSearchStructure<TargetType>::init(const std::vector<TargetType>& 
     case T_SET:
     case T_ENTITY:
     case T_ENTITY_GROUP:
-    case T_DEACCENTUATED: {
+    case T_DEACCENTUATED:
+    case T_REGEX: {
 //       LDEBUG << "TransitionSearchStructure: insert other Transition "
 //              << transition->printValue();
       m_otherTransitions.push_back(std::make_pair(transition->clone(),newTarget));

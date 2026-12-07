@@ -1,0 +1,7 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Characters of the rules syntax in regexes, and \" for a quote
+petit::re"^(Mc|Mac)[A-Z]\w+$" re"a:b {1-2} \"c\"":A:

@@ -87,13 +87,10 @@ inline int compileRulesWithErrors(const QString& rules, const QString& outputDir
   return process.exitCode();
 }
 
-// Compiles the rules file tests/src/rules/<rules> and returns, for the
-// transitions that carry a constraint, the capture <capture> of
-// 'right.3'#wordT:'6'+[ (1: the transition id, used by the actions with an
-// element argument; 2: the word), sorted and without duplicates. Empty on
-// failure.
-inline QStringList constrainedTransitions(const QString& rules,
-                                          const QString& outputDir, int capture)
+// Compiles the rules file tests/src/rules/<rules> and returns the text
+// representation of the compiled rules (compile-rules --bin), e.g.
+// "0 -> 1['right.1'#wordT:'2']" for each transition. Empty on failure.
+inline QString dumpRules(const QString& rules, const QString& outputDir)
 {
   if (compileRules(rules, outputDir).isEmpty())
   {
@@ -111,13 +108,29 @@ inline QStringList constrainedTransitions(const QString& rules,
                << process.readAllStandardError().right(2000);
     return {};
   }
+  return QString::fromUtf8(process.readAllStandardOutput());
+}
+
+// Compiles the rules file tests/src/rules/<rules> and returns, for the
+// transitions that carry a constraint, the capture <capture> of
+// 'right.3'#wordT:'6'+[ (1: the transition id, used by the actions with an
+// element argument; 2: the word), sorted and without duplicates. Empty on
+// failure.
+inline QStringList constrainedTransitions(const QString& rules,
+                                          const QString& outputDir, int capture)
+{
+  auto dump = dumpRules(rules, outputDir);
+  if (dump.isEmpty())
+  {
+    return {};
+  }
   // e.g. 3 -> 4['right.3'#wordT:'6'+[LengthInInterval,TEST,1,5]], with
   // underscores around the word of a transition not kept: #_wordT:'6'_, and
   // for a gazeteer: 0 -> 1['right.1'#gazetteerT(chiens:(chat,chien)+[...]]
   static const QRegularExpression constrained(
       R"('([a-z0-9.]+)'#(_?(?:wordT:'\d+'|gazetteerT\(\w+:\([^)]*\))_?)\+\[)");
   QStringList result;
-  auto it = constrained.globalMatch(QString::fromUtf8(process.readAllStandardOutput()));
+  auto it = constrained.globalMatch(dump);
   while (it.hasNext())
   {
     result << it.next().captured(capture);

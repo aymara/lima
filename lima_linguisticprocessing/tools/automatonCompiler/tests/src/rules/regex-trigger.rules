@@ -1,0 +1,7 @@
+set encoding=utf8
+using modex TEST-modex.xml
+using groups TEST
+set defaultAction=>CreateSpecificEntity()
+
+# Issue #64: a regex as trigger, the tokens ending with "ing"
+re"ing$"::test:A:
