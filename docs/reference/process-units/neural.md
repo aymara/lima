@@ -88,13 +88,22 @@ If no parser model is installed for the treebank, the unit does nothing.
 
 **Class:** RnnNER
 
-**Role:** neural named entity recognition.
+**Role:** neural named entity recognition. Tags the tokens with IOB entity
+tags (`B-PER`, `I-LOC`...) and creates a specific entity for each span, as the
+ModEx rules do. Tokens already in an entity (e.g. found by ModEx rules run
+before) are left alone.
 
 | Parameter | Description |
 | --- | --- |
-| `model_prefix` | Model name. Default configuration: `ner-$udlang` |
+| `model_prefix` | Model name, in `RnnNER/<media>/`. `$lang` is replaced by the language code of the `udlang` metadata (`eng` for `eng-UD_English-MERGE`), `$udlang` by the whole value. Default configuration: `ner-$lang` |
+| `graph` | Graph to work on. Default: `PosGraph` |
+| `data` | Sentence boundaries. Default: `SentenceBoundaries` |
 
-!!! note
-    This unit is defined in the configuration but not used by the default
-    pipelines: no NER models are published yet. See
-    [Named entity recognition](../../guides/ner.md).
+An optional `<model>.cfg` file next to the model maps its entity types to LIMA
+ones, one `TYPE:Group.TYPE` line each. By default `PER`, `LOC`, `ORG` and
+`MISC` are `Person.PERSON`, `Location.LOCATION`,
+`Organization.ORGANIZATION` and `Miscellaneous.MISCELLANEOUS`.
+
+Used by the `ner-deep` and `ner-fusion` pipelines of `ud-eng` and `ud-fra`.
+No models are published yet: see
+[Named entity recognition](../../guides/ner.md#neural-ner).

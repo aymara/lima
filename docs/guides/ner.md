@@ -29,12 +29,34 @@ The rule sources are in
 lemmatizer model for the language. You can add your own entity types by
 [writing a ModEx](writing-a-modex.md).
 
-!!! info "Neural NER"
-    LIMA previously also provided neural (`ner-deep`) and combined
-    (`ner-fusion`) NER pipelines, based on TensorFlow. TensorFlow support has
-    been removed; these pipeline names are kept for compatibility but
-    currently run the rule-based recognizer only. A libtorch-based NER unit
-    (`RnnNER`) exists but no models are published for it yet.
+## Neural NER
+
+The `RnnNER` unit recognizes persons, locations, organizations and
+miscellaneous entities (`PER`, `LOC`, `ORG`, `MISC`) with a deeplima model
+trained on [WikiNER](https://doi.org/10.6084/m9.figshare.5462500). Two
+pipelines of `ud-eng` and `ud-fra` use it:
+
+| Pipeline | Input | Entities |
+| --- | --- | --- |
+| `ner-deep` | Plain text | neural only |
+| `ner-deep-pretok` | CoNLL-U | neural only |
+| `ner-fusion` | Plain text | ModEx rules, then neural on the tokens they left |
+| `ner-fusion-pretok` | CoNLL-U | ModEx rules, then neural on the tokens they left |
+
+```bash
+analyzeText -l ud-fra -p ner-fusion --meta udlang:fra-UD_French-MERGE input_file.txt
+```
+
+`ner-fusion` keeps the rule-based entities, with their finer types
+(`Location.CITY`) and normalized values (dates, numbers), and adds the neural
+ones. The neural entities are written like the rule-based ones
+(`NE=B-Person.PERSON|NE-value=...`).
+
+The model of a language is `RnnNER/ud/ner-<lang>.pt` in the resources (e.g.
+`ner-fra.pt`). It must use the embeddings of the language's tagger. The models
+are not published yet. To train one, convert WikiNER with
+`deeplima/scripts/wikiner2conllu.py` (the entity tags go to the UPOS column),
+then run `deeplima-train-tag --tasks upos -e <the tagger's embeddings>` on it.
 
 ## Legacy NER pipelines (deprecated)
 
