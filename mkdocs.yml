@@ -162,6 +162,7 @@ nav:
           - PoS tagging: reference/process-units/pos-tagging.md
           - Syntactic analysis: reference/process-units/syntax.md
           - Semantics: reference/process-units/semantics.md
+          - Event analysis: reference/process-units/events.md
           - Loggers and debugging: reference/process-units/loggers.md
           - Dumpers: reference/process-units/dumpers.md
       - Python API: reference/python-api.md

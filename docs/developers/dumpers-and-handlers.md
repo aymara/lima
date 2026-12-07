@@ -91,7 +91,7 @@ which adds `setOut(std::ostream*)`, the stream where they write:
 | `BowDocumentHandler` | rebuilds a bag-of-words document |
 | `LTRTextHandler` | rebuilds the LTR text of an `LTRDumper` |
 | `MetaDataHandler` | reads the metadata written by a `MetaDataDumper` |
-| `EventHandler` | rebuilds the events of an `EventDumper` |
+| `EventHandler` | rebuilds the events of an `EventDumper` or an `EventTemplateDataDumper` (see [event analysis](../reference/process-units/events.md)) |
 
 ### Handlers in the configuration
 

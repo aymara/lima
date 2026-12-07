@@ -27,6 +27,7 @@ For each process unit, we describe:
 | [PoS tagging](pos-tagging.md) | ViterbiPosTagger, SvmToolPosTagger, DynamicSvmToolPosTagger |
 | [Syntactic analysis](syntax.md) | SyntacticAnalyzerChains, SyntacticAnalyzerDeps and related units |
 | [Semantics](semantics.md) | CoreferencesSolving, WordSenseDisambiguation |
+| [Event analysis](events.md) | EventTemplateFilling, EventTemplateMerging, EventTemplateDefinition, event dumpers… |
 | [Loggers and debugging](loggers.md) | StatusLogger, XML loggers, graph writers… |
 | [Dumpers](dumpers.md) | ConllDumper, BowDumper, TextDumper, XML dumpers… |
 
