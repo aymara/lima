@@ -2,6 +2,11 @@
 
 Process units that look tokens up in dictionaries, split compounds and assign default properties to unknown words.
 
+!!! note "Legacy pipelines only"
+    Except `RegexMatcher`, these units serve the deprecated legacy `eng`, `fre`
+    and `por` pipelines and are only built with `-DWITH_LEGACY_PIPELINES=ON`
+    (see [Pipelines](../../usage/pipelines.md)).
+
 ## EnchantSpellingAlternatives
 
 **Class:** EnchantSpellingAlternatives

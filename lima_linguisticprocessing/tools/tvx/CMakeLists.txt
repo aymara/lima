@@ -26,7 +26,6 @@ target_link_libraries(tvx
   lima-common-tools
   lima-common-tools
   lima-common-xmlconfigurationfiles
-  lima-lp-analysisdict
   lima-lp-analysisdumpers
   lima-lp-analysishandlers
   lima-lp-annotationgraph
@@ -41,7 +40,6 @@ target_link_libraries(tvx
   lima-lp-linguisticprocessors
   lima-lp-linguisticresources
   lima-lp-misc
-  lima-lp-morphologicanalysis
   lima-lp-postagger
   lima-lp-propertycode
   lima-lp-specificentities

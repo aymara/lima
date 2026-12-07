@@ -51,7 +51,11 @@ also runs the parser and the named entity recognizer on CoNLL-U input.
 
 The legacy configurations use a rule-based tokenizer, morphological
 dictionaries, a statistical part-of-speech tagger and a rule-based syntactic
-analyzer.
+analyzer. The morphological dictionary and analysis libraries
+(`lima-lp-analysisdict`, `lima-lp-morphologicanalysis`, which hold the
+`EnhancedAnalysisDictionary`, `FsaAccess`, `SimpleWord`, `DefaultProperties`…
+classes) and the `composedDict` and `check-dictionary` tools are only built
+with this option.
 
 | Pipeline | Role |
 | --- | --- |

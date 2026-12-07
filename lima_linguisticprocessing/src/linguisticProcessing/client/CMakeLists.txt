@@ -35,7 +35,6 @@ target_link_libraries(lima-lp-analyzer
     lima-common-tools
     lima-common-xmlconfigurationfiles
     lima-linguisticprocessing
-    lima-lp-analysisdict
     lima-lp-analysisdumpers
     lima-lp-analysishandlers
     lima-lp-applyrecognizer
@@ -59,7 +58,6 @@ target_link_libraries(lima-lp-analyzer
     lima-lp-linguisticprocessors
     lima-lp-linguisticresources
     lima-lp-misc
-    lima-lp-morphologicanalysis
     lima-lp-postagger
     lima-lp-propertycode
     lima-lp-regexmatcher

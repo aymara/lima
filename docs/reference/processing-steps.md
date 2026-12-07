@@ -438,7 +438,7 @@ The program to compile a rules file is `compile-rules`:
 
     compile-rules --language=\<lang\> --output=\<binary output file\> \<rules input file\>
 
-[^composeddict]: All examples of accessing to the language dictionary are made using the `composedDict` program, for example with the command "`composedDict --language=fre --dicoId=mainDictionary --key=fois`"
+[^composeddict]: All examples of accessing to the language dictionary are made using the `composedDict` program, for example with the command "`composedDict --language=fre --dicoId=mainDictionary --key=fois`" (`composedDict` is only built with `-DWITH_LEGACY_PIPELINES=ON`)
 
 [^boost]: Boost is a collection of C++ libraries. It includes, among others, a library for the recognition of regular expressions, a dates and times management library and a graphs management library. This is this Boost Graph Library (BGL) which is used to store all graphs manipulated by LIMA. 
 

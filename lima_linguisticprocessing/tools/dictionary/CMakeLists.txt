@@ -25,20 +25,23 @@ install(TARGETS sortutf16 DESTINATION bin
 
 ########### next target ###############
 
-SET(composedDict_SRCS
-  testComposedDict.cpp
-  DictionaryEntryLogger.cpp
-)
+# The dictionary reading tools need the legacy analysis dictionaries
+if (WITH_LEGACY_PIPELINES)
+  SET(composedDict_SRCS
+    testComposedDict.cpp
+    DictionaryEntryLogger.cpp
+  )
 
-add_executable(composedDict ${composedDict_SRCS})
+  add_executable(composedDict ${composedDict_SRCS})
 
-target_link_libraries(composedDict
-  lima-lp-analysisdict
-  lima-lp-linguisticresources
-)
+  target_link_libraries(composedDict
+    lima-lp-analysisdict
+    lima-lp-linguisticresources
+  )
 
-install(TARGETS composedDict DESTINATION bin
-  COMPONENT runtime)
+  install(TARGETS composedDict DESTINATION bin
+    COMPONENT runtime)
+endif()
 
 
 ########### next target ###############
@@ -61,16 +64,18 @@ install(TARGETS compile-dictionary DESTINATION bin
 
 ########### next target ###############
 
-SET(check-dictionary_SRCS
-  checkDictionary.cpp
-  BasicHandler.cpp
-)
+if (WITH_LEGACY_PIPELINES)
+  SET(check-dictionary_SRCS
+    checkDictionary.cpp
+    BasicHandler.cpp
+  )
 
-add_executable(check-dictionary ${check-dictionary_SRCS})
+  add_executable(check-dictionary ${check-dictionary_SRCS})
 
-target_link_libraries(check-dictionary
-  lima-lp-analysisdict
-)
+  target_link_libraries(check-dictionary
+    lima-lp-analysisdict
+  )
 
-install(TARGETS check-dictionary DESTINATION bin
-  COMPONENT runtime)
+  install(TARGETS check-dictionary DESTINATION bin
+    COMPONENT runtime)
+endif()
