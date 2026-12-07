@@ -8,7 +8,6 @@
 # eng/fre/por pipelines
 if (WITH_LEGACY_PIPELINES)
   add_subdirectory(AnalysisDict)
-  add_subdirectory(Dictionary)
   add_subdirectory(FlatTokenizer)
   add_subdirectory(MorphologicAnalysis)
 endif()

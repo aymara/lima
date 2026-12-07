@@ -21,10 +21,6 @@
 #endif
 
 
-/*
-#include "linguisticProcessing/core/Dictionary/DictionaryEntry.h"
-#include "linguisticProcessing/core/Dictionary/DictionaryCode.h"
-*/
 
 namespace Lima {
 namespace Common {

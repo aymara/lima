@@ -29,7 +29,6 @@ target_link_libraries(apply-rules
   lima-lp-morphologicanalysis
   lima-lp-linguisticresources
   lima-lp-linguisticprocessors
-  lima-lp-dictionary
   lima-lp-automaton
   lima-lp-analysisdumpers
   lima-lp-linguisticprocessing-core
