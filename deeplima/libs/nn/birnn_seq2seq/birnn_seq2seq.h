@@ -37,11 +37,19 @@ public:
   virtual void load(torch::serialize::InputArchive& archive);
   virtual void save(torch::serialize::OutputArchive& archive) const;
 
+  // Adds to stat, for each output, the number of lemmas (m_items), of lemmas
+  // entirely right (m_correct) and the sum of their mean character loss
+  // (m_loss). Gold lemmas end with EOS, padded with EOS. No gradient.
   void evaluate(const std::vector<std::string>& output_names,
-                const TorchMatrix<int64_t>& input,
-                const TorchMatrix<int64_t>& gold,
+                const torch::Tensor& input,
+                const std::vector<torch::Tensor>& input_cat,
+                const torch::Tensor& gold,
                 epoch_stat_t& stat,
                 const torch::Device& device = torch::Device(torch::kCPU));
+
+  // Indexes in the decoder dictionary (see Dict(UNK, EOS, OTHER, ...))
+  static constexpr int64_t DECODER_EOS_IDX = 1;
+  static constexpr int64_t DECODER_START_IDX = 2;
 
 protected:
   std::string generate_script(const std::vector<embd_descr_t>& encoder_embd_descr,
@@ -50,6 +58,13 @@ protected:
                               const std::vector<rnn_descr_t>& decoder_rnn_descr,
                               const std::vector<embd_descr_t>& cat_embd_descr,
                               size_t n_output_classes);
+
+  std::map<std::string, torch::Tensor> forward_teacher_forced(
+      const std::vector<std::string>& output_names,
+      const torch::Tensor& input,
+      const std::vector<torch::Tensor>& input_cat,
+      const torch::Tensor& target,
+      const torch::Device& device);
 
   void train_batch(const std::vector<std::string>& output_names,
                    const torch::Tensor& input,
