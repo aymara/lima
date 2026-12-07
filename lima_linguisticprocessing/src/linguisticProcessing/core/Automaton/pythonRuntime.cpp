@@ -48,7 +48,7 @@ import traceback
 import types
 
 _functions = {}
-_failures = {}
+_failures = set()
 _reported = set()
 
 
@@ -72,8 +72,6 @@ def _resolve(spec):
     function = _functions.get(spec)
     if function is not None:
         return function
-    if spec in _failures:
-        raise _failures[spec]
     try:
         if ":" in spec:
             module, _, name = spec.partition(":")
@@ -88,9 +86,9 @@ def _resolve(spec):
             function = getattr(function, part)
         if not callable(function):
             raise TypeError("%r is not callable" % spec)
-    except Exception as e:
+    except Exception:
         # imported once: a missing module is reported once, not at each match
-        _failures[spec] = e
+        _failures.add(spec)
         raise
     _functions[spec] = function
     return function
@@ -128,6 +126,8 @@ def _value(v):
 
 
 def constraint(spec, tokens):
+    if spec in _failures:
+        return ("error", "")
     try:
         result = _resolve(spec)(*[_token(t) for t in tokens])
         return ("true" if result else "false", "")
@@ -136,6 +136,8 @@ def constraint(spec, tokens):
 
 
 def action(spec, match, tokens, features, stored):
+    if spec in _failures:
+        return ("error", "", ())
     try:
         before = dict(features)
         m = types.SimpleNamespace(

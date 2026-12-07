@@ -478,15 +478,21 @@ rules, only to analyze texts with them:
 
 * in a Python program using `aymara.lima`, the functions run in its
   interpreter, with its modules (those of its virtual environment included);
-* in `analyzeText` or another program, LIMA loads a Python library: the one
-  named by the `LIMA_PYTHON_LIBRARY` environment variable
-  (e.g. `/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0`), otherwise the most
-  recent `libpython3.X` found (`python3.dll` on Windows). The packages of the
-  activated virtual environment (`VIRTUAL_ENV`) are added to its path when it
-  matches the version of this library; otherwise, use `PYTHONPATH`.
+* in `analyzeText` or another program, LIMA starts a Python interpreter at the
+  first call. Its library is the one already loaded in the process if any
+  (some LIMA libraries can be linked with one), otherwise the one named by the
+  `LIMA_PYTHON_LIBRARY` environment variable
+  (e.g. `/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0`, or
+  `/Library/Frameworks/Python.framework/Versions/3.12/Python` on macOS),
+  otherwise the most recent `libpython3.X` found (`python3.dll` on Windows).
+  The packages of the activated virtual environment (`VIRTUAL_ENV`) are added
+  to its path when it matches the version of this library; otherwise, use
+  `PYTHONPATH`.
 
-The Python functions hold Python's global interpreter lock: they are called
-one at a time, even when several texts are analyzed in parallel.
+A function can be called several times for a match, and a constraint also
+while trying matches that finally fail: the functions should have no side
+effects. They hold Python's global interpreter lock: they are called one at a
+time, even when several texts are analyzed in parallel.
 
 ## Other syntax elements
 

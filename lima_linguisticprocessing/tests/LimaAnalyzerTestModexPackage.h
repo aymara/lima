@@ -9,7 +9,8 @@
 
 /** A ModEx package found through LIMA_MODEX by the analyzers (#125). In its
  * own program: LIMA_MODEX must be set before the analyzers are created, and
- * they share the process-wide configuration. */
+ * they share the process-wide configuration. Its rules call Python functions
+ * of the package (#251). */
 class LimaAnalyzerTestModexPackage: public QObject
 {
   Q_OBJECT
