@@ -79,7 +79,9 @@ A program can also build pipelines at run time with `LimaAnalyzer`
 (`lima.h`): `createPipeline` creates an empty one and `addPipelineUnit`
 appends units, given as JSON objects with the content of a configuration
 group (e.g. `{"name": "conllDumper", "class": "ConllDumper", "handler":
-"simpleStreamHandler"}`).
+"simpleStreamHandler"}`). `insertPipelineUnit` inserts a unit at a given
+position, as Python's `list.insert` (`-1`: before the last unit, typically
+the dumper), `removePipelineUnit` removes one and `pipelineUnits` lists them.
 
 ## Linguistic data
 

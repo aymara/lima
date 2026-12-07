@@ -98,6 +98,16 @@ public:
                        const std::string& media,
                        const std::string& jsonGroupString);
 
+  /** As addPipelineUnit, but inserts the unit at position, as Python's
+   * list.insert: before the unit at position 0 to size-1, a negative position
+   * counting from the end (-1: before the last unit, e.g. the dumper; -size
+   * or less: first), a position of size or more appending it. See
+   * pipelineUnits for the units of the pipeline. */
+  bool insertPipelineUnit(const std::string& pipeline,
+                          const std::string& media,
+                          const std::string& jsonGroupString,
+                          int position);
+
   /** Removes from the pipeline of the media its process units named unit,
    * from the configuration or added by addPipelineUnit (the units of its
    * sub-pipelines are kept). As for addPipelineUnit, the pipeline is shared

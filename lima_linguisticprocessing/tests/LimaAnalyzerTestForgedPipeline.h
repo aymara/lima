@@ -21,6 +21,8 @@ private Q_SLOTS:
   void test_created_pipeline();
   /** The errors of createPipeline and addPipelineUnit */
   void test_create_pipeline_errors();
+  void test_inserted_unit();
+  void test_insert_errors();
 
 private:
 };

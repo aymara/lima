@@ -62,6 +62,21 @@ void ProcessUnitPipeline<ProcessUnit>::push_back(std::shared_ptr<ProcessUnit> pu
 }
 
 template <typename ProcessUnit>
+void ProcessUnitPipeline<ProcessUnit>::insert(int position,
+                                              std::shared_ptr<ProcessUnit> pu)
+{
+  const auto size = static_cast<int>(m_processUnitSequence.size());
+  if (position < 0)
+  {
+    position = std::max(0, size + position);
+  }
+  position = std::min(position, size);
+  auto it = m_processUnitSequence.begin();
+  std::advance(it, position);
+  m_processUnitSequence.insert(it, pu);
+}
+
+template <typename ProcessUnit>
 std::size_t ProcessUnitPipeline<ProcessUnit>::remove(const std::string& unitId)
 {
   PROCESSUNITFRAMEWORKLOGINIT;

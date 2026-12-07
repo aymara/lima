@@ -43,9 +43,10 @@ int main(int argc, char** argv)
   // will be deleted by the application.
   LimaMainTaskRunner* task = new LimaMainTaskRunner(argc, argv, run, &a);
 
-  // This will cause the application to exit when
+  // This will cause the application to exit, with the result of run, when
   // the task signals finished.
-  QObject::connect(task, SIGNAL(finished(int)), &a, SLOT(quit()));
+  QObject::connect(task, &LimaMainTaskRunner::finished, &a,
+                   [&a](int result) { a.exit(result); });
 
   // This will run the task from the application event loop.
   QTimer::singleShot(0, task, SLOT(run()));
@@ -104,6 +105,53 @@ int run(int argc, char** argv)
     cerr << "FAILED : Getting myPipeline failed !!" << endl;
     return -1;
   }
+
+  // Units inserted at a given place (#169), as Python's list.insert
+  auto pipeline = std::dynamic_pointer_cast<DummyProcessUnitPipeline>(pip);
+  if (pipeline == nullptr) {
+    cerr << "FAILED : myPipeline is not a ProcessUnitPipeline !!" << endl;
+    return -1;
+  }
+  auto zen = manager.getObject("myZen");
+  auto dreamer = manager.getObject("otherDreamer");
+  auto expect = [&pipeline](const std::vector<std::string>& ids,
+                            const std::string& what) {
+    if (pipeline->unitIds() != ids) {
+      cerr << "FAILED : " << what << ":";
+      for (const auto& id: pipeline->unitIds()) cerr << " " << id;
+      cerr << endl;
+      return false;
+    }
+    return true;
+  };
+  if (!expect({"myDreamer", "otherDreamer", "myZen", "myDreamer"}, "initial units"))
+    return -1;
+  pipeline->insert(0, zen);
+  if (!expect({"myZen", "myDreamer", "otherDreamer", "myZen", "myDreamer"},
+              "insert at 0"))
+    return -1;
+  pipeline->insert(2, dreamer);
+  if (!expect({"myZen", "myDreamer", "otherDreamer", "otherDreamer", "myZen",
+               "myDreamer"}, "insert at 2"))
+    return -1;
+  pipeline->insert(-1, zen);
+  if (!expect({"myZen", "myDreamer", "otherDreamer", "otherDreamer", "myZen",
+               "myZen", "myDreamer"}, "insert at -1 (before the last unit)"))
+    return -1;
+  pipeline->insert(100, dreamer);
+  if (!expect({"myZen", "myDreamer", "otherDreamer", "otherDreamer", "myZen",
+               "myZen", "myDreamer", "otherDreamer"}, "insert past the end"))
+    return -1;
+  pipeline->insert(-100, dreamer);
+  if (!expect({"otherDreamer", "myZen", "myDreamer", "otherDreamer",
+               "otherDreamer", "myZen", "myZen", "myDreamer", "otherDreamer"},
+              "insert before the beginning"))
+    return -1;
+  if (pip->process(ac) != SUCCESS_ID) {
+    cerr << "FAILED : processing the pipeline with inserted units failed !!" << endl;
+    return -1;
+  }
+
   cout << "test is OK. Have a good day, and remember to wash your teeth after diner ..." << endl;
   return 0;
 }
