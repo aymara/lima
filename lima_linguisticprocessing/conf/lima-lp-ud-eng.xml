@@ -65,8 +65,10 @@ SPDX-License-Identifier: MIT
 
     <!-- Neural NER (RnnNER, deeplima entity tagger trained on WikiNER):
          PER, LOC, ORG and MISC entities. Needs the RnnNER/ud/ner-<lang>.pt
-         model. ner-fusion first applies the ModEx rules, then the neural
-         recognizer on the tokens they left. -->
+         model. ner-fusion then applies the ModEx rules on the tokens it left
+         (dates, numbers...): in this order, the rules do not block better
+         neural entities (WikiNER test F1: neural then rules 76.6 fra / 74.9
+         eng, rules then neural 72.5 / 65.8). -->
     <group name="ner-deep" class="ProcessUnitPipeline">
       <list name="processUnitSequence">
         <item value="RnnTokenizer"/>
@@ -92,8 +94,8 @@ SPDX-License-Identifier: MIT
         <item value="RnnTokenizer"/>
         <item value="RnnTokensAnalyzer"/>
         <item value="RnnDependencyParser"/>
-        <item value="SpecificEntitiesModexAfterPos"/>
         <item value="RnnNER"/>
+        <item value="SpecificEntitiesModexAfterPos"/>
         <item value="conllDumper"/>
       </list>
     </group>
@@ -103,8 +105,8 @@ SPDX-License-Identifier: MIT
         <item value="conllureader"/>
         <item value="RnnTokensAnalyzer"/>
         <item value="RnnDependencyParser"/>
-        <item value="SpecificEntitiesModexAfterPos"/>
         <item value="RnnNER"/>
+        <item value="SpecificEntitiesModexAfterPos"/>
         <item value="conllDumper"/>
       </list>
     </group>

@@ -65,23 +65,69 @@ is needed:
   `CreateSpecificEntity` (as the ModEx rules and `SpecificEntitiesLoader`), on
   the `PosGraph` without replacing it, sentence breaks from
   `SentenceBoundaries`, byte lengths, tokens already in an entity left alone
-  (for `ner-fusion`), `$lang` in the model name, default type mapping.
+  (for `ner-fusion`), `$lang` in the model name, default type mapping. An
+  entity never crosses a sentence end: it broke the sentences of the CoNLL-U
+  dumper.
 - `ner-deep`, `ner-deep-pretok`, `ner-fusion`, `ner-fusion-pretok` defined for
   `ud-eng` and `ud-fra` and mapped in `lima-analysis.xml` (instead of the
-  dangling `ud` entries). `ner-fusion` runs the ModEx rules, then `RnnNER` on
-  the tokens they left.
+  dangling `ud` entries). `ner-fusion` runs `RnnNER`, then the ModEx rules on
+  the tokens it left (see the results for the order).
 - `ud-eng` loads `Miscellaneous-modex.xml/resources-ud-eng`.
+
+## Results (2026-12-07)
+
+Models trained on CPU (`deeplima-train-tag` defaults, the MERGE taggers'
+embeddings), best dev checkpoint after about 20 epochs, training not finished.
+
+Whole test split, tagged by the `deeplima` CLI:
+
+| | F1 | PER | LOC | ORG | MISC |
+| --- | --- | --- | --- | --- | --- |
+| fra (524k tokens) | 76.4 | 86.9 | 79.8 | 63.8 | 52.9 |
+| eng (527k tokens) | 78.1 | 88.9 | 82.8 | 68.0 | 63.3 |
+
+First 5000 test sentences, LIMA pretok pipelines, entity F1
+(`eval_ner_conllu.py`; ModEx groups mapped to PER/LOC/ORG/MISC, other
+groups ignored):
+
+| Pipeline | fra | eng |
+| --- | --- | --- |
+| `deepud-pretok` (ModEx rules) | 57.5 | 42.9 |
+| `ner-deep-pretok` (RnnNER) | 76.4 | 77.7 |
+| rules then RnnNER | 72.5 | 65.8 |
+| `ner-fusion-pretok` (RnnNER then rules) | 76.6 | 74.9 |
+
+Rules first block better neural entities (lower precision, other span
+conventions than WikiNER's), so `ner-fusion` runs the neural unit first; the
+rules then add dates, numbers..., and refine some neural locations
+(`Location.CITY`). WikiNER's conventions favour the model trained on it: these
+figures do not say the rules are worse on other texts.
+
+Known issues:
+- the models have no CRF: `B-PER B-PER` for "Barack Obama" happens;
+- (pre-existing) ModEx rules in `deepud-pretok` can match across a sentence
+  boundary of the input ("Hamburg" + "One" of the next sentence), which moves
+  tokens between the output sentences, and the `# text` lines of the pretok
+  outputs are garbled.
+
+## Training on GPU
+
+The `ner/` task of deeplima-training-scripts (branch `ner-wikiner`) does the
+same on the cluster for the 9 languages (`sbatch ner/ner.slurm`): download and
+conversion, training on the embeddings of the tagger of the language's LIMA
+zip, scoring of the test split. All 9 languages have published MERGE models.
+pl and pt only have the wp3 WikiNER files.
 
 ## Next steps
 
 1. Publish the eng/fra models (a lima-models release asset per language) and
    teach `lima_models.py` to install `RnnNER/ud/ner-<lang>.pt` with a
    language's models.
-2. The other WikiNER languages (de, es, it, nl, pl, pt, ru): check that each
-   has a tokenizer/tagger model and its embeddings, convert, train, evaluate.
-   Their `ud-<lang>` media have no ModEx resources: they need `RnnNER`
-   pipelines with only the entity groups (`entities` modules and `*Micros`).
-3. Re-run the ModEx rules on the same test split to compare with the neural
-   and fusion pipelines (the figures of `ner.md` are on the whole wp2 file
-   with the legacy media).
-4. Document `ner-deep`/`ner-fusion` in `docs/guides/ner.md`.
+2. The other WikiNER languages (de, es, it, nl, pl, pt, ru): train them on
+   GPU (`ner/ner.slurm`), then give their `ud-<lang>` media, which have no
+   ModEx resources, a `ner-deep` pipeline with only the entity groups
+   (`entities` modules and `*Micros`).
+3. Better models: hidden dimension, dropout, an Optuna study; a CRF layer in
+   deeplima's tagger would fix the inconsistent IOB sequences.
+4. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
+   choosing the default NER of `deepud`.

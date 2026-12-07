@@ -71,10 +71,13 @@ struct EntitySpan
  *
  * Lenient: an I- tag that does not continue an entity of the same type starts
  * a new one (IOB1 style), and the tokens flagged as blocked (already entities)
- * end the current span and never start one.
+ * end the current span and never start one. A span ends at the last token of
+ * a sentence: an entity across a sentence boundary breaks the sentences of the
+ * dumpers.
  */
 std::vector<EntitySpan> decodeIob(const std::vector<std::string>& tags,
-                                  const std::vector<bool>& blocked)
+                                  const std::vector<bool>& blocked,
+                                  const std::vector<bool>& sentenceEnd)
 {
   std::vector<EntitySpan> spans;
   bool inSpan = false;
@@ -90,6 +93,11 @@ std::vector<EntitySpan> decodeIob(const std::vector<std::string>& tags,
     if (continues)
     {
       current.end = i + 1;
+      if (sentenceEnd[i])
+      {
+        spans.push_back(current);
+        inSpan = false;
+      }
       continue;
     }
     if (inSpan)
@@ -101,6 +109,11 @@ std::vector<EntitySpan> decodeIob(const std::vector<std::string>& tags,
     {
       current = EntitySpan{i, i + 1, type};
       inSpan = true;
+    }
+    if (inSpan && sentenceEnd[i])
+    {
+      spans.push_back(current);
+      inSpan = false;
     }
   }
   if (inSpan)
@@ -294,7 +307,14 @@ LimaStatusCode RnnNER::process(AnalysisContent& analysis) const
     return SUCCESS_ID;
   }
 
-  const auto spans = decodeIob(tags, blocked);
+  std::vector<bool> sentenceEnd(vertices.size(), false);
+  for (size_t i = 0; i < vertices.size(); ++i)
+  {
+    sentenceEnd[i] = sentenceFinal.count(vertices[i]) > 0;
+  }
+  LOG_MESSAGE(LDEBUG, "RnnNER:" << vertices.size() << "tokens,"
+                          << sentenceFinal.size() << "sentence ends");
+  const auto spans = decodeIob(tags, blocked, sentenceEnd);
   if (spans.empty())
   {
     return SUCCESS_ID;

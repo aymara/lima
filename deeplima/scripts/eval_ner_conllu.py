@@ -74,6 +74,20 @@ def spans(tags):
     return result
 
 
+def resplit(system, gold):
+    """The system tags cut along the gold sentences: the analyzer may move
+    tokens across sentence boundaries, but must keep the token sequence."""
+    flat = [tag for sentence in system for tag in sentence]
+    total = sum(len(g) for g in gold)
+    if len(flat) != total:
+        raise ValueError(f"{total} gold tokens but {len(flat)} system ones")
+    result, i = [], 0
+    for g in gold:
+        result.append(flat[i:i + len(g)])
+        i += len(g)
+    return result
+
+
 def prf(correct, found, expected):
     p = correct / found if found else 0.0
     r = correct / expected if expected else 0.0
@@ -88,9 +102,10 @@ def main():
     args = parser.parse_args()
 
     gold = list(read_sentences(args.gold, gold_tag))
-    system = list(read_sentences(args.system, system_tag))
-    if len(gold) != len(system):
-        sys.exit(f"{len(gold)} gold sentences but {len(system)} system ones")
+    try:
+        system = resplit(list(read_sentences(args.system, system_tag)), gold)
+    except ValueError as e:
+        sys.exit(str(e))
 
     correct, found, expected = Counter(), Counter(), Counter()
     tokens = 0
