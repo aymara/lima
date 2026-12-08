@@ -18,12 +18,12 @@ available under the MIT license.
 
 ## Why LIMA?
 
-- **Accuracy versus speed**: on the UD 2.18 test sets, with the v0.3.0 models,
-  8 CPU threads and no GPU, LIMA analyzes about 5,000 words per second from
-  raw text to labeled dependencies. It is about 5× faster than Stanza (which
-  is 4.6 LAS points more accurate), 9× faster and 1.8 LAS points more
-  accurate than Trankit, and 17 LAS points more accurate than spaCy, which is
-  1.3× faster (speeds are indicative: not all measured on the same machines).
+- **Accuracy versus speed**: on the UD 2.18 test sets, with the v0.4.0 models,
+  8 CPU threads and no GPU, LIMA analyzes about 7,000 words per second from
+  raw text to labeled dependencies. It is 6.6× faster than Stanza (which is
+  3.2 LAS points more accurate), 12.5× faster and 2.4 LAS points more
+  accurate than Trankit, and 1.5× faster and 18 LAS points more accurate than
+  spaCy (speeds are indicative: not all measured on the same machines).
   [Details](https://aymara.github.io/lima/usage/performance/).
 - **Many languages, one pipeline**, with a uniform CoNLL-U output.
 - **Rules where there is no annotated data**, with ModEx, on top of the neural
@@ -31,9 +31,9 @@ available under the MIT license.
 - **Embeddable**: C++ library, command line, HTTP server and Python package;
   pipelines configured without changing code; MIT license.
 
-It is less accurate than the most accurate toolkits, such as Stanza, has no
-GPU support, and its named entity recognition is limited to English and
-French.
+It is slightly less accurate than the most accurate toolkits, such as
+Stanza, mainly on dependency parsing, has no GPU support, and its built-in
+named entity recognition is limited to English and French.
 See [Why LIMA?](https://aymara.github.io/lima/why-lima/) for when to choose
 it, or another tool.
 
