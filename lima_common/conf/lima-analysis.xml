@@ -518,12 +518,26 @@ SPDX-License-Identifier: MIT
         <entry key="fre"    value="ner-deep"/>
         <entry key="ud-eng" value="ner-deep"/>
         <entry key="ud-fra" value="ner-deep"/>
+        <entry key="ud-deu" value="ner-deep"/>
+        <entry key="ud-ita" value="ner-deep"/>
+        <entry key="ud-nld" value="ner-deep"/>
+        <entry key="ud-pol" value="ner-deep"/>
+        <entry key="ud-por" value="ner-deep"/>
+        <entry key="ud-rus" value="ner-deep"/>
+        <entry key="ud-spa" value="ner-deep"/>
       </map>
       <map name="ner-deep-pretok">
         <entry key="eng"    value="ner-deep-pretok"/>
         <entry key="fre"    value="ner-deep-pretok"/>
         <entry key="ud-eng" value="ner-deep-pretok"/>
         <entry key="ud-fra" value="ner-deep-pretok"/>
+        <entry key="ud-deu" value="ner-deep-pretok"/>
+        <entry key="ud-ita" value="ner-deep-pretok"/>
+        <entry key="ud-nld" value="ner-deep-pretok"/>
+        <entry key="ud-pol" value="ner-deep-pretok"/>
+        <entry key="ud-por" value="ner-deep-pretok"/>
+        <entry key="ud-rus" value="ner-deep-pretok"/>
+        <entry key="ud-spa" value="ner-deep-pretok"/>
       </map>
       <map name="deep">
         <entry key="eng" value="deep"/>

@@ -64,7 +64,7 @@ are only built with this option.
 | --- | --- |
 | `main` | Full legacy analysis: tokenization, morphological analysis, idioms, named entities, PoS tagging, rule-based syntactic analysis |
 | `ner-rules`, `ner-rules-pretok` | Rule-based [named entity recognition](../guides/ner.md) on raw text or CoNLL-U input |
-| `ner-deep`, `ner-fusion` (and `-pretok`) | Legacy media: identical to `ner-rules`. In `ud-eng` and `ud-fra`, [neural NER](../guides/ner.md#neural-ner) (RnnNER), alone or after the ModEx rules |
+| `ner-deep`, `ner-fusion` (and `-pretok`) | Legacy media: identical to `ner-rules`. In `ud-eng` and `ud-fra`, [neural NER](../guides/ner.md#neural-ner) (RnnNER), alone or followed by the ModEx rules; `ner-deep` only in `ud-deu`, `ud-spa`, `ud-ita`, `ud-nld`, `ud-pol`, `ud-por` and `ud-rus` |
 
 The [linguistic processing steps](../reference/processing-steps.md) page
 describes what each step of the legacy analysis does.

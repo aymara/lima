@@ -115,6 +115,8 @@ ones, one `TYPE:Group.TYPE` line each. By default `PER`, `LOC`, `ORG` and
 `MISC` are `Person.PERSON`, `Location.LOCATION`,
 `Organization.ORGANIZATION` and `Miscellaneous.MISCELLANEOUS`.
 
-Used by the `ner-deep` and `ner-fusion` pipelines of `ud-eng` and `ud-fra`.
+Used by the `ner-deep` and `ner-fusion` pipelines of `ud-eng` and `ud-fra`, and by
+the `ner-deep` pipelines of `ud-deu`, `ud-spa`, `ud-ita`, `ud-nld`, `ud-pol`,
+`ud-por` and `ud-rus`.
 No models are published yet: see
 [Named entity recognition](../../guides/ner.md#neural-ner).

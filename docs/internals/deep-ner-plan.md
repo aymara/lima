@@ -114,22 +114,32 @@ Known issues:
 
 ## Training on GPU
 
-The `ner/` task of deeplima-training-scripts (branch `ner-wikiner`) does the
-same on the cluster for the 9 languages (`sbatch ner/ner.slurm`): download and
-conversion, training on the embeddings of the tagger of the language's LIMA
-zip, scoring of the test split. All 9 languages have published MERGE models.
-pl and pt only have the wp3 WikiNER files.
+The `ner/` task of deeplima-training-scripts does the same on the cluster for
+the 9 languages: download and conversion, a grid on fr and en (hidden dimension
+× input dropout, on dev F1), then the final models (`sbatch ner/ner.slurm`),
+trained on the embeddings of the tagger of the language's default LIMA zip and
+scored on dev and test. pl and pt only have the wp3 WikiNER files.
+
+Final models (December 2026, `--hidden-dim=128 --input-dropout=0.3`), test F1
+scored on deeplima's output (results per type in `ner/README.md` of
+deeplima-training-scripts):
+
+| deu | eng | spa | fra | ita | nld | pol | por | rus |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 85.2 | 84.5 | 88.2 | 86.6 | 88.9 | 90.1 | 88.4 | 90.0 | 87.8 |
+
+`campaign/hf_release.py` puts each one in its language's default model zip
+(`RnnNER/ud/ner-<tri>.pt`), from release v0.5.0. The 7 languages without
+ModEx rules use the generic `lima-lp-ud.xml`, which has `ner-deep` and
+`ner-deep-pretok`, mapped for their media in `lima-analysis.xml`; its
+resources include `MiscellaneousMicros`, which `RnnNER` needs for MISC
+entities.
 
 ## Next steps
 
-1. Publish the eng/fra models (a lima-models release asset per language) and
-   teach `lima_models.py` to install `RnnNER/ud/ner-<lang>.pt` with a
-   language's models.
-2. The other WikiNER languages (de, es, it, nl, pl, pt, ru): train them on
-   GPU (`ner/ner.slurm`), then give their `ud-<lang>` media, which have no
-   ModEx resources, a `ner-deep` pipeline with only the entity groups
-   (`entities` modules and `*Micros`).
-3. Better models: hidden dimension, dropout, an Optuna study; a CRF layer in
-   deeplima's tagger would fix the inconsistent IOB sequences.
-4. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
+1. Score the GPU models through LIMA (`ner-deep`, and `ner-fusion` for eng and
+   fra) with `eval_ner_conllu.py`, to update the comparison with the rules.
+2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
+   the inconsistent IOB sequences.
+3. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
    choosing the default NER of `deepud`.
