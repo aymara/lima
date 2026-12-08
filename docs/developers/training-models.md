@@ -21,6 +21,13 @@ Built and installed with LIMA (sources in `deeplima/apps/`):
 | `deeplima` | Standalone analyzer running the trained models, outside LIMA's pipelines |
 
 Run each application with `--help` for its options.
+
+Since LIMA 4.0.0, `deeplima-train-lemmatization` evaluates the model on the
+dev set after each epoch (the accuracy of the lemmas entirely right). It
+saves the model only when this accuracy improves (or stays the same with a
+lower loss), lowers the learning rate otherwise, and stops after
+`--max-epochs-without-improvement` epochs without improvement (default 10)
+or at `--maxepoch`. It used to save the model of the last epoch.
 `deeplima/scripts/train_ud_tagging.sh` is an example of tagger training on a UD
 treebank.
 

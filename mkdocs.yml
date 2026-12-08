@@ -179,5 +179,6 @@ nav:
       - Contributing: developers/contributing.md
   - Project:
       - project/index.md
+      - Release notes: project/releases.md
       - License: project/license.md
       - Credits: project/credits.md

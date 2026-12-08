@@ -98,6 +98,11 @@ Printing a `Doc` with `repr()` gives its CoNLL-U representation:
 
 `doc.to_conllu()` writes standard CoNLL-U, with `# sent_id` and `# text`
 comments, `SpaceAfter=No` and the lines of multiword tokens.
+`doc.save_conllu(path)` saves it to a file (UTF-8, Unix line endings). With a
+document id (`doc.to_conllu(doc_id="news-1")`, or `save_conllu(path,
+doc_id=...)`), the output starts with a `# newdoc id` comment and the
+sentence ids are `<doc_id>-<n>`, so that several documents can share a file
+(since aymara 0.12.0).
 `Doc.from_conllu(text, lang)` creates a document from CoNLL-U (for instance a
 UD treebank's) without analyzing it. `analyzeText()` returns the raw CoNLL-U
 string of LIMA instead of a `Doc`:
@@ -195,17 +200,54 @@ matches)` for each match. The differences with spaCy:
 `Lima.export_system_conf()` copies the configuration files of the package to a
 directory, so that you can edit them and pass that directory as
 `user_config_path`. `Lima.add_pipeline_unit()` adds a process unit to a
-pipeline at run time.
+pipeline at run time. Since aymara 0.12.0, `Lima.save_pipeline(path)` saves a
+pipeline built this way to a JSON file (its base pipeline, its language and
+the configuration of its added units), and `Lima.load_pipeline(path)`
+recreates it in another analyzer and makes it the analyzer's default
+pipeline:
+
+```python
+nlp.save_pipeline("my-pipeline.json")
+other = aymara.lima.Lima("ud-eng")
+other.load_pipeline("my-pipeline.json")
+```
+
+## Adding ModEx rules
+
+Since aymara 0.12.0, `Lima.compile_rules()` compiles
+[ModEx rules](../reference/modex-rules.md), given as a string or a file, as
+LIMA's `compile-rules` does, and `Lima.add_rules()` makes the analyzer apply
+them, after the dependency parsing and before its named entities rules. The
+entity types the analyzer does not know yet are given as `Group.TYPE`
+(`entity_types`), or by a ModEx configuration file (`modex`):
+
+```python
+nlp.compile_rules("software.bin", entity_types=["Software.PROGRAM"],
+                  rules="using groups Software\n"
+                        "set defaultAction=>CreateSpecificEntity()\n"
+                        "Python:::Software.PROGRAM:\n")
+nlp.add_rules("software.bin", entity_types=["Software.PROGRAM"])
+doc = nlp("Python analyzes texts.")
+print([(e.text, e.label_) for e in doc.ents])  # [('Python', 'Software.PROGRAM')]
+```
+
+The compiled `.bin` file can also be used by a LIMA configuration (see
+[Writing a ModEx](../guides/writing-a-modex.md)). Pipelines built by
+`add_rules` or a `PhraseMatcher` cannot be saved by `save_pipeline`: save
+the compiled rules instead.
 
 The full API is described in the [Python API reference](../reference/python-api.md).
 
 ## The `lima` command
 
 The package also installs a `lima` command analyzing files and writing CoNLL-U
-on the standard output:
+on the standard output, or to the file given with `-o`/`--output`. With
+several input files, each file's name is its document id
+(`# newdoc id` comments):
 
 ```bash
 lima my-text.txt
+lima -o analyses.conllu first.txt second.txt
 ```
 
 Run `lima --help` for its options.

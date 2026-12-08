@@ -1,0 +1,153 @@
+# Release notes
+
+This page summarizes the main changes of each major release of LIMA and what
+to change when upgrading. The full list of changes of each release, generated
+from its pull requests, is on its
+[GitHub release](https://github.com/aymara/lima/releases).
+
+## LIMA 4.0.0
+
+LIMA 4.0.0 comes with the Python package aymara 0.12.0 and the v0.4.0 models.
+It is a major release because ModEx rules, some configuration parameters and
+the libraries installed by default changed in incompatible ways: see
+[Upgrading from LIMA 3](#upgrading-from-lima-3).
+
+### Highlights
+
+**Models.** `lima_models` installs the
+[v0.4.0 models](../usage/models.md) by default: 51 languages and 71 models,
+trained on Universal Dependencies 2.18. Chinese, Finnish, Korean, Slovenian
+and Ukrainian are new, and Japanese, Arabic and Latin are retrained. Their
+evaluation is in [Accuracy and speed](../usage/performance.md).
+
+**ModEx rules.**
+
+- [ModEx packages](../guides/writing-a-modex.md#packaging-and-installing-a-modex):
+  a ModEx and its resources, in a directory found at run time through
+  `LIMA_MODEX` or `$XDG_DATA_HOME/lima/modex`, without changing LIMA's
+  configuration; the `lima_modex.py` tool packs, checks, installs, lists and
+  removes them.
+- [Constraints and actions written in Python](../reference/modex-rules.md#constraints-and-actions-in-python).
+- [Regular expression units](../reference/modex-rules.md#regular-expressions)
+  (`re"<regex>"`) matching the token forms.
+- `use subautomatons <file>` shares sub-automatons between rules files;
+  compilation errors give the chain of included files.
+- Actions designate the same elements as constraints, the element indexes
+  of groups and sub-automatons are those documented, and event templates
+  get the elements of the match (see below).
+- Numex: real numbers, numbers in groups of digits, multipliers after digits
+  and spelled out numbers, and French numbers such as "vingt et un" get
+  their values.
+
+**Runtime pipelines.** `LimaAnalyzer` (C++, and the Python bindings) creates
+pipelines at run time (`createPipeline`), inserts a unit at a given place
+(`insertPipelineUnit`) or removes one (`removePipelineUnit`), and compiles
+and loads ModEx rules (`compileRules`, `loadRecognizerRules`). See
+[Architecture](../developers/architecture.md#configuration-drives-behavior)
+and, from Python, [Using LIMA from Python](../usage/python.md).
+
+**[User dictionaries](../usage/user-dictionaries.md) for the neural
+pipelines:** user lemmas and multiword tokens that override the models'.
+
+**Tokenization.** The RnnTokenizer repairs the abbreviations of a
+per-language list (English `Mr.`, `Dr.`…) that the model split from their
+period or took for a sentence end (see
+[RnnTokenizer](../reference/process-units/neural.md#rnntokenizer)).
+
+**Memory.** The fastText embeddings of a language are loaded once per
+process, and `analyzeText -l ud-<lang>` no longer loads the models a second
+time for the `ud` media: on the English treebank, the peak memory of
+`analyzeText -l ud-eng -p deepud` goes from 4.7 GB to 3.1 GB, and its time
+from 20 s to 12 s.
+
+**Robustness and diagnostics.**
+
+- A configuration error names the file(s) where the missing module, group
+  or parameter was searched for.
+- When a pipeline cannot be created, the error says why (e.g. which model
+  file is missing and how to install it).
+- A failed analyzer construction no longer leaves the other analyzers of
+  the language unusable.
+- No exception leaves the Qt event loop of the command line tools.
+
+**Training.** `deeplima-train-lemmatization` evaluates on the dev set and
+stops early, and `deeplima-train-dp` takes its inputs from the tagger model
+(see [Training neural models](../developers/training-models.md)).
+
+**Deployment and documentation.** A `docker-compose.yml` file (see
+[Docker](../install/docker.md#docker-compose)), and new pages on the
+[configuration and resources search paths](../usage/configuration.md#search-paths),
+the [dumpers and handlers](../developers/dumpers-and-handlers.md) and the
+[event analysis units](../reference/process-units/events.md).
+
+### Upgrading from LIMA 3
+
+**Models.** The v0.4.0 models need LIMA 4.0.0, and LIMA 4.0.0 is tested with
+them. Install them again with `lima_models` (models of the v0.3.0 release
+remain usable with `LIMA_MODELS_REVISION=v0.3.0`).
+
+**ModEx rules.** Check your rules, then compile them again with
+`compile-rules`:
+
+- **Element indexes of groups and sub-automatons.** A group or a
+  sub-automaton is always one element of its context: `X.N.M` is the `M`-th
+  element of the group or sub-automaton at position `N`. A sub-automaton
+  with other elements in its context needed an additional level
+  (`right.2.1.M`, now `right.2.M`), and a group could be flattened in its
+  context. LIMA's own rules were updated (`X.N.1.M` → `X.N.M`).
+- **Action arguments.** Actions with an element argument
+  (`SetEntityFeature(right.1,...)`) designate the same element as a
+  constraint with the same index: the single token of a context is
+  `right.1`/`left.1` (it was `right`/`left`), the trigger is `trigger.1`, and
+  `right.1` no longer also designates `right.10` to `right.19`. Actions that
+  had no effect may now apply.
+- **Constraints on absent optional elements** now hold, whatever the order
+  in which the elements are matched: a rule that failed because of one may
+  now match.
+- **Event templates.** `=>AddTemplateElement` (an action) applies to the
+  elements of the match; a role defined twice in a template, or more
+  elements than the cardinality of a role, is now reported as an error.
+
+See the [ModEx rules reference](../reference/modex-rules.md#constraints-and-actions).
+
+**Removed configuration parameters and components.**
+
+- The `testAllVertices` parameter of `ApplyRecognizer` is removed: it did
+  not do what was documented. Remove it from your configuration files and
+  rules headers.
+- The `storedData` (`FeatureStoredData`) feature extractor of the dumpers is
+  removed: it returned the token position.
+- Reading compiled rules holding a deaccentuated transition, which
+  `compile-rules` has not produced for a long time, is now an error.
+
+**Legacy pipelines.** The libraries only used by the deprecated `eng`,
+`fre` and `por` pipelines (`lima-lp-flattokenizer`, `lima-lp-analysisdict`,
+`lima-lp-morphologicanalysis`, `lima-lp-postagger`) and the
+`compile-dictionary`, `desaccent` and `composedDict` tools are only built
+with `-DWITH_LEGACY_PIPELINES=ON` (`gbuild.sh -r legacy`). `lima-lp-dictionary`
+is deleted. Code linking to these libraries must enable this option (see
+[Pipelines](../usage/pipelines.md#legacy-pipelines-deprecated)).
+
+**Other behavior changes.**
+
+- `analyzeText -l ud-<lang>` no longer initializes the `ud` media too: use
+  `-l ud` explicitly for its pipelines.
+- XML reader: an attribute declared in `attributeNames` sets a document
+  property only when it is present (an empty value used to hide the one of
+  an element).
+- Numex gives normalized values to more numbers (see above), and the
+  `NE-value` of an entity is written once in the CoNLL-U `MISC` column.
+
+### Other fixes
+
+- CoNLL-U output: a sentence ending inside an entity ends there.
+- The lemmatizer accepts tagger values unknown to its model.
+- The organization lists of the `ud` and `ud-eng` named entities rules are
+  synced with the English ones.
+- The GUI opens files on Windows and files whose path holds a `:`.
+- A deadlock of the file system watcher is fixed.
+
+## Earlier releases
+
+The changes of LIMA 3.2.0 and earlier releases are listed on their
+[GitHub releases](https://github.com/aymara/lima/releases).
