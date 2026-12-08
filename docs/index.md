@@ -27,8 +27,9 @@ LIMA combines two complementary approaches:
 Results are produced in [CoNLL-U](usage/output-formats.md) by default.
 
 LIMA balances accuracy and speed on ordinary CPUs: in our evaluation, it is
-about 6 times faster than Stanza (which is slightly more accurate), faster
-and more accurate than Trankit, and faster and much more accurate than spaCy.
+6.6 times faster than Stanza (which is slightly more accurate), 12.5 times
+faster and more accurate than Trankit, and 1.5 times faster and much more
+accurate than spaCy.
 See [Why LIMA?](why-lima.md) for its strengths, weaknesses and when to choose
 another tool.
 
