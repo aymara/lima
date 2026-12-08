@@ -16,10 +16,10 @@ contains:
 | `latest` | Latest build of the `master` branch |
 | `YYYYMMDD` | Build of `master` from that day |
 | `sha-<commit>` | Build of that commit |
-| `<x.y.z>` | Release `x.y.z` (`vx.y.z` up to 3.0.1), e.g. `4.0.0` |
+| `<x.y.z>` | Release `x.y.z` (`vx.y.z` up to 3.0.1), e.g. `3.2.0` |
 
-Use `aymara/lima-ubuntu22.04:4.0.0` instead of `latest` in the commands below
-to run the LIMA 4.0.0 release.
+Use `aymara/lima-ubuntu22.04:3.2.0` instead of `latest` in the commands below
+to run the LIMA 3.2.0 release.
 
 ## Running LIMA in a container
 
@@ -103,7 +103,7 @@ Configure it with environment variables or a `.env` file next to
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `LIMA_UDLANG` | `eng-UD_English-MERGE` | The model installed and served by the server (`lima_models.py -a` lists them) |
-| `LIMA_IMAGE` | `aymara/lima-ubuntu22.04:latest` | The image, e.g. `aymara/lima-ubuntu22.04:4.0.0` to pin a release |
+| `LIMA_IMAGE` | `aymara/lima-ubuntu22.04:latest` | The image, e.g. `aymara/lima-ubuntu22.04:3.2.0` to pin a release |
 | `LIMA_PORT` | `8080` | The port of the server on the host |
 | `LIMA_DATA` | `./data` | The host directory mounted on `/data` |
 
