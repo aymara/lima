@@ -4,7 +4,7 @@ This site is built with [MkDocs](https://www.mkdocs.org/) and the
 [Material](https://squidfunk.github.io/mkdocs-material/) theme from the
 `docs/` directory of the repository. It is deployed to
 <https://aymara.github.io/lima/> by the `docs` GitHub Actions workflow on each
-push to `master`, and built (without deployment) for each pull request.
+push to `main`, and built (without deployment) for each pull request.
 
 ## Previewing locally
 

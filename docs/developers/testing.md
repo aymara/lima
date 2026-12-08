@@ -19,7 +19,7 @@ ctest -R <regex>                       # tests whose name matches
 ctest --rerun-failed --output-on-failure
 ```
 
-For example, `$LIMA_BUILD_DIR/master/release-OFF/lima_linguisticprocessing`.
+For example, `$LIMA_BUILD_DIR/main/release-OFF/lima_linguisticprocessing`.
 
 Some tests exercise the neural pipelines and need models: install them first,
 e.g. `lima_models.py -l eng` (see [Language models](../usage/models.md)).

@@ -47,7 +47,7 @@ COPY --from=aymara_svmtoolpp-manylinux2.28-qt /opt/svmtool++ /usr
 # COMMIT: the commit to build (CI passes the pushed or pull request head SHA, which
 # stays fetchable after its branch is deleted, e.g. when a PR is merged during the
 # build). Empty: build the head of BRANCH.
-ARG BRANCH=master
+ARG BRANCH=main
 ARG COMMIT=""
 ARG GITHUB_TOKEN
 ARG LIMA_DISABLE_FSW_TESTING

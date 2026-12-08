@@ -1,6 +1,6 @@
 # LIMA - Libre Multilingual Analyzer
 
-![LIMA logo](https://raw.githubusercontent.com/aymara/lima/master/pics/lima-logo.png)
+![LIMA logo](https://raw.githubusercontent.com/aymara/lima/main/pics/lima-logo.png)
 
 [![Build](https://github.com/aymara/lima/actions/workflows/build.yml/badge.svg)](https://github.com/aymara/lima/actions/workflows/build.yml)
 [![Documentation](https://github.com/aymara/lima/actions/workflows/docs.yml/badge.svg)](https://aymara.github.io/lima/)

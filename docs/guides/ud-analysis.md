@@ -52,7 +52,7 @@ for the other ways to select the treebank.
 | `conllDumper` | ✓ | ✓ | ✓ |
 
 The up-to-date definitions of these pipelines are in
-[`lima_linguisticprocessing/conf/lima-lp-ud.xml`](https://github.com/aymara/lima/blob/master/lima_linguisticprocessing/conf/lima-lp-ud.xml).
+[`lima_linguisticprocessing/conf/lima-lp-ud.xml`](https://github.com/aymara/lima/blob/main/lima_linguisticprocessing/conf/lima-lp-ud.xml).
 The units are described in the [neural units reference](../reference/process-units/neural.md).
 
 Each unit uses the model of the selected treebank. Lemmatizer and dependency

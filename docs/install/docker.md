@@ -6,15 +6,15 @@ on Docker Hub. This is the easiest way to get the latest version of LIMA.
 | Image | Content |
 | --- | --- |
 | [`aymara/lima-ubuntu22.04`](https://hub.docker.com/r/aymara/lima-ubuntu22.04) | LIMA on Ubuntu 22.04 |
-| `ghcr.io/aymara/lima:master` | LIMA on Debian 12 (GitHub Container Registry), latest `master` |
+| `ghcr.io/aymara/lima:main` | LIMA on Debian 12 (GitHub Container Registry), latest `main` |
 
 The Docker Hub image is tagged so that you can pin the exact code it
 contains:
 
 | Tag | Meaning |
 | --- | --- |
-| `latest` | Latest build of the `master` branch |
-| `YYYYMMDD` | Build of `master` from that day |
+| `latest` | Latest build of the `main` branch |
+| `YYYYMMDD` | Build of `main` from that day |
 | `sha-<commit>` | Build of that commit |
 | `<x.y.z>` | Release `x.y.z` (`vx.y.z` up to 3.0.1), e.g. `4.0.1` |
 
@@ -68,13 +68,13 @@ analysis.
 
 ## Docker Compose
 
-The [`docker-compose.yml`](https://github.com/aymara/lima/blob/master/docker/docker-compose.yml)
+The [`docker-compose.yml`](https://github.com/aymara/lima/blob/main/docker/docker-compose.yml)
 file of the LIMA repository sets up the models volume, the data directory and
 the server for you. Download it in a new directory:
 
 ```bash
 mkdir lima && cd lima
-curl -LO https://raw.githubusercontent.com/aymara/lima/master/docker/docker-compose.yml
+curl -LO https://raw.githubusercontent.com/aymara/lima/main/docker/docker-compose.yml
 ```
 
 Start the server:

@@ -1,7 +1,7 @@
 # License
 
 LIMA is free software, released under the
-[MIT license](https://github.com/aymara/lima/blob/master/COPYING):
+[MIT license](https://github.com/aymara/lima/blob/main/COPYING):
 
 > Copyright (c) 2022 CEA LIST
 >
@@ -26,8 +26,8 @@ LIMA is free software, released under the
 
 LIMA includes or uses third-party free software and data under their own
 licenses. They are listed, with their license texts, in the
-[`COPYING`](https://github.com/aymara/lima/blob/master/COPYING) file and the
-[`LICENSES/`](https://github.com/aymara/lima/tree/master/LICENSES) folder.
+[`COPYING`](https://github.com/aymara/lima/blob/main/COPYING) file and the
+[`LICENSES/`](https://github.com/aymara/lima/tree/main/LICENSES) folder.
 
 The Python bindings are also released under the MIT license; parts of their API
 and documentation are adapted from [spaCy](https://spacy.io/) (MIT license).

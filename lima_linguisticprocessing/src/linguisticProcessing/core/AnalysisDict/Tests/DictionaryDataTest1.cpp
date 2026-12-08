@@ -22,7 +22,7 @@ BOOST_AUTO_TEST_CASE( DictionaryDataTest1 )
 {
   
   //value of LIMA_RESOURCE_DIR is set by find_package(LIMADATA) and LIMALDATAConfig.cmake;
-  std::string resourcesPath("/home/gael/Projets/Lima/lima/../Dist/master/debug/share/apps/lima/resources");
+  std::string resourcesPath("/home/gael/Projets/Lima/lima/../Dist/main/debug/share/apps/lima/resources");
   // create and read DictionaryData
   LinguisticProcessing::AnalysisDict::DictionaryData dicoData;
   std::string dicoFile(resourcesPath);

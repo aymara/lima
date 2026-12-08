@@ -1,6 +1,6 @@
 # Builds the documentation site (MkDocs, docs/) and the C++ API reference
 # (Doxygen, docs/Doxyfile) and deploys them to https://aymara.github.io/lima/
-#   push to master  -> build (strict) + deploy to GitHub Pages
+#   push to main  -> build (strict) + deploy to GitHub Pages
 #   pull request    -> build (strict) + Doxygen, no deploy (catches broken links)
 # Requires Settings > Pages > Source: "GitHub Actions".
 name: Documentation
@@ -8,10 +8,10 @@ name: Documentation
 on:
   push:
     branches:
-    - master
+    - main
   pull_request:
     branches:
-    - master
+    - main
     paths:
     - 'docs/**'
     - 'mkdocs.yml'
@@ -68,7 +68,7 @@ jobs:
           path: site
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
