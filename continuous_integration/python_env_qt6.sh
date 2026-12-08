@@ -8,7 +8,7 @@ export MANYLINUX_TAG="2022-10-25-fbea779"
 export GCC_VERSION="11.2.1"
 export LLVM_VERSION="13.0.1"
 
-export BRANCH="master"
+export BRANCH="main"
 # export BRANCH="port-to-qt6"
 export QT_VERSION_MAJOR="6"
 export QT_VERSION_MINOR="5"

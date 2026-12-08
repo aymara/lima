@@ -1,7 +1,7 @@
 # Images are pushed with immutable tags as well as :latest, so that a
 # deployment (e.g. the deeplima training campaign's .sif) can name the exact
 # code it runs:
-#   push to master  -> :latest, :sha-<commit>, :<YYYYMMDD>
+#   push to main  -> :latest, :sha-<commit>, :<YYYYMMDD>
 #   tag v<x.y.z>    -> :<x.y.z>, :sha-<commit>
 #   manual run      -> :branch-<branch>, :sha-<commit> (Actions > this workflow >
 #                      Run workflow, on any branch: test an image before merging)
@@ -14,13 +14,13 @@
 on:
   push:
     branches:
-    - master
+    - main
     tags:
     - '[0-9]*.[0-9]*.[0-9]*'
     - 'v*'
   pull_request:
     branches:
-    - master
+    - main
   workflow_dispatch:
     inputs:
       images:
@@ -31,13 +31,13 @@ on:
         - all
         default: factoryia
 
-# A new push to master cancels this workflow's run of an older one (as the macOS
+# A new push to main cancels this workflow's run of an older one (as the macOS
 # and Windows builds do): superseded runs held most of the organization's 20
 # concurrent jobs (GitHub Free), other repositories' jobs waiting behind them.
 # Tags, pull requests and manual runs are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
   # Use docker.io for Docker Hub if empty
@@ -185,11 +185,11 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: aymara/lima-ubuntu22.04
-          # :latest is master's, never a release tag's
+          # :latest is main's, never a release tag's
           flavor: latest=false
           tags: |
-            type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-            type=raw,value={{date 'YYYYMMDD'}},enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+            type=raw,value={{date 'YYYYMMDD'}},enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
             type=ref,event=branch,prefix=branch-,enable=${{ github.event_name == 'workflow_dispatch' }}
             type=sha,prefix=sha-,format=short
@@ -252,11 +252,11 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: aymara/lima-ubuntu22.04-fia
-          # :latest is master's, never a release tag's
+          # :latest is main's, never a release tag's
           flavor: latest=false
           tags: |
-            type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-            type=raw,value={{date 'YYYYMMDD'}},enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+            type=raw,value={{date 'YYYYMMDD'}},enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
             type=ref,event=branch,prefix=branch-,enable=${{ github.event_name == 'workflow_dispatch' }}
             type=sha,prefix=sha-,format=short

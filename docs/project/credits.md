@@ -2,7 +2,7 @@
 
 Many people from CEA LIST, permanent staff, PhD students and interns, have
 contributed to LIMA over the years. The list of authors is maintained in the
-[`AUTHORS`](https://github.com/aymara/lima/blob/master/AUTHORS) file.
+[`AUTHORS`](https://github.com/aymara/lima/blob/main/AUTHORS) file.
 
 LIMA builds on several free software libraries and linguistic resources,
 including:
@@ -17,5 +17,5 @@ including:
   English tagger;
 - [SVMTool](https://www.cs.upc.edu/~nlp/SVMTool/) (through its C++ port).
 
-See the [`COPYING`](https://github.com/aymara/lima/blob/master/COPYING) file for
+See the [`COPYING`](https://github.com/aymara/lima/blob/main/COPYING) file for
 the complete list and their licenses.

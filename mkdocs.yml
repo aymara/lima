@@ -16,7 +16,7 @@ site_description: >-
 site_author: CEA LIST
 repo_url: https://github.com/aymara/lima
 repo_name: aymara/lima
-edit_uri: edit/master/docs/
+edit_uri: edit/main/docs/
 copyright: Copyright &copy; CEA LIST — LIMA is released under the MIT license
 
 docs_dir: docs

@@ -31,7 +31,7 @@ sudo apt install ./lima-<version>-<distribution>.deb
 
 The continuous integration builds LIMA on **Debian 12** and **Ubuntu 22.04**
 (see the Dockerfiles in
-[`continuous_integration/`](https://github.com/aymara/lima/tree/master/continuous_integration)),
+[`continuous_integration/`](https://github.com/aymara/lima/tree/main/continuous_integration)),
 so these are the best-tested distributions.
 
 ## Optional dependencies

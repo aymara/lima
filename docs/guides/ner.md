@@ -24,7 +24,7 @@ their normalized values:
 ```
 
 The rule sources are in
-[`lima_linguisticdata/SpecificEntities/<media>`](https://github.com/aymara/lima/tree/master/lima_linguisticdata/SpecificEntities/)
+[`lima_linguisticdata/SpecificEntities/<media>`](https://github.com/aymara/lima/tree/main/lima_linguisticdata/SpecificEntities/)
 (`ud-eng`, `ud-fra`). Rules matching a lemma (for instance `jeu$NOUN`) need a
 lemmatizer model for the language. You can add your own entity types by
 [writing a ModEx](writing-a-modex.md).
@@ -74,7 +74,7 @@ then run `deeplima-train-tag --tasks upos -e <the tagger's embeddings>` on it.
 
 The output can be switched to CoNLL-U in the configuration of the
 `conllDumperNer` process unit (in
-[`lima-lp-eng.xml` and `lima-lp-fre.xml`](https://github.com/aymara/lima/tree/master/lima_linguisticprocessing/conf)).
+[`lima-lp-eng.xml` and `lima-lp-fre.xml`](https://github.com/aymara/lima/tree/main/lima_linguisticprocessing/conf)).
 
 ```bash
 analyzeText -l eng -p ner-rules input_file.txt

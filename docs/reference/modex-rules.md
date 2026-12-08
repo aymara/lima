@@ -573,4 +573,4 @@ The first rule is triggered on a first name (the list of first names is explicit
 
 The second rule recognizes the names of persons introduced by titles or function names, but without a first name.
 
-You will find numerous other examples in the [lima_linguisticdata](https://github.com/aymara/lima/tree/master/lima_linguisticdata) subproject sources.
+You will find numerous other examples in the [lima_linguisticdata](https://github.com/aymara/lima/tree/main/lima_linguisticdata) subproject sources.

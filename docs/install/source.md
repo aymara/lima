@@ -33,7 +33,7 @@ sudo apt-get update && sudo apt-get install -y \
 ```
 
 The Dockerfiles in
-[`continuous_integration/`](https://github.com/aymara/lima/tree/master/continuous_integration)
+[`continuous_integration/`](https://github.com/aymara/lima/tree/main/continuous_integration)
 are the up-to-date reference for Debian 12 and Ubuntu 22.04: check them if the
 instructions on this page fail.
 

@@ -81,7 +81,7 @@ Never use the release build for debugging.
 ## Releases
 
 `uvx bumpver update --minor` (or `--patch`, `--major`) on an up to date
-`master`: it updates the version (`bumpver.toml` lists the files, one version
+`main`: it updates the version (`bumpver.toml` lists the files, one version
 by line), commits "LIMA x.y.z", tags `x.y.z` (no `v` prefix since 3.1.0) and
 pushes. The tag builds the release Docker images and the Windows and macOS
 packages that the aymara wheels are built against, and creates its GitHub release

@@ -12,14 +12,14 @@ ran and its output. For crashes, a stack trace from a
 
 ## Proposing changes
 
-1. Fork the repository and create a branch from `master`.
+1. Fork the repository and create a branch from `main`.
 2. Make your changes, following the style of the surrounding code. Python
    code is formatted with black and isort and checked with flake8 (line
    length 88); a pre-commit configuration is provided.
 3. Build and run the [tests](testing.md).
 4. Update the documentation in `docs/` if your change affects users (see
    [Writing documentation](documentation.md)).
-5. Open a pull request against `master`. The continuous integration builds
+5. Open a pull request against `main`. The continuous integration builds
    LIMA in Docker images and runs the tests.
 
 ## Contributor agreement

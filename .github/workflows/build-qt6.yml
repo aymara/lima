@@ -1,18 +1,18 @@
 name: "Build the manylinux_2_28-based image with LIMA compiled with Qt6 installed workflow"
 # The Linux wheels of aymara/lima-python are built on these images: they are
-# built on every push to master and release tag (v<x.y.z>), and validated on
+# built on every push to main and release tag (v<x.y.z>), and validated on
 # pull requests. A successful push build triggers aymara/lima-python's build
 # (trigger-lima-python-on-success.yml).
 on:
   push:
     branches:
-    - master
+    - main
     tags:
     - '[0-9]*.[0-9]*.[0-9]*'
     - 'v*'
   pull_request:
     branches:
-    - master
+    - main
   # Allow rebuilding the costly base images on demand (e.g. after changing one
   # of their Dockerfiles). Set "force_base_images" to true to rebuild them all
   # even if no Dockerfile changed.
@@ -23,13 +23,13 @@ on:
         type: boolean
         default: false
 
-# A new push to master cancels this workflow's run of an older one (as the macOS
+# A new push to main cancels this workflow's run of an older one (as the macOS
 # and Windows builds do): superseded runs held most of the organization's 20
 # concurrent jobs (GitHub Free), other repositories' jobs waiting behind them.
 # Tags, pull requests and manual runs are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
   # Use docker.io for Docker Hub if empty
@@ -50,7 +50,7 @@ jobs:
 
   # Detect which costly base-image Dockerfiles changed so we only rebuild the
   # ones that actually need it: since the last push this workflow built
-  # successfully (push to master: a cancelled or failed run's changes are
+  # successfully (push to main: a cancelled or failed run's changes are
   # still seen; else since the previous push), the
   # base branch (pull request) or the previous release, the last v* tag before
   # this commit (tag, manual run). The boolean outputs gate the base-image jobs

@@ -41,7 +41,7 @@ you; both produce [CoNLL-U](usage/output-formats.md) output.
 
 === "Docker"
 
-    The `latest` Docker image contains LIMA built from the `master` branch;
+    The `latest` Docker image contains LIMA built from the `main` branch;
     use the `4.0.1` tag instead of `latest` to get the
     LIMA 4.0.1 release:
 

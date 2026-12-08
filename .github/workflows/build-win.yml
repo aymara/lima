@@ -1,7 +1,7 @@
 name: "Build LIMA on Windows (Visual Studio 2022)"
 
 on:
-    # Built for a release only (tag x.y.z), not on every push to master: the
+    # Built for a release only (tag x.y.z), not on every push to main: the
     # ZIP package is then attached to its GitHub release (release.yml) and
     # published in the "continuous" prerelease, used by
     # aymara/lima-python's Windows wheel job. Also run on demand from the
@@ -20,7 +20,7 @@ on:
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+    cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
     # libtorch version must match extern/download_libtorch.sh

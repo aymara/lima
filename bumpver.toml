@@ -4,7 +4,7 @@
 
 # One version by line in the files below (bumpver changes one by line).
 # Releases: `bumpver update --minor` (or --patch, --major; `uvx bumpver ...`
-# without installing it), on an up to date master: updates the version below,
+# without installing it), on an up to date main: updates the version below,
 # commits, tags it (e.g. 3.1.0, without the former v prefix) and pushes. The tag builds the release
 # packages and Docker images, and the Windows and macOS packages that the next
 # aymara wheels are built against (lima-python is notified).
