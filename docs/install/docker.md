@@ -6,7 +6,7 @@ on Docker Hub. This is the easiest way to get the latest version of LIMA.
 | Image | Content |
 | --- | --- |
 | [`aymara/lima-ubuntu22.04`](https://hub.docker.com/r/aymara/lima-ubuntu22.04) | LIMA on Ubuntu 22.04 |
-| `ghcr.io/aymara/lima:main` | LIMA on Debian 12 (GitHub Container Registry), latest `main` |
+| [`ghcr.io/aymara/lima`](https://github.com/aymara/lima/pkgs/container/lima) | LIMA on Debian 12 (GitHub Container Registry), built for releases only: tagged `<x.y.z>`, and `latest` for the latest release |
 
 The Docker Hub image is tagged so that you can pin the exact code it
 contains:
