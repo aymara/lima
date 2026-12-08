@@ -13,19 +13,34 @@ column: ``train-tag --tasks upos`` then trains an entity tagger that the LIMA
 
 The sentences are shuffled with a fixed seed and split 70/15/15 (the ratios
 used by stanza for WikiNER).
+
+The de, es and nl files are ISO-8859-1, the others UTF-8: the encoding is
+chosen from the language code of the file name (--encoding to force one).
+Same conversion as ner/wikiner.py in deeplima-training-scripts: keep both in
+step.
 """
 
 import argparse
 import bz2
 import random
+import re
 import sys
 from pathlib import Path
 
+# No UTF-8 line in these, and no byte in 0x80-0x9F: ISO-8859-1, not cp1252
+LATIN1_LANGS = {"de", "es", "nl"}
 
-def read_wikiner(path):
+
+def wikiner_encoding(path):
+    """The encoding of a WikiNER file, from its language (aij-wikiner-xx-...)."""
+    m = re.search(r"wikiner-([a-z]{2})-", Path(path).name)
+    return "latin-1" if m and m.group(1) in LATIN1_LANGS else "utf-8"
+
+
+def read_wikiner(path, encoding=None):
     """Yield sentences as lists of (form, tag) with IOB1 tags."""
     opener = bz2.open if str(path).endswith(".bz2") else open
-    with opener(path, "rt", encoding="utf-8") as f:
+    with opener(path, "rt", encoding=encoding or wikiner_encoding(path)) as f:
         for line_no, line in enumerate(f, 1):
             line = line.strip()
             if not line:
@@ -71,6 +86,11 @@ def main():
     parser.add_argument(
         "--prefix", default=None, help="output file prefix (default: input stem)"
     )
+    parser.add_argument(
+        "--encoding",
+        default=None,
+        help="of the WikiNER file (default: latin-1 for de, es and nl, else utf-8)",
+    )
     parser.add_argument("--seed", type=int, default=1234)
     parser.add_argument("--train-fraction", type=float, default=0.7)
     parser.add_argument("--dev-fraction", type=float, default=0.15)
@@ -83,7 +103,7 @@ def main():
     args = parser.parse_args()
 
     prefix = args.prefix or args.wikiner.name.removesuffix(".bz2")
-    sentences = list(read_wikiner(args.wikiner))
+    sentences = list(read_wikiner(args.wikiner, args.encoding))
     random.Random(args.seed).shuffle(sentences)
     if args.max_sentences:
         sentences = sentences[: args.max_sentences]
