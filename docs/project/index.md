@@ -4,6 +4,8 @@ LIMA is developed at [CEA LIST](https://list.cea.fr/en/), in the Text and Image
 Semantic Analysis laboratory (LASTI), and has been used in many research and
 industrial projects for more than twenty years.
 
+- [Release notes](releases.md): the changes of each major release and how to
+  upgrade.
 - [License](license.md): LIMA is free software under the MIT license.
 - [Credits](credits.md): the people and the third-party software behind LIMA.
 

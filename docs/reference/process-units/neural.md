@@ -32,6 +32,15 @@ the first unit of the `deepud` and `deeplima` pipelines.
 **Effects:** creates the `AnalysisGraph` (one vertex per token) and the
 sentence boundaries.
 
+**Abbreviations:** when the resources hold a
+`RnnTokenizer/ud/abbreviations-<lang>.txt` file (one abbreviation per line,
+e.g. `Mr.`), the tokens a model split into a word and a contiguous `.`
+spelling one of them are merged back, and a sentence break after such an
+abbreviation is removed. The list should only hold abbreviations that never
+end a sentence, such as titles (`Mr.`, `Dr.`, `Prof.`), not `etc.` or
+`U.S.`. LIMA ships the English one; without a list for the language, the
+model's output is kept as is.
+
 ## ConlluReader
 
 **Class:** ConlluReader

@@ -3,14 +3,14 @@
 Many free NLP toolkits analyze text into tokens, parts of speech, lemmas and
 dependencies. This page explains what LIMA does well, where it is weaker, and
 when another tool is a better choice. The figures come from the
-[evaluation of the v0.3.0 models on Universal Dependencies 2.18](usage/performance.md).
+[evaluation of the v0.4.0 models on Universal Dependencies 2.18](usage/performance.md).
 
 ## Accuracy versus speed
 
 LIMA is designed for a good balance of accuracy and speed on ordinary CPUs.
 Its neural models run in a C++ inference engine built on Eigen, without a GPU
 and without Python. With 8 threads, the default models analyze about
-5 000 words per second (median over the test sets), from raw text to labeled
+7 000 words per second (median over the test sets), from raw text to labeled
 dependencies.
 
 Compared with the best models of each toolkit, on the test sets that both
@@ -18,23 +18,22 @@ analyze (LAS: labeled attachment score of the dependency parsing, in %):
 
 | Toolkit | LAS, LIMA / other | LIMA's speed |
 |:--|--:|--:|
-| [Stanza](https://stanfordnlp.github.io/stanza/) | 78.4 / 83.0 | 4.8× faster |
-| [Trankit](https://trankit.readthedocs.io/) | 78.8 / 77.0 | 9.0× faster |
-| [spaCy](https://spacy.io/) | 79.9 / 62.8 | 1.3× slower |
+| [Stanza](https://stanfordnlp.github.io/stanza/) | 79.3 / 82.5 | 6.6× faster |
+| [Trankit](https://trankit.readthedocs.io/) | 79.6 / 77.1 | 12.5× faster |
+| [spaCy](https://spacy.io/) | 81.2 / 63.2 | 1.5× faster |
 
 In other words, LIMA is:
 
-- **much faster than Stanza**, which is more accurate (4.6 LAS points on
+- **much faster than Stanza**, which is more accurate (3.2 LAS points on
   average);
 - **faster and more accurate than Trankit**;
-- **much more accurate than spaCy** on UD (17 LAS points), while spaCy is
-  1.3× faster. spaCy covers fewer languages and not all its pipelines are
-  trained on UD.
+- **faster and much more accurate than spaCy** on UD (18 LAS points). spaCy
+  covers fewer languages and not all its pipelines are trained on UD.
 
 Within LIMA, you can also choose your own point on this curve: the
 **accurate** model variants (`lima_models -i <lang> --accurate`) add about
-0.7 LAS point on average for about 12 % less speed (4 450 instead of
-5 070 words per second). The speeds are indicative: the toolkits did not all
+0.4 LAS point on average for about 29 % less speed (5 030 instead of
+7 090 words per second). The speeds are indicative: the toolkits did not all
 run on the same machines. The details, per language and per test set, are in
 [Accuracy and speed](usage/performance.md).
 
@@ -73,16 +72,17 @@ for more than twenty years.
 
 ## Weaknesses
 
-- **Not the most accurate.** Stanza, with its best packages, is 4.6 LAS
-  points above LIMA on average; LIMA is better on only 11 of the 90 test sets
+- **Not the most accurate.** Stanza, with its best packages, is 3.2 LAS
+  points above LIMA on average; LIMA is better on only 13 of the 92 test sets
   that both analyze. LIMA trades this accuracy for speed and CPU-only inference.
 - **Limited named entity recognition.** Named entities are only available for
   English and French, by rules; there is no statistical NER model.
 - **No GPU support.** Inference runs on the CPU only.
 - **A smaller ecosystem.** LIMA's Python API borrows spaCy's vocabulary
-  (`Doc`, `Token`, `Span`) but is not a drop-in replacement for spaCy and does
-  not integrate with spaCy's components. The community is smaller than those
-  of spaCy or Stanza.
+  (`Doc`, `Token`, `Span`) and its documents convert to spaCy ones, so that
+  spaCy's tools and components can use them, but it is not a drop-in
+  replacement for spaCy. The community is smaller than those of spaCy or
+  Stanza.
 - **A learning curve for advanced uses.** ModEx rules and the XML
   configuration are powerful but take time to learn, and building LIMA from
   source is more involved than installing a Python package.
