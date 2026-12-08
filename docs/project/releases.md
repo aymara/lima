@@ -5,6 +5,13 @@ to change when upgrading. The full list of changes of each release, generated
 from its pull requests, is on its
 [GitHub release](https://github.com/aymara/lima/releases).
 
+## LIMA 4.0.1
+
+LIMA 4.0.1 only fixes tests that stopped the Windows and macOS builds of
+4.0.0: the 4.0.0 release has no Windows nor macOS packages, use the ones of
+[4.0.1](https://github.com/aymara/lima/releases/tag/4.0.1). aymara 0.12.0 is
+built on LIMA 4.0.1.
+
 ## LIMA 4.0.0
 
 LIMA 4.0.0 comes with the Python package aymara 0.12.0 and the v0.4.0 models.
