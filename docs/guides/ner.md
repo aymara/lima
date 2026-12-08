@@ -33,7 +33,7 @@ lemmatizer model for the language. You can add your own entity types by
 
 The `RnnNER` unit recognizes persons, locations, organizations and
 miscellaneous entities (`PER`, `LOC`, `ORG`, `MISC`) with a deeplima model
-trained on [WikiNER](https://doi.org/10.6084/m9.figshare.5462500). Two
+trained on [WikiNER](https://doi.org/10.6084/m9.figshare.5462500). Four
 pipelines of `ud-eng` and `ud-fra` use it:
 
 | Pipeline | Input | Entities |
@@ -53,11 +53,32 @@ a neural entity (`Location.LOCATION` → `Location.CITY`) or merge neural
 entities. The neural entities are written like the rule-based ones
 (`NE=B-Person.PERSON|NE-value=...`).
 
+The other WikiNER languages, German, Spanish, Italian, Dutch, Polish,
+Portuguese and Russian, have no ModEx rules: their media (`ud-deu`, `ud-spa`,
+`ud-ita`, `ud-nld`, `ud-pol`, `ud-por`, `ud-rus`) only have `ner-deep` and
+`ner-deep-pretok`:
+
+```bash
+analyzeText -l ud-deu -p ner-deep --meta udlang:deu-UD_German-MERGE input_file.txt
+```
+
 The model of a language is `RnnNER/ud/ner-<lang>.pt` in the resources (e.g.
-`ner-fra.pt`). It must use the embeddings of the language's tagger. The models
-are not published yet. To train one, convert WikiNER with
-`deeplima/scripts/wikiner2conllu.py` (the entity tags go to the UPOS column),
-then run `deeplima-train-tag --tasks upos -e <the tagger's embeddings>` on it.
+`ner-fra.pt`), `<lang>` being the language part of the `udlang` (`fra` for
+`fra-UD_French-MERGE`): all the treebank models of a language share it. It
+must use the embeddings of the language's tagger. From release v0.5.0 of the
+deeplima models, the default model of each of the 9 WikiNER languages includes
+it. Test F1 on WikiNER (gold tokenization, December 2026):
+
+| deu | eng | spa | fra | ita | nld | pol | por | rus |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 85.2 | 84.5 | 88.2 | 86.6 | 88.9 | 90.1 | 88.4 | 90.0 | 87.8 |
+
+To train a model, convert WikiNER with `deeplima/scripts/wikiner2conllu.py`
+(the entity tags go to the UPOS column), then run
+`deeplima-train-tag --tasks upos -e <the tagger's embeddings>` on it; the
+`ner/` task of
+[deeplima-training-scripts](https://github.com/aymara/deeplima-training-scripts/tree/master/ner)
+does it on a SLURM cluster.
 
 ## Legacy NER pipelines (deprecated)
 

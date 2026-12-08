@@ -67,6 +67,32 @@ SPDX-License-Identifier: MIT
       </list>
     </group>
 
+    <!-- Neural NER (RnnNER, deeplima entity tagger trained on WikiNER):
+         PER, LOC, ORG and MISC entities. Needs the RnnNER/ud/ner-<lang>.pt
+         model, <lang> being the language part of the udlang (deu for
+         deu-UD_German-MERGE). Mapped in lima-analysis.xml for the WikiNER
+         languages without their own media configuration (deu, ita, nld, pol,
+         por, rus, spa); these media have no ModEx rules, so no ner-fusion. -->
+    <group name="ner-deep" class="ProcessUnitPipeline">
+      <list name="processUnitSequence">
+        <item value="RnnTokenizer"/>
+        <item value="RnnTokensAnalyzer"/>
+        <item value="RnnDependencyParser"/>
+        <item value="RnnNER"/>
+        <item value="conllDumper"/>
+      </list>
+    </group>
+
+    <group name="ner-deep-pretok" class="ProcessUnitPipeline">
+      <list name="processUnitSequence">
+        <item value="conllureader"/>
+        <item value="RnnTokensAnalyzer"/>
+        <item value="RnnDependencyParser"/>
+        <item value="RnnNER"/>
+        <item value="conllDumper"/>
+      </list>
+    </group>
+
     <group name="empty" class="ProcessUnitPipeline">
       <list name="processUnitSequence"/>
     </group>
