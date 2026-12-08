@@ -42,8 +42,8 @@ you; both produce [CoNLL-U](usage/output-formats.md) output.
 === "Docker"
 
     The `latest` Docker image contains LIMA built from the `master` branch;
-    use the `4.0.0` tag instead of `latest` to get the
-    LIMA 4.0.0 release:
+    use the `4.0.1` tag instead of `latest` to get the
+    LIMA 4.0.1 release:
 
     ```bash
     docker pull aymara/lima-ubuntu22.04:latest
