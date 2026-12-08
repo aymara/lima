@@ -44,6 +44,9 @@ target_link_libraries(lima-linguisticprocessing
   lima-lp-automaton
   lima-lp-analysishandlers
   lima-lp-client
+  # limaSimpleClientDelegate uses boost::regex (a compiled library before
+  # Boost 1.76), which lima-lp-postagger brought until it became legacy-only
+  Boost::regex
   Boost::thread
 )
 

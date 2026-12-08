@@ -30,6 +30,10 @@ target_link_libraries(lima-lp-approxstringmatching
     lima-lp-annotationgraph
     lima-lp-linguisticanalysisstructure
     lima-lp-specificentities
+    # ApproxStringMatcher uses boost::wregex: a compiled library before Boost
+    # 1.76 (Ubuntu 22.04's 1.74), it came through lima-lp-postagger until that
+    # library was built only with the legacy pipelines
+    Boost::regex
     ${optionalLibs}
 )
 
