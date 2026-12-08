@@ -146,6 +146,11 @@ jobs:
               run: |
                   $env:LIMA_CONF = "${{ github.workspace }}\build\execEnv\config"
                   $env:LIMA_RESOURCES = "${{ github.workspace }}\build\execEnv\resources"
+                  # The Python ModEx functions load the first python3.dll found:
+                  # on the runner, Mercurial's, whose interpreter cannot find
+                  # its standard library. Use the runner's Python instead.
+                  $env:LIMA_PYTHON_LIBRARY = python -c "import os, sys; print(os.path.join(sys.base_prefix, 'python%d%d.dll' % sys.version_info[:2]))"
+                  Write-Host "LIMA_PYTHON_LIBRARY=$env:LIMA_PYTHON_LIBRARY"
                   ctest --test-dir build --output-on-failure --timeout 300
 
             - name: "Install and package (ZIP)"
