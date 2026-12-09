@@ -135,11 +135,38 @@ ModEx rules use the generic `lima-lp-ud.xml`, which has `ner-deep` and
 resources include `MiscellaneousMicros`, which `RnnNER` needs for MISC
 entities.
 
+## LIMA pipeline scores of the GPU models (2026-12-09)
+
+The v0.5.0 default zips of the Hub (`aymaralima/deeplima`), installed with
+their embeddings, LIMA built from #307 with the configuration of `main` after
+#331. Whole WikiNER
+test splits (521k-527k tokens, gold tokenization, the same splits as the
+cluster: identical gold entity counts), pretok pipelines, entity F1 of
+`eval_ner_conllu.py`:
+
+| | deu | eng | spa | fra | ita | nld | pol | por | rus |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `deeplima` CLI (training scripts) | 85.19 | 84.50 | 88.16 | 86.55 | 88.86 | 90.10 | 88.41 | 90.04 | 87.81 |
+| `ner-deep-pretok` | 85.25 | 84.46 | 88.10 | 86.53 | 88.94 | 90.01 | 88.36 | 90.04 | 87.82 |
+| `ner-fusion-pretok` | | 80.40 | | 85.41 | | | | | |
+| `deepud-pretok` (ModEx rules) | | 43.51 | | 58.25 | | | | | |
+
+- `RnnNER` in LIMA gives the scores of the `deeplima` CLI (within 0.1 F1):
+  the integration loses nothing.
+- In `ner-fusion`, the rules cost 4.1 F1 in English and 1.1 in French on
+  WikiNER, mostly on PER (eng 92.5 → 88.1) and LOC (87.3 → 81.5): they merge
+  and re-type neural entities (see the 2026-12-07 results). They add dates,
+  numbers... that WikiNER does not annotate, so this does not measure what
+  they bring on other texts.
+- The rules alone find few WikiNER entities (recall 33 eng, 45 fra) and no
+  MISC.
+- The pipelines with the rules log a few `ConllDumper::process target ... not
+  found in segmentation mapping` errors (14 in the 4 runs); they concern the
+  dependency heads, not the entities.
+
 ## Next steps
 
-1. Score the GPU models through LIMA (`ner-deep`, and `ner-fusion` for eng and
-   fra) with `eval_ner_conllu.py`, to update the comparison with the rules.
-2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
+1. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
    the inconsistent IOB sequences.
-3. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
+2. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
    choosing the default NER of `deepud`.
