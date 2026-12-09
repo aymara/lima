@@ -150,6 +150,9 @@ RnnNERPrivate::RnnNERPrivate():
     m_language(0),
     m_graphName("PosGraph"),
     m_tagger(nullptr),
+    // The embeddings are found in the analyzer's resources path, as in
+    // RnnTokensAnalyzer, not only in LIMA_RESOURCES and the user data directory
+    m_pResolver(MediaticData::single().getResourcesPath()),
     m_loaded(false)
 {
 }
