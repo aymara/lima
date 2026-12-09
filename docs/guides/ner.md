@@ -65,9 +65,18 @@ analyzeText -l ud-deu -p ner-deep --meta udlang:deu-UD_German-MERGE input_file.t
 The model of a language is `RnnNER/ud/ner-<lang>.pt` in the resources (e.g.
 `ner-fra.pt`), `<lang>` being the language part of the `udlang` (`fra` for
 `fra-UD_French-MERGE`): all the treebank models of a language share it. It
-must use the embeddings of the language's tagger. From release v0.5.0 of the
-deeplima models, the default model of each of the 9 WikiNER languages includes
-it. Test F1 on WikiNER (gold tokenization, December 2026):
+must use the embeddings of the language's tagger. From release v0.5.1 of the
+deeplima models (LIMA 4.1.0), the default model of each of the 9 WikiNER
+languages includes it: `lima_models -i deu` installs it. From Python:
+
+```python
+nlp = aymara.lima.Lima("ud-deu", pipes="ner-deep")
+doc = nlp("Angela Merkel hat in Berlin mit dem Chef der Deutschen Bank gesprochen.")
+print([(ent.text, ent.label) for ent in doc.ents])
+```
+
+Test F1 on WikiNER (gold tokenization, December 2026), the same through the
+`ner-deep-pretok` pipeline as with the `deeplima` command:
 
 | deu | eng | spa | fra | ita | nld | pol | por | rus |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -56,8 +56,12 @@ language, are downloaded once.
 
 Each version of LIMA names the models release it was tested with: `v0.3.0`
 for LIMA 3.0.0 to 3.2.0 and aymara 0.5.0 to 0.11.0, `v0.4.0` for LIMA 4.0.0
-and aymara 0.12.0 and later. The `v0.4.0` models need LIMA 4.0.0: some of
-them do not load in earlier versions. Set
+and aymara 0.12.0, `v0.5.1` for LIMA 4.1.0 and aymara 0.13.0 and later. The
+`v0.4.0` models need LIMA 4.0.0: some of them do not load in earlier
+versions. `v0.5.1` adds Czech and the named entity models of 9 languages,
+which need LIMA 4.1.0 for their `ner-deep` pipelines in German, Spanish,
+Italian, Dutch, Polish, Portuguese and Russian (see
+[Named entity recognition](../guides/ner.md#neural-ner)). Set
 `LIMA_MODELS_REVISION` to install another release, and `LIMA_MODELS_URL` to
 install from a mirror, or from a local directory holding a release (its
 `models.json` and files).

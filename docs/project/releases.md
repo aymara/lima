@@ -5,6 +5,44 @@ to change when upgrading. The full list of changes of each release, generated
 from its pull requests, is on its
 [GitHub release](https://github.com/aymara/lima/releases).
 
+## LIMA 4.1.0
+
+LIMA 4.1.0 comes with the Python package aymara 0.13.0 and the v0.5.1 models.
+It adds neural named entity recognition for 9 languages.
+
+**Neural NER.** The `RnnNER` unit recognizes persons, locations,
+organizations and miscellaneous entities with deeplima models trained on
+WikiNER, for German, English, Spanish, French, Italian, Dutch, Polish,
+Portuguese and Russian. Their entity F1 on the WikiNER test splits (gold
+tokenization) goes from 84.5 (English) to 90.1 (Dutch), the same through the
+LIMA pipelines as with the `deeplima` command. The pipelines:
+
+- `ner-deep` (`ner-deep-pretok` for CoNLL-U input) in the 9 languages;
+- `ner-fusion` (`ner-fusion-pretok`) in English and French: the neural
+  entities, then the ModEx rules, which add dates, numbers, amounts... and
+  may re-type the neural entities (`Location.LOCATION` → `Location.CITY`).
+
+The entities are written like the ModEx ones (`NE=B-Person.PERSON|...` in
+the CoNLL-U MISC column, `doc.ents` in Python). See
+[Named entity recognition](../guides/ner.md#neural-ner).
+
+**Models.** `lima_models` installs the
+[v0.5.1 models](../usage/models.md): those of v0.4.0, Czech, and the NER
+model of each of the 9 languages, in its default model (`lima_models -i deu`).
+The treebank models of a language (`deu-UD_German-GSD`...) use the same NER
+model, installed with the default one.
+
+**Fixes.**
+
+- The dependency parser and the NER unit find their embeddings in the
+  resources directories given to the analyzer (`analyzeText
+  --resources-dir`, `user_resources_path` in Python), as the tagger does. They
+  only looked in `LIMA_RESOURCES` and `~/.local/share/lima/resources`: with
+  models installed elsewhere, `deepud` and the NER pipelines could not be
+  created.
+- The generic UD configuration has the `MiscellaneousMicros` resource, which
+  the miscellaneous entities of other media than `ud-eng` and `ud-fra` need.
+
 ## LIMA 4.0.1
 
 LIMA 4.0.1 only fixes tests that stopped the Windows and macOS builds of
