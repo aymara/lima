@@ -99,6 +99,10 @@ public:
 RnnDependencyParserPrivate::RnnDependencyParserPrivate(): ConfigurationHelper("RnnDependencyParserPrivate",
                                                                               THIS_FILE_LOGGING_CATEGORY()),
                                                           m_stridx(new StringIndex()),
+                                                          // The embeddings are found in the analyzer's resources
+                                                          // path, as in RnnTokensAnalyzer, not only in
+                                                          // LIMA_RESOURCES and the user data directory
+                                                          m_pResolver(MediaticData::single().getResourcesPath()),
                                                           m_loaded(false),
                                                           m_enabled(true),
                                                           m_threads(1)
