@@ -5,7 +5,8 @@
 # SPDX-License-Identifier: MIT
 
 """Install, list and remove the LIMA deep learning models (tokenizers,
-taggers, lemmatizers and dependency parsers trained on Universal Dependencies).
+taggers, lemmatizers and dependency parsers trained on Universal Dependencies,
+and named entity recognizers for some languages).
 
 The models are published on the Hugging Face Hub, in the aymaralima/deeplima
 repository, one git tag per release. A release holds a manifest, models.json,
@@ -51,7 +52,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 # The models release this version of LIMA / aymara is tested with
-MODELS_REVISION = "v0.4.0"
+MODELS_REVISION = "v0.5.1"
 MODELS_URL = "https://huggingface.co/aymaralima/deeplima"
 REGISTRY = "lima_models.json"
 
@@ -96,14 +97,16 @@ def _fetch(path: str, target: str, size: int = 0) -> None:
     if os.path.isdir(base):
         shutil.copyfile(os.path.join(base, path), target)
         return
-    request = urllib.request.Request(f"{base}/{path}", headers={"User-Agent": "lima_models"})
+    request = urllib.request.Request(f"{base}/{path}",
+                                     headers={"User-Agent": "lima_models"})
     try:
         from tqdm import tqdm
     except ImportError:  # pragma: no cover
         tqdm = None
     with urllib.request.urlopen(request) as response, open(target, "wb") as out:
         total = int(response.headers.get("Content-Length") or size or 0)
-        bar = (tqdm(total=total, unit="iB", unit_scale=True, desc=os.path.basename(path))
+        bar = (tqdm(total=total, unit="iB", unit_scale=True,
+                    desc=os.path.basename(path))
                if tqdm and total > 1 << 20 else None)
         for block in iter(lambda: response.read(1 << 20), b""):
             out.write(block)
@@ -190,7 +193,8 @@ def _installed_stems(target_dir: str, language: str) -> List[str]:
         return [language]
     wanted = language.lower()
     return [stem for stem, m in models.items()
-            if wanted in (m["tri"], m.get("lang", "").lower(), m.get("name", "").lower())]
+            if wanted in (m["tri"], m.get("lang", "").lower(),
+                          m.get("name", "").lower())]
 
 
 #############################################
@@ -281,7 +285,8 @@ def install_language(language: str, dest: Optional[str] = None,
         "files": sorted(m.lstrip("./") for m in members), "embeddings": embeddings}
     # The language's default: its default model when installed, else the
     # first model installed for it
-    if stem == manifest["languages"][code]["default"] or code not in registry["defaults"]:
+    if (stem == manifest["languages"][code]["default"]
+            or code not in registry["defaults"]):
         registry["defaults"][code] = stem
     _save_registry(target_dir, registry)
     print(f"Installed {stem}: use it with udlang {stem}"
@@ -309,7 +314,8 @@ def remove_language(language: str, dest: Optional[str] = None,
             _unlink(os.path.join(target_dir, f))
         freed.update(model["embeddings"])
         if registry["defaults"].get(model["tri"]) == stem:
-            others = [s for s, m in registry["models"].items() if m["tri"] == model["tri"]]
+            others = [s for s, m in registry["models"].items()
+                      if m["tri"] == model["tri"]]
             if others:
                 registry["defaults"][model["tri"]] = others[0]
             else:
@@ -326,8 +332,9 @@ def main():  # pragma: no cover
     parser = argparse.ArgumentParser(
         description="Install, list and remove the LIMA deep learning models.")
     parser.add_argument("-i", "--install", nargs="?", const="", metavar="LANGUAGE",
-                        help="install the model of a language (code or name, e.g. fra or "
-                             "french) or a given model (e.g. fra-UD_French-MERGE); "
+                        help="install the model of a language (code or name, e.g. "
+                             "fra or french) or a given model (e.g. "
+                             "fra-UD_French-MERGE); "
                              "without a value: list the available ones")
     parser.add_argument("-l", "--list", nargs="?", const="", metavar="LANGUAGE",
                         help="without a value: list the installed models; with one: "
@@ -353,8 +360,10 @@ def main():  # pragma: no cover
             ok = remove_language(args.remove, args.dest, args.force)
         elif language:
             # Already installed is not a failure of the command
-            ok = (install_language(language, args.dest, None, args.force, args.accurate)
-                  or _find_lang_code(language)[1] in _registry(_get_target_dir(args.dest))["models"])
+            installed = _registry(_get_target_dir(args.dest))["models"]
+            ok = (install_language(language, args.dest, None, args.force,
+                                   args.accurate)
+                  or _find_lang_code(language)[1] in installed)
         elif args.list == "" or args.installed:
             list_installed_models(args.dest)
             ok = True

@@ -48,7 +48,21 @@ initialized language and pipeline are used. The models of the neural pipelines
 are loaded when the analyzer is created, so create one analyzer per treebank.
 
 The `deepud` pipeline of `ud-eng` and `ud-fra` also recognizes named entities,
-available as `doc.ents`. The deprecated legacy language codes `eng`, `fre` and
+available as `doc.ents`. The `ner-deep` pipeline recognizes persons,
+locations, organizations and miscellaneous entities with a neural model in
+German, English, Spanish, French, Italian, Dutch, Polish, Portuguese and
+Russian (`ner-fusion`, in English and French, adds the ModEx rules' entities;
+see [Named entity recognition](../guides/ner.md#neural-ner)):
+
+```python
+nlp = aymara.lima.Lima("ud-deu", pipes="ner-deep")
+doc = nlp("Angela Merkel hat in Berlin mit dem Chef der Deutschen Bank gesprochen.")
+print([(ent.text, ent.label) for ent in doc.ents])
+# [('Angela Merkel', 'Person.PERSON'), ('Berlin', 'Location.LOCATION'),
+#  ('Deutschen Bank', 'Organization.ORGANIZATION')]
+```
+
+The deprecated legacy language codes `eng`, `fre` and
 `por` and pipelines (`main`...) select `ud-eng`, `ud-fra`, `ud-por` and
 `deepud`, with a `DeprecationWarning`.
 
