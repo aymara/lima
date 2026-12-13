@@ -60,6 +60,20 @@ SPDX-License-Identifier: MIT
         <item value="ProductModexAfterPos"/>
       </list>
     </group>
+    <!-- After a neural NER (RnnNER, ner-fusion pipelines): only the types the
+         neural model does not have. Its PER, LOC, ORG and MISC entities are
+         kept as they are: on gold corpora, the person, location and
+         organization rules after it did not improve them (#333). -->
+    <group name="SpecificEntitiesModexAfterNeural" class="ProcessUnitPipeline" >
+      <list name="processUnitSequence">
+        <item value="NumberRecognitionAfterPos"/>
+        <item value="UnitRecognitionAfterPos"/>
+        <item value="DateTimeModexAfterPos"/>
+        <item value="NumexRecognitionAfterPos"/>
+        <item value="EventModexAfterPos"/>
+        <item value="ProductModexAfterPos"/>
+      </list>
+    </group>
     <group name="SpecificEntitiesModexForLimaserver" class="ProcessUnitPipeline" >
       <list name="processUnitSequence">
         <item value="NumberRecognition"/>
