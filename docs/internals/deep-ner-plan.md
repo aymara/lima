@@ -164,9 +164,117 @@ cluster: identical gold entity counts), pretok pipelines, entity F1 of
   found in segmentation mapping` errors (14 in the 4 runs); they concern the
   dependency heads, not the entities.
 
+## Scores on gold corpora (2026-12-13, #333)
+
+Point 1 of [#333](https://github.com/aymara/lima/issues/333): the same
+analyzer, configuration and v0.5.0 models as the WikiNER scores above, on
+gold test sets.
+
+### Corpora
+
+| corpus | languages | types | source |
+| --- | --- | --- | --- |
+| Universal NER v1 (UNER) | eng (EWT, PUD), deu (PUD), por (Bosque, PUD), rus (PUD) | PER LOC ORG | `github.com/UniversalNER/UNER_<treebank>`, test files |
+| CoNLL-2002 | spa, nld | PER LOC ORG MISC | `esp.testb`, `ned.testb` |
+| CoNLL-2003 | eng | PER LOC ORG MISC | `eriktks/conll2003` (Hugging Face), Parquet test split |
+
+- **No gold set here for fra, ita and pol.** deu has no free CoNLL-2003
+  German, so it has UNER-PUD only.
+- `ner-fusion` and the rules (`deepud`) exist only for eng and fra, so the
+  fusion-against-rules comparison (point 4 of #333) is on English only.
+- `deeplima/scripts/gold2conllu.py` writes the gold files in the format of
+  `wikiner2conllu.py` (IOB2 in UPOS, one token per line), read by the pretok
+  pipelines. UNER tags the syntactic words of UD, while WikiNER, on which the
+  models are trained, keeps the German and Portuguese contractions (`zum`,
+  `do`): for deu and por, the words of each multiword token are merged back
+  into its surface form, from the UD test file of the commit that the UNER
+  README names (UNER has its own sentence ids and order: the sentences are
+  matched by their words). English WikiNER splits clitics as UD does
+  (`do n't`, `'s`): the English UNER files keep their words.
+- UNER has no MISC: it is scored with `eval_ner_conllu.py --types
+  PER,LOC,ORG`, so the system's MISC entities are not counted as errors. The
+  CoNLL sets are scored on all four types, and also on PER, LOC and ORG to
+  compare with the rules, which find no MISC.
+- Commands, for each test set and pipeline (as for the WikiNER scores):
+  `gold2conllu.py uner <x>-ud-test.iob2 uner-<x>-test.conllu [--ud
+  <x>-ud-test.conllu]` (or `conll`, `parquet`), then
+  `analyzeText -l ud-<tri> -p <pipeline>-pretok --meta udlang:<udlang>
+  uner-<x>-test.conllu > out.conllu` and `eval_ner_conllu.py [--types
+  PER,LOC,ORG] uner-<x>-test.conllu out.conllu`. The data are not in the
+  repository: CoNLL-2003 is under the Reuters license.
+
+### `ner-deep-pretok`, all languages (entity F1)
+
+| test set | tokens | F1 | PER | LOC | ORG | MISC | F1 PER/LOC/ORG | WikiNER test F1 PER/LOC/ORG (all types) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UNER en_ewt | 25,097 | | 70.3 | 67.7 | 32.7 | | 57.4 | 87.6 (84.5) |
+| UNER en_pud | 21,176 | | 89.5 | 75.1 | 57.0 | | 77.3 | 87.6 (84.5) |
+| CoNLL-2003 eng | 46,435 | 57.5 | 79.6 | 67.0 | 48.5 | 32.2 | 64.7 | 87.6 (84.5) |
+| UNER de_pud | 21,000 | | 81.0 | 74.1 | 45.4 | | 71.7 | 87.6 (85.2) |
+| UNER pt_bosque | 25,589 | | 83.0 | 67.5 | 60.4 | | 71.0 | 91.5 (90.0) |
+| UNER pt_pud | 21,917 | | 82.7 | 81.5 | 57.6 | | 78.2 | 91.5 (90.0) |
+| UNER ru_pud | 19,355 | | 82.0 | 65.7 | 32.8 | | 65.3 | 90.6 (87.8) |
+| CoNLL-2002 spa | 51,533 | 65.3 | 86.1 | 69.3 | 61.9 | 16.3 | 70.2 | 90.1 (88.2) |
+| CoNLL-2002 nld | 68,875 | 65.4 | 83.3 | 77.3 | 58.4 | 44.4 | 73.6 | 91.9 (90.1) |
+
+### English: neural, fusion and rules (entity F1 on PER, LOC and ORG)
+
+| test set | `ner-deep` | `ner-fusion` | `deepud` (rules) |
+| --- | --- | --- | --- |
+| UNER en_ewt | 57.4 | 59.7 | 53.3 |
+| UNER en_pud | 77.3 | 73.1 | 48.5 |
+| CoNLL-2003 | 64.7 | 64.0 | 59.7 |
+| CoNLL-2003, with MISC | 57.5 | 58.7 | 55.3 |
+| *WikiNER* | *87.6* | *82.7* | *51.2* |
+| *WikiNER, with MISC* | *84.5* | *80.4* | *43.5* |
+
+Per type (P/R/F1 in the `.score` files): on UNER en_ewt, fusion gains on
+ORG (32.7 → 40.1) and LOC (67.7 → 69.3) and loses on PER (70.3 → 68.0); on
+en_pud it loses on all three (PER 89.5 → 83.1); on CoNLL-2003 it gains on
+PER and LOC and loses on ORG (48.5 → 42.5). The rules alone have the best
+ORG precision on EWT and CoNLL-2003, and a low recall everywhere (41-53).
+
+### What this says
+
+- **The WikiNER scores overestimate the models a lot**: 57-78 F1 on PER,
+  LOC and ORG on gold data against 88-92 on the WikiNER test splits. The loss is smallest on
+  the English and Portuguese PUD sentences (Wikipedia and news, close to the
+  WikiNER domain) and largest on
+  web text (EWT) and on CoNLL-2003 (Reuters news with all-caps headlines and
+  sports tables).
+- **ORG is the weak type everywhere** (33-62), then LOC; PER stays at 70-90.
+  On CoNLL-2002 and 2003, MISC is poor (16-44): on CoNLL-2003 the model
+  finds 2,050 MISC for 702 gold ones (precision 21.6), on spa 349 for 339
+  but mostly wrong ones (16.3); nld is the best (1,099 found, 1,187 gold,
+  44.4).
+- **The neural models beat the rules** on every English gold set (by 4 to 29
+  F1), as on WikiNER, but by much less on EWT and CoNLL-2003.
+- **`ner-fusion` is not better than `ner-deep` overall**: +2.3 on EWT, −4.2
+  on PUD, −0.7 on CoNLL-2003 (PER/LOC/ORG). With about 1,100 gold entities
+  per UNER set, differences of 1-2 F1 are within the noise: only the PUD loss
+  is clear, and the EWT gain is not established. Changing which entities the rules
+  may touch (point 4 of #333) should be checked on these three sets.
+- Better training data (point 2) is the most promising direction: the gap
+  between WikiNER and gold data is larger than any difference between the
+  pipelines.
+
+### Issues found
+
+- **The pipelines with the rules drop a token** that a ModEx entity skips:
+  `two - year - old` gives the NUMEX `two year` and loses the first `-`;
+  in `ner-fusion`, `BALANCE - Hartford` becomes one LOC and loses its `-`
+  (1-2 tokens per English test set). `eval_ner_conllu.py` now aligns such
+  outputs to the gold tokens by their forms and counts the missing tokens
+  as O, with a warning. The input token sequence should be kept by
+  `ConllDumper`.
+- The `ConllDumper::process target ... not found in segmentation mapping`
+  errors also appear on these sets (0-166 lines per rules run).
+
 ## Next steps
 
-1. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
+1. Better training data (#319: WikiNEuRal, MultiNERD, UNER train splits),
+   scored on the gold sets above.
+2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
    the inconsistent IOB sequences.
-2. Evaluate on other corpora than WikiNER (e.g. CoNLL-03 for English) before
-   choosing the default NER of `deepud`.
+3. `ner-fusion`: let the rules add only the types the neural model lacks, and
+   compare on UNER en_ewt, en_pud and CoNLL-2003.

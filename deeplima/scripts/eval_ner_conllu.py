@@ -11,9 +11,19 @@ with a *-pretok pipeline). LIMA entity groups are mapped to the CoNLL types
 (Person: PER, Location: LOC, Organization: ORG, Miscellaneous: MISC); the
 other groups (dates, numbers...) are ignored. An entity is correct when its
 type and its token span are the same in both files, as with conlleval.
+
+With --types, only the entities of these types count, in both files: the
+gold corpora that have no MISC (Universal NER) are scored on PER, LOC and ORG,
+without counting the MISC entities of the system as errors.
+
+When the system output misses a few tokens (some LIMA pipelines drop a
+token that a ModEx entity skips), its tokens are aligned to the gold ones by
+their forms, and each missing token counts as O: a warning gives their
+number.
 """
 
 import argparse
+import difflib
 import sys
 from collections import Counter
 
@@ -26,7 +36,7 @@ GROUPS = {
 
 
 def read_sentences(path, tag_of):
-    """Yield the list of tags of each sentence, skipping multiword tokens."""
+    """Yield the (form, tag) list of each sentence, skipping multiword tokens."""
     tags = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -41,7 +51,7 @@ def read_sentences(path, tag_of):
             cols = line.split("\t")
             if "-" in cols[0] or "." in cols[0]:
                 continue
-            tags.append(tag_of(cols))
+            tags.append((cols[1], tag_of(cols)))
     if tags:
         yield tags
 
@@ -77,14 +87,41 @@ def spans(tags):
 def resplit(system, gold):
     """The system tags cut along the gold sentences: the analyzer may move
     tokens across sentence boundaries, but must keep the token sequence."""
-    flat = [tag for sentence in system for tag in sentence]
-    total = sum(len(g) for g in gold)
-    if len(flat) != total:
-        raise ValueError(f"{total} gold tokens but {len(flat)} system ones")
+    flat = [token for sentence in system for token in sentence]
+    gold_flat = [token for sentence in gold for token in sentence]
+    if len(flat) != len(gold_flat):
+        flat = align(flat, gold_flat)
+    flat = [tag for _, tag in flat]
     result, i = [], 0
     for g in gold:
-        result.append(flat[i:i + len(g)])
+        result.append(flat[i : i + len(g)])
         i += len(g)
+    return result
+
+
+def align(system, gold):
+    """The system tokens on the gold ones, by their forms: a gold token that
+    the system misses gets O. Only missing tokens are accepted."""
+    matcher = difflib.SequenceMatcher(
+        None, [f for f, _ in gold], [f for f, _ in system], autojunk=False
+    )
+    result = []
+    missing = 0
+    for op, g1, g2, s1, s2 in matcher.get_opcodes():
+        if op == "equal":
+            result.extend(system[s1:s2])
+        elif op == "delete":
+            result.extend((form, "O") for form, _ in gold[g1:g2])
+            missing += g2 - g1
+        else:
+            raise ValueError(
+                f"{len(gold)} gold tokens but {len(system)} system ones, "
+                f"which differ near gold token {g1 + 1}: {gold[g1][0]!r}"
+            )
+    print(
+        f"warning: {missing} gold tokens missing in the system output",
+        file=sys.stderr,
+    )
     return result
 
 
@@ -99,7 +136,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("gold")
     parser.add_argument("system")
+    parser.add_argument(
+        "--types",
+        default=None,
+        help="comma-separated entity types to score (default: all)",
+    )
     args = parser.parse_args()
+    types = set(args.types.split(",")) if args.types else None
 
     gold = list(read_sentences(args.gold, gold_tag))
     try:
@@ -109,11 +152,15 @@ def main():
 
     correct, found, expected = Counter(), Counter(), Counter()
     tokens = 0
+    gold = [[tag for _, tag in sentence] for sentence in gold]
     for n, (g, s) in enumerate(zip(gold, system), 1):
         if len(g) != len(s):
             sys.exit(f"sentence {n}: {len(g)} gold tokens but {len(s)} system ones")
         tokens += len(g)
         gs, ss = spans(g), spans(s)
+        if types:
+            gs = {span for span in gs if span[2] in types}
+            ss = {span for span in ss if span[2] in types}
         for _, _, t in gs:
             expected[t] += 1
         for _, _, t in ss:
