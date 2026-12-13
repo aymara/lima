@@ -40,17 +40,20 @@ pipelines of `ud-eng` and `ud-fra` use it:
 | --- | --- | --- |
 | `ner-deep` | Plain text | neural only |
 | `ner-deep-pretok` | CoNLL-U | neural only |
-| `ner-fusion` | Plain text | neural, then ModEx rules |
-| `ner-fusion-pretok` | CoNLL-U | neural, then ModEx rules |
+| `ner-fusion` | Plain text | neural, then ModEx rules of the other types |
+| `ner-fusion-pretok` | CoNLL-U | neural, then ModEx rules of the other types |
 
 ```bash
 analyzeText -l ud-fra -p ner-fusion --meta udlang:fra-UD_French-MERGE input_file.txt
 ```
 
-`ner-fusion` adds the entities of the rules to the neural ones: dates,
-numbers and amounts with their normalized values. The rules may also re-type
-a neural entity (`Location.LOCATION` → `Location.CITY`) or merge neural
-entities. The neural entities are written like the rule-based ones
+`ner-fusion` adds to the neural entities those of the rules for the types
+the neural model does not have: dates, numbers and amounts with their
+normalized values, events and products. The person, location and
+organization rules do not run: on gold corpora, they did not improve the
+neural entities. The remaining rules may still take a neural entity that one
+of them matches (`Unix`, a neural MISC, becomes a `Product.PRODUCT`). The
+neural entities are written like the rule-based ones
 (`NE=B-Person.PERSON|NE-value=...`).
 
 The other WikiNER languages, German, Spanish, Italian, Dutch, Polish,

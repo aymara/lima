@@ -51,8 +51,8 @@ The `deepud` pipeline of `ud-eng` and `ud-fra` also recognizes named entities,
 available as `doc.ents`. The `ner-deep` pipeline recognizes persons,
 locations, organizations and miscellaneous entities with a neural model in
 German, English, Spanish, French, Italian, Dutch, Polish, Portuguese and
-Russian (`ner-fusion`, in English and French, adds the ModEx rules' entities;
-see [Named entity recognition](../guides/ner.md#neural-ner)):
+Russian (`ner-fusion`, in English and French, adds the dates, numbers... of
+the ModEx rules; see [Named entity recognition](../guides/ner.md#neural-ner)):
 
 ```python
 nlp = aymara.lima.Lima("ud-deu", pipes="ner-deep")

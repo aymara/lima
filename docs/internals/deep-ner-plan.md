@@ -270,11 +270,44 @@ ORG precision on EWT and CoNLL-2003, and a low recall everywhere (41-53).
 - The `ConllDumper::process target ... not found in segmentation mapping`
   errors also appear on these sets (0-166 lines per rules run).
 
+## `ner-fusion` with the rules of the other types only (2026-12-13)
+
+Neural entities plus the rule entities of PER/LOC/ORG/MISC that overlap
+none of them (simulated from the `ner-deep` and `deepud` outputs) adds
+almost nothing: 25, 10, 63, 363 and 21 rule entities on UNER en_ewt, en_pud,
+CoNLL-2003, WikiNER eng and fra, of which 6, 0, 5, 7 and 6 are correct; F1
+0-0.4 below `ner-deep`. The gain of `ner-fusion` on en_ewt came from rules
+changing neural entities, not from new ones.
+
+So `ner-fusion` now runs `SpecificEntitiesModexAfterNeural` (numbers, units,
+dates, numex, events, products) instead of `SpecificEntitiesModexAfterPos`:
+the person, location and organization rules are not applied. Entity F1
+(PER/LOC/ORG for UNER and CoNLL-2003, all four types for WikiNER):
+
+| test set | `ner-deep` | old `ner-fusion` | new `ner-fusion` |
+| --- | --- | --- | --- |
+| UNER en_ewt | 57.4 | 59.7 | 57.6 |
+| UNER en_pud | 77.3 | 73.1 | 77.2 |
+| CoNLL-2003 | 64.7 | 64.0 | 65.3 |
+| CoNLL-2003, with MISC | 57.5 | 58.7 | 58.2 |
+| WikiNER eng | 84.5 | 80.4 | 84.4 |
+| WikiNER fra | 86.5 | 85.4 | 86.2 |
+
+The dates, numbers... are still added (e.g. CoNLL-2003: 4,450 Numex and 594
+DateTime). The remaining rules still take some neural entities: on WikiNER
+fra, product rules re-type MISC tokens (`Unix`, `Linux`, `TGV`: 274 tokens,
+a finer type rather than an error), number rules take the `7` of `7 World
+Trade Center` (74 tokens) and date rules read the planet `Mars` as the month.
+Protecting the neural entities from them would need a change in the ModEx
+recognizer (rules legitimately build on earlier entities, e.g. `festival de
+<Location.LOCATION>`).
+
 ## Next steps
 
 1. Better training data (#319: WikiNEuRal, MultiNERD, UNER train splits),
    scored on the gold sets above.
 2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
    the inconsistent IOB sequences.
-3. `ner-fusion`: let the rules add only the types the neural model lacks, and
-   compare on UNER en_ewt, en_pud and CoNLL-2003.
+3. `ner-fusion`: done for the person, location and organization rules (see
+   above); protecting the neural entities from the number and date rules
+   needs a change in the ModEx recognizer.
