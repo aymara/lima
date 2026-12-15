@@ -642,44 +642,32 @@ LimaStatusCode ConllDumper::process(AnalysisContent& analysis) const
 #endif
     auto keys = m_d->predicates.keys();
 
-    v = sentenceBegin;
-    bool firstTime = true;
+    // The text of the sentence goes from the first to the last of its dumped
+    // tokens (CoNLL ids from 1; 0 is the end of the previous sentence). The
+    // sentence boundaries are not used: depending on the unit that set them,
+    // their vertices are the first and last tokens of the sentence or the
+    // vertices around them, and an entity may have absorbed them.
     uint64_t pStart = 0;
     uint64_t pEnd = 0;
-    while (v != sentenceEnd)
+    for (const auto& [conllId, tokenVertex] : segmentationMappingReverse)
     {
-      auto vIn = v;
-      //as long as there are vertices in the sentence
-      auto ft = get(vertex_token,*posGraph,v);
-      if( ft != nullptr && v != sentenceBegin )
-      {
-        if(firstTime)
-        {
-            pStart = ft->position();
-            firstTime = false;
-        }
-        pEnd = ft->position() + ft->length();
-      }
-      LinguisticGraphOutEdgeIt outIter,outIterEnd;
-      for (boost::tie(outIter,outIterEnd) = boost::out_edges(v,*posGraph);
-           outIter!=outIterEnd; outIter++)
-      {
-        v = boost::target(*outIter,*posGraph);
-      }
-      if (v == vIn)
-      {
-        DUMPERLOGINIT;
-        LERROR << "ConllDumper::process sentence traversal loop stalls on" << v << "; breaking out.";
-        break;
-      }
+      if (conllId < 1)
+        continue;
+      auto ft = get(vertex_token, *posGraph, tokenVertex);
+      if (ft == nullptr)
+        continue;
+      if (pEnd == 0 || ft->position() < pStart)
+        pStart = ft->position();
+      pEnd = std::max(pEnd, ft->position() + ft->length());
     }
-    auto curSentenceText = originalText->mid(pStart-1, pEnd-pStart+1);
+    auto curSentenceText = (pEnd > 0)
+        ? originalText->mid(pStart-1, pEnd-pStart) : QString();
 
     if (m_d->m_format == "CoNLL-U")
     {
       // The text below is mandatory for CONLL-U format
       dstream->out() << "# text = "
-                      << curSentenceText.replace("\r\n"," ").replace("\n"," ").toStdString()
+                      << curSentenceText.simplified().toStdString()
                       << std::endl;
     }
     else if (m_d->m_format == "CoNLL-03") {}
