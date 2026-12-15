@@ -1087,6 +1087,43 @@ void LimaAnalyzerTest0::test_conll_sentence_ending_in_entity() {
     QCOMPARE(sentences[1], (std::vector<std::string>{"1 Il 2", "2 dort 0", "3 . 2"}));
 }
 
+// #339: a token matched but not kept by a rule ([-?] in "two - year") inside
+// an entity is dumped, as a token of the entity: no input token is lost
+void LimaAnalyzerTest0::test_entity_keeps_skipped_tokens() {
+    LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    const std::vector<std::string> tokens{
+        "She", "tried", "to", "kill", "her", "two", "-", "year", "-", "old", "son", "."};
+    auto result = lima.analyzeText(pretokenized({tokens}), "ud-eng", "deepud-pretok");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    std::vector<std::string> forms;
+    std::vector<std::string> misc;
+    std::istringstream lines(result);
+    std::string line;
+    while (std::getline(lines, line)) {
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::vector<std::string> columns;
+        std::istringstream fields(line);
+        std::string field;
+        while (std::getline(fields, field, '\t'))
+            columns.push_back(field);
+        if (columns.size() != 10)
+            continue;
+        forms.push_back(columns[1]);
+        misc.push_back(columns[9]);
+    }
+    QVERIFY2(forms == tokens, result.c_str());
+    // two - year: the first "-" is inside the NUMEX entity, the second is not
+    QVERIFY2(misc[5].find("NE=B-Numex.NUMEX") == 0, result.c_str());
+    QVERIFY2(misc[6].find("NE=I-Numex.NUMEX") == 0, result.c_str());
+    QVERIFY2(misc[7].find("NE=I-Numex.NUMEX") == 0, result.c_str());
+    QVERIFY2(misc[8].find("NE=") == std::string::npos, result.c_str());
+}
+
 namespace
 {
 /** Writes text to dir/path, creating its directories */
