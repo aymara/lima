@@ -82,6 +82,14 @@ public:
 
   bool actionNeedsRecognizedExpression() override { return true; }
 
+  /** The entities created from now on are protected: a later match made of
+   * the vertex of one of them alone does not re-type it. RnnNER protects its
+   * entities from the ModEx rules that run after it (ner-fusion). */
+  void setProtectEntities(bool protect) { m_protectEntities = protect; }
+
+  /** The name of the annotation that marks a protected entity */
+  static const LimaString& protectedAnnotation();
+
 private:
   bool shouldRemoveInitial(
     LinguisticGraphVertex src,
@@ -103,6 +111,7 @@ private:
   MediaId m_language;
   Common::MediaticData::EntityType m_type;
   std::set< LinguisticCode > m_microsToKeep;
+  bool m_protectEntities = false;
 
 };
 

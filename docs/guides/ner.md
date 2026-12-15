@@ -51,9 +51,10 @@ analyzeText -l ud-fra -p ner-fusion --meta udlang:fra-UD_French-MERGE input_file
 the neural model does not have: dates, numbers and amounts with their
 normalized values, events and products. The person, location and
 organization rules do not run: on gold corpora, they did not improve the
-neural entities. The remaining rules may still take a neural entity that one
-of them matches (`Unix`, a neural MISC, becomes a `Product.PRODUCT`). The
-neural entities are written like the rule-based ones
+neural entities. The remaining rules may build a larger entity that contains
+a neural one (`sommet de Camp David` is an event), but they do not re-type
+it (the planet `Mars` stays a location, not a month). The neural entities are
+written like the rule-based ones
 (`NE=B-Person.PERSON|NE-value=...`).
 
 The other WikiNER languages, German, Spanish, Italian, Dutch, Polish,

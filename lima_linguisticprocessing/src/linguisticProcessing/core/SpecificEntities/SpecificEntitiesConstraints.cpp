@@ -155,6 +155,12 @@ bool isASpecificEntity::operator()(const LinguisticAnalysisStructure::AnalysisGr
 }
 
 
+const LimaString& CreateSpecificEntity::protectedAnnotation()
+{
+  static const LimaString name = QString::fromUtf8("ProtectedEntity");
+  return name;
+}
+
 CreateSpecificEntity::CreateSpecificEntity(MediaId language,
                        const LimaString& complement):
 ConstraintFunction(language,complement),
@@ -285,6 +291,13 @@ bool CreateSpecificEntity::operator()(Automaton::RecognizerMatch& match,
           && annotationData->annotation(*it,
                                         Common::Misc::utf8stdstring2limastring("SpecificEntity"))
           .pointerValue<SpecificEntityAnnotation>()->getType() == match.getType() ) {
+        return false;
+      }
+      // nor re-type a protected entity (a neural one, see setProtectEntities)
+      if (annotationData->hasIntAnnotation(*it, protectedAnnotation())) {
+#ifdef DEBUG_LP
+        LDEBUG << "CreateSpecificEntity: " << v1 << " is a protected entity: not re-typed";
+#endif
         return false;
       }
     }
@@ -466,6 +479,10 @@ bool CreateSpecificEntity::operator()(Automaton::RecognizerMatch& match,
   GenericAnnotation ga(annot);
 
   annotationData->annotate(agv, Common::Misc::utf8stdstring2limastring("SpecificEntity"), ga);
+  if (m_protectEntities)
+  {
+    annotationData->annotate(agv, protectedAnnotation(), uint64_t(1));
+  }
 //   LDEBUG << "    Creating SE annotation edges between SE match vertices "
 //       "annotation and the new annotation vertex";
   Automaton::RecognizerMatch::const_iterator matchIt, matchIt_end;

@@ -298,9 +298,27 @@ DateTime). The remaining rules still take some neural entities: on WikiNER
 fra, product rules re-type MISC tokens (`Unix`, `Linux`, `TGV`: 274 tokens,
 a finer type rather than an error), number rules take the `7` of `7 World
 Trade Center` (74 tokens) and date rules read the planet `Mars` as the month.
-Protecting the neural entities from them would need a change in the ModEx
-recognizer (rules legitimately build on earlier entities, e.g. `festival de
-<Location.LOCATION>`).
+
+**Protected neural entities.** `RnnNER` now marks its entities
+(`CreateSpecificEntity::setProtectEntities`, a `ProtectedEntity` annotation),
+and `CreateSpecificEntity` does not re-type a match made of a protected
+vertex alone. Larger matches are still allowed, so the rules can build on
+neural entities (`festival de <Location.LOCATION>` → EVENT). The PER/LOC/ORG/
+MISC entities of `ner-fusion` are then those of `ner-deep`:
+
+| test set | `ner-deep` | `ner-fusion`, other types | + protected entities |
+| --- | --- | --- | --- |
+| UNER en_ewt | 57.4 | 57.6 | 57.4 |
+| UNER en_pud | 77.3 | 77.2 | 77.3 |
+| CoNLL-2003 | 64.7 | 65.3 | 64.7 |
+| WikiNER eng | 84.5 | 84.4 | 84.5 |
+| WikiNER fra | 86.5 | 86.2 | 86.5 |
+
+The CoNLL-2003 gain of the unprotected version came from number rules
+turning wrong neural entities into equally wrong NUMBERs (`1995 World Cup`,
+gold MISC `World Cup`, became a NUMBER of value 0; cricket score lines),
+not from real corrections. What still changes neural entities on WikiNER fra:
+a few larger events and dates (`Révolution allemande de novembre 1918`).
 
 ## Next steps
 
@@ -308,6 +326,4 @@ recognizer (rules legitimately build on earlier entities, e.g. `festival de
    scored on the gold sets above.
 2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
    the inconsistent IOB sequences.
-3. `ner-fusion`: done for the person, location and organization rules (see
-   above); protecting the neural entities from the number and date rules
-   needs a change in the ModEx recognizer.
+3. `ner-fusion`: done (other types only, protected neural entities).
