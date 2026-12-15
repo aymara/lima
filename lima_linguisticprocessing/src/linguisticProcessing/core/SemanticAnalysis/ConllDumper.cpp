@@ -95,6 +95,15 @@ class ConllDumperPrivate
    */
   const SpecificEntityAnnotation* posGraphEntity(LinguisticGraphVertex v) const;
 
+  /** The component vertices of the entity @ref se recognized on the PosGraph,
+   * with the vertices that its rule matched without keeping them when they
+   * are between two kept ones (the "-" of "two - year", matched by
+   * [-?]): they are tokens of the text, inside the entity span, and the entity
+   * vertex replaced them in the graph (#339).
+   */
+  std::vector<LinguisticGraphVertex> entityVertices(
+    const SpecificEntityAnnotation* se) const;
+
   /** Appends to @ref out the token vertices dumped for the PosGraph vertex
    * @ref v: its component tokens (recursively) if it holds a specific entity
    * recognized on the PosGraph, @ref v itself otherwise.
@@ -758,6 +767,12 @@ const SpecificEntityAnnotation* ConllDumperPrivate::posGraphEntity(
   return nullptr;
 }
 
+std::vector<LinguisticGraphVertex> ConllDumperPrivate::entityVertices(
+  const SpecificEntityAnnotation* se) const
+{
+  return se->spanVertices();
+}
+
 void ConllDumperPrivate::entityTokenVertices(
   LinguisticGraphVertex v,
   std::vector<LinguisticGraphVertex>& out,
@@ -771,7 +786,7 @@ void ConllDumperPrivate::entityTokenVertices(
     out.push_back(v);
     return;
   }
-  for (const auto& vse : se->vertices())
+  for (const auto& vse : entityVertices(se))
   {
     entityTokenVertices(vse, out, depth + 1);
   }
@@ -873,7 +888,7 @@ LimaStatusCode ConllDumperPrivate::dumpPosGraphVertex(
       // Entity recognized on the PosGraph inside another one (e.g. a number in
       // a date): its tokens are part of the enclosing entity.
       bool firstNested = first;
-      for (const auto& vse : nestedEntity->vertices())
+      for (const auto& vse : entityVertices(nestedEntity))
       {
         dumpPosGraphVertex(dstream, vse, tokenId, vEndDone, segmentationMapping,
                            parentNeType, firstNested, parentFeatures);
@@ -1333,7 +1348,7 @@ void ConllDumperPrivate::dumpNamedEntity(std::shared_ptr<DumperStream>& dstream,
           .pointerValue<SpecificEntityAnnotation>();
         previousNeType = "O";
         bool first = true;
-        for (const auto& vse : se->vertices())
+        for (const auto& vse : entityVertices(se))
         {
           dumpPosGraphVertex(dstream, vse, tokenId, vEndDone,
                              segmentationMapping, neType, first,

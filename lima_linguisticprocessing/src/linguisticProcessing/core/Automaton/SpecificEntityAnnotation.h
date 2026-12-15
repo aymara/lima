@@ -63,6 +63,12 @@ public:
   uint64_t getPosition() const;
   uint64_t getLength() const;
   const std::vector< LinguisticGraphVertex>& vertices() const;
+  /** The vertices of the matched expression from the first kept vertex to the
+   * last one, including the vertices matched but not kept between them (the
+   * "-" of "two - year", matched by [-?]): all the tokens of the entity span.
+   * vertices() if the annotation was not built from a match.
+   */
+  const std::vector< LinguisticGraphVertex>& spanVertices() const;
 
   /** @brief The functions that dumps a SpecificEntityAnnotation on an output stream */
   void dump(std::ostream& os) const;

@@ -42,6 +42,7 @@ class SpecificEntityAnnotationPrivate
   SpecificEntityAnnotationPrivate& operator=(const SpecificEntityAnnotationPrivate& ) = default;
 
   std::vector< LinguisticGraphVertex> m_vertices;
+  std::vector< LinguisticGraphVertex> m_spanVertices;
 
   LinguisticGraphVertex m_head;
   Common::MediaticData::EntityType m_type;    /**< the type of the entity */
@@ -65,6 +66,7 @@ SpecificEntityAnnotationPrivate::SpecificEntityAnnotationPrivate(
     FsaStringsPool& sp) :
   // front, head or any hint for another vertex?
   m_vertices(vertices.begin(),vertices.end()),
+  m_spanVertices(vertices.begin(),vertices.end()),
   m_head(vertices.front()),
   m_type(entityType),
   m_string(sp[form]),
@@ -110,11 +112,23 @@ SpecificEntityAnnotationPrivate::SpecificEntityAnnotationPrivate(
 
   Automaton::RecognizerMatch::const_iterator it, it_end;
   it = entity.begin(); it_end = entity.end();
+  std::vector< LinguisticGraphVertex> skipped;
   for (; it != it_end; it++)
   {
     if ( (*it).m_elem.second )
     {
       m_vertices.push_back((*it).m_elem.first);
+      // the vertices not kept since the previous kept one are inside the span
+      if (!m_spanVertices.empty())
+      {
+        m_spanVertices.insert(m_spanVertices.end(), skipped.begin(), skipped.end());
+      }
+      skipped.clear();
+      m_spanVertices.push_back((*it).m_elem.first);
+    }
+    else
+    {
+      skipped.push_back((*it).m_elem.first);
     }
   }
 }
@@ -222,6 +236,11 @@ uint64_t SpecificEntityAnnotation::getLength() const
 const std::vector< LinguisticGraphVertex>& SpecificEntityAnnotation::vertices() const
 {
   return m_d->m_vertices;
+}
+
+const std::vector< LinguisticGraphVertex>& SpecificEntityAnnotation::spanVertices() const
+{
+  return m_d->m_spanVertices;
 }
 
 void SpecificEntityAnnotation::dump(std::ostream& os) const
