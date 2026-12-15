@@ -29,6 +29,7 @@ target_link_libraries(lima-lp-specificentities
   lima-lp-automaton
   lima-lp-linguisticanalysisstructure
   lima-lp-syntacticanalysis
+  lima-lp-textsegmentation
 )
 
 set_target_properties(lima-lp-specificentities PROPERTIES VERSION ${LIMA_LP_LIB_VERSION} SOVERSION ${LIMA_LP_LIB_SOVERSION})

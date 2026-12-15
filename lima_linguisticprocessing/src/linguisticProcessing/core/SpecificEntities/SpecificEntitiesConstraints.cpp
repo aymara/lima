@@ -17,6 +17,9 @@
 #include "linguisticProcessing/core/LinguisticResources/LinguisticResources.h"
 #include "linguisticProcessing/core/Automaton/SpecificEntityAnnotation.h"
 #include "SpecificEntitiesConstraints.h"
+#include "linguisticProcessing/core/TextSegmentation/SegmentationData.h"
+
+#include <algorithm>
 #include "SpecificEntitiesMicros.h"
 #include <QStringList>
 #include <queue>
@@ -212,6 +215,32 @@ getPropertyManager("MICRO");
 }
 
 /** @todo Verifier la Completude du mapping entre graphes morpho, synt et d'annotation */
+namespace
+{
+/** True if the characters of @ref match begin in a sentence and end after it.
+ * Positions are used, not vertices: the boundary vertices may have been
+ * replaced in the graph by an entity created earlier. */
+bool crossesSentenceBoundary(const Automaton::RecognizerMatch& match,
+                             AnalysisContent& analysis)
+{
+  auto sb = std::dynamic_pointer_cast<SegmentationData>(
+      analysis.getData("SentenceBoundaries"));
+  if (sb == nullptr)
+    return false;
+  const auto& segments = sb->getSegments();
+  const auto begin = match.positionBegin();
+  const auto end = match.positionEnd();
+  // the segments are in the order of the text
+  auto it = std::upper_bound(segments.begin(), segments.end(), begin,
+                             [](uint64_t pos, const Segment& s)
+                             { return pos < s.getPosBegin(); });
+  if (it == segments.begin())
+    return false;
+  --it;
+  return it->getLength() > 0 && begin < it->getPosEnd() && end > it->getPosEnd();
+}
+}
+
 bool CreateSpecificEntity::operator()(Automaton::RecognizerMatch& match,
                                       AnalysisContent& analysis) const
 {
@@ -220,6 +249,16 @@ bool CreateSpecificEntity::operator()(Automaton::RecognizerMatch& match,
    LDEBUG << "CreateSpecificEntity: create entity of type " << match.getType() << " on vertices " << match;
 #endif
   if (match.empty()) return false;
+  // An entity does not cross a sentence boundary: the boundaries are those of
+  // the input in the pretok pipelines, and a match over two sentences moves
+  // tokens from one to the other (#333)
+  if (crossesSentenceBoundary(match, analysis))
+  {
+#ifdef DEBUG_LP
+    LDEBUG << "CreateSpecificEntity: match crosses a sentence boundary";
+#endif
+    return false;
+  }
   LinguisticGraphVertex v1 = (*(match.begin())).m_elem.first;
   LinguisticGraphVertex v2 = (*(match.rbegin())).m_elem.first;
   const LinguisticAnalysisStructure::AnalysisGraph& graph = *(match.getGraph());
