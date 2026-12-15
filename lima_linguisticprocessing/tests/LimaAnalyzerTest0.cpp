@@ -1124,6 +1124,27 @@ void LimaAnalyzerTest0::test_entity_keeps_skipped_tokens() {
     QVERIFY2(misc[8].find("NE=") == std::string::npos, result.c_str());
 }
 
+// The "# text" lines of the pretok pipelines are the tokens of the sentence
+// joined by spaces, and the positions count from 1 as for raw text: the
+// CoNLL-U input is replaced by the text of its tokens
+void LimaAnalyzerTest0::test_pretok_sentence_text() {
+    LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"He", "paid", "5", "dollars"},
+        {"Barack", "Obama", "visited", "Paris", "."}}), "ud-eng", "deepud-pretok");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    QVERIFY2(result.find("# text = He paid 5 dollars\n") != std::string::npos,
+             result.c_str());
+    QVERIFY2(result.find("# text = Barack Obama visited Paris .\n") != std::string::npos,
+             result.c_str());
+    QVERIFY2(result.find("\tHe\t") != std::string::npos
+             && result.find("Pos=1|Len=2") != std::string::npos, result.c_str());
+}
+
 namespace
 {
 /** Writes text to dir/path, creating its directories */

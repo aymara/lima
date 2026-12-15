@@ -151,8 +151,22 @@ LimaStatusCode ConlluReader::process(AnalysisContent& analysis) const
   // Get text from analysis
   auto originalText = std::dynamic_pointer_cast<LimaStringText>(analysis.getData("Text"));
 
-  // Evaluate TensorFlow model on the text
   auto sentencesTokens = m_d->tokenize(*originalText);
+
+  // The positions of the tokens are those of the text of their forms joined
+  // by spaces, counted from 1 as for raw text: this text replaces the CoNLL-U
+  // input, so that the units and dumpers that read the text at the token
+  // positions (the "# text" lines of the CoNLL-U dumper) find the tokens
+  QString tokensText;
+  for (const auto& sentence: sentencesTokens)
+  {
+    for (const auto& token: sentence)
+    {
+      tokensText += token.wordText;
+      tokensText += QChar(' ');
+    }
+  }
+  *originalText = tokensText;
 
   // Insert the tokens in the graph and create sentence limits
   SegmentationData* sb = nullptr;
@@ -476,7 +490,8 @@ vector< vector< ConlluReaderPrivate::TPrimitiveToken > > ConlluReaderPrivate::to
 
   vector< vector< TPrimitiveToken > > sentences;
   vector< TPrimitiveToken > current_sentence;
-  int current_token_offset = 0;
+  // positions count from 1, as those of raw text
+  int current_token_offset = 1;
 
   QStringList list = text.split(QString("\n"));
   for (size_t i = 0; i < size_t(list.size()); i++)
