@@ -1145,6 +1145,27 @@ void LimaAnalyzerTest0::test_pretok_sentence_text() {
              && result.find("Pos=1|Len=2") != std::string::npos, result.c_str());
 }
 
+// An entity does not cross a sentence boundary of the input: the person rule
+// matched "Candy Apple Meat" over two sentences, which moved "Meat" into the
+// first one and left the head of "Meat" in the second (the "not found in
+// segmentation mapping" errors)
+void LimaAnalyzerTest0::test_entity_does_not_cross_sentences() {
+    LimaAnalyzer lima("ud-eng", "deepud-pretok", "", "", "", "udlang:eng-UD_English-MERGE");
+    if (lima.error)
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    auto result = lima.analyzeText(pretokenized({
+        {"Candy", "Apple"},
+        {"Meat", "Kabob"}}), "ud-eng", "deepud-pretok");
+    if (result.empty())
+        QSKIP("eng-UD_English-MERGE model not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    auto sentences = conllSentences(result);
+    QVERIFY2(sentences.size() == 2, result.c_str());
+    QVERIFY2(sentences[0].size() == 2, result.c_str());
+    QVERIFY2(sentences[1].size() == 2, result.c_str());
+    QVERIFY2(sentences[1][0].substr(0, 7) == "1 Meat ", result.c_str());
+}
+
 namespace
 {
 /** Writes text to dir/path, creating its directories */
