@@ -331,6 +331,9 @@ LimaStatusCode RnnNER::process(AnalysisContent& analysis) const
   analysis.setData("RecognizerData", recoData);
 
   SpecificEntities::CreateSpecificEntity createEntity(m_d->m_language);
+  // The ModEx rules that run after (ner-fusion) may build larger entities on
+  // the neural ones, but not re-type them
+  createEntity.setProtectEntities(true);
   for (const auto& span : spans)
   {
     auto typeIt = m_d->m_typeMap.find(span.type);

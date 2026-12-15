@@ -1181,6 +1181,40 @@ bool writeResource(const QTemporaryDir& dir, const QString& path, const QByteArr
 }
 }
 
+// The ModEx rules of ner-fusion add the types the neural model lacks but do
+// not re-type its entities (#333): without that, the date rules made the
+// planet Mars a month and the number rules made 7 World Trade Center a NUMBER
+void LimaAnalyzerTest0::test_ner_fusion_keeps_neural_entities() {
+    LimaAnalyzer lima("ud-fra", "ner-fusion", "", "", "", "udlang:fra-UD_French-MERGE");
+    if (lima.error)
+        QSKIP("fra-UD_French-MERGE or ner-fra models not available in this environment");
+    auto result = lima.analyzeText(
+        "La sonde a atteint la planète Mars en 2021. "
+        "Le 7 World Trade Center a été reconstruit.", "ud-fra", "ner-fusion");
+    if (result.find("NE=B-Location") == std::string::npos)
+        QSKIP("fra-UD_French-MERGE or ner-fra models not available in this environment");
+    QVERIFY2(!lima.error, lima.errorMessage.c_str());
+    // the NE= item of the MISC column of the first token with this form
+    auto entityOf = [&result](const std::string& form) {
+        std::istringstream lines(result);
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line.find("\t" + form + "\t") == std::string::npos)
+                continue;
+            auto pos = line.find("NE=");
+            if (pos == std::string::npos)
+                return std::string("O");
+            return line.substr(pos, line.find('|', pos) - pos);
+        }
+        return std::string("not found");
+    };
+    QCOMPARE(entityOf("Mars"), std::string("NE=B-Location.LOCATION"));
+    QCOMPARE(entityOf("7"), std::string("NE=B-Location.LOCATION"));
+    QCOMPARE(entityOf("Center"), std::string("NE=I-Location.LOCATION"));
+    // the rules still add the dates
+    QCOMPARE(entityOf("2021"), std::string("NE=B-DateTime.DATE"));
+}
+
 // User lemma dictionaries (#274): RnnLemmatizer/ud/user/<language>/*.dic of
 // a resources directory, checked before the model, the exact UPOS and
 // features first, then the UPOS, then the form; a later file wins
