@@ -320,10 +320,65 @@ gold MISC `World Cup`, became a NUMBER of value 0; cricket score lines),
 not from real corrections. What still changes neural entities on WikiNER fra:
 a few larger events and dates (`Révolution allemande de novembre 1918`).
 
+## Training data: WikiNEuRal (2026-12-17, #333 point 2)
+
+[WikiNEuRal](https://huggingface.co/datasets/Babelscape/wikineural) has the 9
+WikiNER languages and the same 4 types, built from Wikipedia with a neural
+annotation of the links. For the 6 languages with gold sets, models were
+trained on WikiNEuRal and on WikiNER + WikiNEuRal, with the settings of the
+released models (hidden 128, input dropout 0.3): only the data change.
+Scripts: deeplima-training-scripts `ner/wikineural.py`, `ner/corpora.slurm`,
+`ner/corpora.py report` (branch `ner-corpora-333`). The models tag the gold
+tokens with `deeplima` directly: for the released English model this gives
+63.8 / 57.6 / 77.4 on CoNLL-2003 / EWT / PUD, against 64.7 / 57.4 / 77.3
+through `ner-deep-pretok` above. The gold sentences were removed from the
+training data (at most 3 per language). One training per cell (no seeds).
+
+Entity F1 on PER, LOC and ORG:
+
+| gold set | v0.5 (WikiNER) | WikiNEuRal | WikiNER + WikiNEuRal |
+| --- | --- | --- | --- |
+| de UNER PUD | 71.4 | 68.8 | **73.8** |
+| en CoNLL-2003 | 63.8 | **68.1** | 67.1 |
+| en UNER EWT | 57.6 | 59.4 | **60.4** |
+| en UNER PUD | 77.4 | 76.5 | **78.8** |
+| es CoNLL-2002 | 70.0 | 68.3 | **70.3** |
+| nl CoNLL-2002 | 73.6 | 72.0 | **76.1** |
+| pt UNER Bosque | 71.3 | 72.8 | **76.1** |
+| pt UNER PUD | 78.2 | 79.8 | **80.1** |
+| ru UNER PUD | 64.6 | 65.2 | **67.6** |
+| mean | 69.8 | 70.1 | **72.3** |
+
+On all types (the CoNLL sets have MISC): en 56.3 / 62.9 / 61.3, es 64.9 /
+64.4 / 66.2, nl 65.6 / 65.4 / 69.0.
+
+- **WikiNER + WikiNEuRal beats the released models on all 9 gold sets**, by
+  2.5 F1 on average (+0.3 in Spanish to +4.8 on Bosque). A single set of
+  about 1000 entities moves by 1-2 F1 between trainings, but the gain has the
+  same sign everywhere.
+- **WikiNEuRal alone is not better than WikiNER** (mean 70.1 against 69.8):
+  better in English, Portuguese and Russian, worse in German, Spanish and
+  Dutch. The gain comes from having both.
+- The silver test splits say little: each model wins on its own corpus'
+  test (WikiNEuRal models 94-95 on the WikiNEuRal test, below 90 on gold),
+  and the combined model loses 1-2 F1 on the WikiNER test while it gains on
+  every gold set.
+
+**License.** WikiNEuRal is CC BY-NC-SA 4.0 ("non-commercial research purposes
+only"). A model trained on it, the combined one included, takes that license.
+LIMA's code is MIT and the models are data it loads, so this is possible, but
+in the default zip of a language it would mark the whole zip (tokenizer,
+tagger, parser) non-commercial in `hf_release.py`. The way to release it is a
+separate, optional package (e.g. `ner-wikineural-<tri>`) with its own
+CC BY-NC-SA card, replacing `RnnNER/ud/ner-<tri>.pt` when installed; the
+default zips keep the WikiNER model. To be decided, with CEA's legal office.
+
 ## Next steps
 
-1. Better training data (#319: WikiNEuRal, MultiNERD, UNER train splits),
-   scored on the gold sets above.
+1. Better training data: WikiNER + WikiNEuRal gains 2.5 F1 on the gold sets
+   but is non-commercial (above). Still open: a separate NC package; a gain
+   without NC data (UNER train splits, CC BY-SA, only en and pt among the 9
+   languages, no MISC); fr, it and pl have no gold set to check on.
 2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
    the inconsistent IOB sequences.
 3. `ner-fusion`: done (other types only, protected neural entities).
