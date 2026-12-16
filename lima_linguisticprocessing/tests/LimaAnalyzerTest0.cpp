@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "LimaAnalyzerTest0.h"
+
+#include <QStandardPaths>
 #include "client/lima.h"
 
 #include "common/AbstractFactoryPattern/AmosePluginsManager.h"
@@ -1213,6 +1215,44 @@ void LimaAnalyzerTest0::test_ner_fusion_keeps_neural_entities() {
     QCOMPARE(entityOf("Center"), std::string("NE=I-Location.LOCATION"));
     // the rules still add the dates
     QCOMPARE(entityOf("2021"), std::string("NE=B-DateTime.DATE"));
+}
+
+// RnnNER loads the first model of its model_prefix list found: the optional
+// non-commercial ner-<lang>-nc.pt (lima_models.py -i ner-nc-<lang>) before
+// ner-<lang>.pt, with the .cfg of the model it loads. The stand-in -nc model
+// is the French one, whose .cfg maps PER to Location
+void LimaAnalyzerTest0::test_ner_nc_model_first() {
+    auto paths = qEnvironmentVariable("LIMA_RESOURCES").split(':', Qt::SkipEmptyParts);
+    paths << QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+             + "/lima/resources";
+    QString installed;
+    for (const auto& path: paths)
+    {
+        if (QFileInfo::exists(path + "/RnnNER/ud/ner-fra.pt"))
+        {
+            installed = path + "/RnnNER/ud/ner-fra.pt";
+            break;
+        }
+    }
+    if (installed.isEmpty())
+        QSKIP("no RnnNER/ud/ner-fra.pt installed");
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir().mkpath(dir.filePath("RnnNER/ud")));
+    QVERIFY(QFile::copy(installed, dir.filePath("RnnNER/ud/ner-fra-nc.pt")));
+    QVERIFY(writeResource(dir, "RnnNER/ud/ner-fra-nc.cfg", "PER:Location.LOCATION\n"));
+
+    LimaAnalyzer analyzer("ud-fra", "ner-deep", "", "", dir.path().toStdString(),
+                          "udlang:fra-UD_French-MERGE");
+    if (analyzer.error)
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    auto result = analyzer.analyzeText("Emmanuel Macron a visité Lyon.", "ud-fra", "ner-deep");
+    if (result.empty())
+        QSKIP("fra-UD_French-MERGE model not available in this environment");
+    QVERIFY2(!analyzer.error, analyzer.errorMessage.c_str());
+    QVERIFY2(result.find("\tMacron\t") != std::string::npos
+             && result.find("NE=I-Location.LOCATION") != std::string::npos, result.c_str());
+    QVERIFY2(result.find("Person.PERSON") == std::string::npos, result.c_str());
 }
 
 // User lemma dictionaries (#274): RnnLemmatizer/ud/user/<language>/*.dic of

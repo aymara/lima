@@ -86,6 +86,16 @@ Test F1 on WikiNER (gold tokenization, December 2026), the same through the
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 85.2 | 84.5 | 88.2 | 86.6 | 88.9 | 90.1 | 88.4 | 90.0 | 87.8 |
 
+The pipelines load `RnnNER/ud/ner-<lang>-nc.pt` instead when it is installed:
+the optional non-commercial package `ner-nc-<lang>` of a models release
+(`lima_models -i ner-nc-fra`, see [Models](../usage/models.md)). These models
+are trained on WikiNER and
+[WikiNEuRal](https://huggingface.co/datasets/Babelscape/wikineural), which is
+licensed CC BY-NC-SA 4.0 for non-commercial research only: on gold corpora
+(UNER, CoNLL-2002 and 2003) they gain 2.5 F1 on average over the default
+models. The list of names the unit tries is its `model_prefix` parameter
+(`ner-$lang-nc,ner-$lang`, the first one found).
+
 To train a model, convert WikiNER with `deeplima/scripts/wikiner2conllu.py`
 (the entity tags go to the UPOS column), then run
 `deeplima-train-tag --tasks upos -e <the tagger's embeddings>` on it; the

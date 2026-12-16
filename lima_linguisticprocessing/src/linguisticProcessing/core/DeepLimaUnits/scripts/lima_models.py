@@ -15,6 +15,13 @@ corpus' model, its treebanks' own ones, the most accurate variants), and, for
 each model, its zip, the fastText embeddings it loads (stored once, shared by
 the models of a language), their sizes and sha256 sums, licenses and scores.
 
+A release may also hold optional packages (the manifest's "addons", which
+older versions of this file ignore): files added to a language's models under
+a license of their own, such as the non-commercial NER models ner-nc-<code>
+(RnnNER/ud/ner-<code>-nc.pt, which LIMA loads instead of ner-<code>.pt when it
+is installed). They are installed and removed by name only, never as a
+language's default.
+
 Installing a model unzips it into a LIMA resources directory (by default
 $XDG_DATA_HOME/lima/resources, i.e. ~/.local/share/lima/resources) and copies
 its embeddings into its embd/ subdirectory. What was installed is recorded in
@@ -30,6 +37,7 @@ Command line, both conventions of the former scripts being understood:
     lima_models -i fra | -l fra | --install fra   install French's default model
     lima_models -i fra-UD_French-MERGE              install a given model
     lima_models -i fra --accurate                 its most accurate variant
+    lima_models -i ner-nc-fra                     an optional package (license shown)
     lima_models -a | -i                           available languages and models
     lima_models -l | -L                           installed models
     lima_models -r fra [-f]                       remove French's models
@@ -161,7 +169,7 @@ def _registry(target_dir: str) -> dict:
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    return {"models": {}, "defaults": {}}
+    return {"models": {}, "defaults": {}, "addons": {}}
 
 
 def _save_registry(target_dir: str, registry: dict) -> None:
@@ -184,6 +192,92 @@ def _find_lang_code(lang_or_code: str) -> Tuple[Optional[str], Optional[str]]:
         if wanted in (code, language["lang"].lower(), language["name"].lower()):
             return code, language["default"]
     return None, None
+
+
+def _addons() -> dict:
+    """The optional packages of the release (none in older releases)."""
+    return _manifest().get("addons", {})
+
+
+def _installed_addons(target_dir: str, language: str) -> List[str]:
+    """The installed optional packages named language, or of a language code
+    or name."""
+    addons = _registry(target_dir).get("addons", {})
+    if language in addons:
+        return [language]
+    wanted = language.lower()
+    return [name for name, a in addons.items()
+            if wanted in (a["tri"], a.get("lang", "").lower(),
+                          a.get("name", "").lower())]
+
+
+def _used_embeddings(registry: dict) -> set:
+    """The embeddings of the installed models and optional packages."""
+    return {e for section in ("models", "addons")
+            for m in registry.get(section, {}).values() for e in m["embeddings"]}
+
+
+def _install_files(files: dict, target_dir: str,
+                   force: bool) -> Tuple[List[str], List[str]]:
+    """Downloads and unzips a manifest zip entry and its embeddings into
+    target_dir. Returns (the zip's files, the embeddings' paths)."""
+    manifest = _manifest()
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = os.path.join(tmp, os.path.basename(files["path"]))
+        _download(files, archive)
+        with zipfile.ZipFile(archive) as z:
+            members = [m for m in z.namelist() if not m.endswith("/")]
+            z.extractall(target_dir)
+    embeddings = []
+    for name in files.get("embeddings", []):
+        entry = manifest["embeddings"][name]
+        target = os.path.join(target_dir, "embd", name)
+        if (force or not os.path.exists(target)
+                or os.path.getsize(target) != entry.get("size", -1)):
+            _download(entry, target)
+        embeddings.append(os.path.join("embd", name))
+    return sorted(m.lstrip("./") for m in members), embeddings
+
+
+def install_addon(name: str, dest: Optional[str] = None, force: bool = False) -> bool:
+    """Installs an optional package of the release, after showing its license
+    and asking for confirmation (unless force). False when it is unknown,
+    declined or already installed (and not force)."""
+    addon = _addons().get(name)
+    if addon is None:
+        print(f"No optional package {name}. You can check the available ones "
+              f"with lima_models -a", file=sys.stderr)
+        return False
+    manifest = _manifest()
+    target_dir = _get_target_dir(dest)
+    Path(target_dir).mkdir(parents=True, exist_ok=True)
+    registry = _registry(target_dir)
+    registry.setdefault("addons", {})
+    installed = registry["addons"].get(name)
+    if installed and not force and installed["version"] == manifest["version"]:
+        print(f"{name} is already installed in {target_dir} (force to reinstall it)")
+        return False
+    licenses = "; ".join(f"{k}: {v}" for k, v in addon.get("licenses", {}).items())
+    print(f"{name}: {addon.get('description', '')}\nLicense: {addon.get('license', '')}"
+          + (f" ({licenses})" if licenses else "")
+          + (f"\n{addon['notice']}" if addon.get("notice") else ""))
+    if not force and not _yesnoconfirm(f"Install {name} under this license?"):
+        return False
+    requires = addon.get("requires")
+    if requires and requires not in registry["models"]:
+        print(f"Note: {name} is used by the analyses of {requires}, not installed "
+              f"(lima_models -i {requires})")
+    print(f"Installing {name} ({manifest['version']}) into {target_dir}")
+    files, embeddings = _install_files(addon, target_dir, force)
+    registry["addons"][name] = {
+        "tri": addon["tri"], "lang": addon.get("lang", ""),
+        "name": manifest["languages"].get(addon["tri"], {}).get("name", addon["tri"]),
+        "version": manifest["version"], "license": addon.get("license", ""),
+        "components": addon.get("components", []), "files": files,
+        "embeddings": embeddings}
+    _save_registry(target_dir, registry)
+    print(f"Installed {name}")
+    return True
 
 
 def _installed_stems(target_dir: str, language: str) -> List[str]:
@@ -217,13 +311,19 @@ def info() -> None:
         others = [s for s in language["models"] if s != language["default"]]
         print(f"  {language['name']} ({code}): {language['default']}"
               + (f"; also {', '.join(others)}" if others else ""))
+    if _addons():
+        print("Optional packages (lima_models -i <name>; their own license):")
+        for name, addon in sorted(_addons().items()):
+            print(f"  {name}: {addon.get('description', '')} "
+                  f"[{addon.get('license', '')}]")
 
 
 def list_installed_models(dest: Optional[str] = None) -> None:
     """Prints the installed models."""
     target_dir = _get_target_dir(dest)
     registry = _registry(target_dir)
-    if not registry["models"]:
+    addons = registry.get("addons", {})
+    if not registry["models"] and not addons:
         print(f"No model installed in {target_dir}")
         return
     print(f"Models installed in {target_dir}:")
@@ -231,6 +331,9 @@ def list_installed_models(dest: Optional[str] = None) -> None:
         default = " [default]" if registry["defaults"].get(m["tri"]) == stem else ""
         print(f"  {m.get('name', m['tri'])} ({m['tri']}): {stem}, {m['variant']}, "
               f"{', '.join(m.get('components', []))}, release {m['version']}{default}")
+    for name, a in sorted(addons.items()):
+        print(f"  {a.get('name', a['tri'])} ({a['tri']}): {name}, optional package, "
+              f"{a.get('license', '')}, release {a['version']}")
 
 
 def install_language(language: str, dest: Optional[str] = None,
@@ -242,6 +345,8 @@ def install_language(language: str, dest: Optional[str] = None,
     False when the language is unknown or the model already installed (and
     not force)."""
     del select   # kept for the former API
+    if language in _addons():
+        return install_addon(language, dest, force)
     code, stem = _find_lang_code(language)
     if stem is None:
         print(f"Language or model {language} is not available. You can check "
@@ -263,26 +368,13 @@ def install_language(language: str, dest: Optional[str] = None,
               f"(force to reinstall it)")
         return False
     print(f"Installing {stem} ({variant}, {manifest['version']}) into {target_dir}")
-    with tempfile.TemporaryDirectory() as tmp:
-        archive = os.path.join(tmp, os.path.basename(files["path"]))
-        _download(files, archive)
-        with zipfile.ZipFile(archive) as z:
-            members = [m for m in z.namelist() if not m.endswith("/")]
-            z.extractall(target_dir)
-    embeddings = []
-    for name in files.get("embeddings", []):
-        entry = manifest["embeddings"][name]
-        target = os.path.join(target_dir, "embd", name)
-        if (force or not os.path.exists(target)
-                or os.path.getsize(target) != entry.get("size", -1)):
-            _download(entry, target)
-        embeddings.append(os.path.join("embd", name))
+    members, embeddings = _install_files(files, target_dir, force)
     registry["models"][stem] = {
         "tri": code, "lang": model["lang"],
         "name": manifest["languages"][code]["name"],
         "version": manifest["version"], "variant": variant,
         "components": files.get("components", []),
-        "files": sorted(m.lstrip("./") for m in members), "embeddings": embeddings}
+        "files": members, "embeddings": embeddings}
     # The language's default: its default model when installed, else the
     # first model installed for it
     if (stem == manifest["languages"][code]["default"]
@@ -296,18 +388,27 @@ def install_language(language: str, dest: Optional[str] = None,
 
 def remove_language(language: str, dest: Optional[str] = None,
                     force: bool = False) -> bool:
-    """Removes the installed models of a language (code or name), or the
-    named model, and the embeddings no other installed model uses. Asks for
-    confirmation unless force. False when nothing was removed."""
+    """Removes the installed models and optional packages of a language (code
+    or name), or the named model or package, and the embeddings nothing else
+    installed uses. Asks for confirmation unless force. False when nothing was
+    removed."""
     target_dir = _get_target_dir(dest)
-    stems = _installed_stems(target_dir, language)
-    if not stems:
+    addons = _installed_addons(target_dir, language)
+    stems = [] if language in addons else _installed_stems(target_dir, language)
+    if not stems and not addons:
         print(f"No installed model for {language} in {target_dir}")
         return False
-    if not force and not _yesnoconfirm(f"Remove {', '.join(stems)} from {target_dir}?"):
+    if not force and not _yesnoconfirm(
+            f"Remove {', '.join(stems + addons)} from {target_dir}?"):
         return False
     registry = _registry(target_dir)
     freed = set()
+    for name in addons:
+        addon = registry["addons"].pop(name)
+        for f in addon["files"]:
+            _unlink(os.path.join(target_dir, f))
+        freed.update(addon["embeddings"])
+        print(f"Removed {name}")
     for stem in stems:
         model = registry["models"].pop(stem)
         for f in model["files"]:
@@ -321,7 +422,7 @@ def remove_language(language: str, dest: Optional[str] = None,
             else:
                 del registry["defaults"][model["tri"]]
         print(f"Removed {stem}")
-    still_used = {e for m in registry["models"].values() for e in m["embeddings"]}
+    still_used = _used_embeddings(registry)
     for f in freed - still_used:
         _unlink(os.path.join(target_dir, f))
     _save_registry(target_dir, registry)
@@ -333,8 +434,9 @@ def main():  # pragma: no cover
         description="Install, list and remove the LIMA deep learning models.")
     parser.add_argument("-i", "--install", nargs="?", const="", metavar="LANGUAGE",
                         help="install the model of a language (code or name, e.g. "
-                             "fra or french) or a given model (e.g. "
-                             "fra-UD_French-MERGE); "
+                             "fra or french), a given model (e.g. "
+                             "fra-UD_French-MERGE) or an optional package (e.g. "
+                             "ner-nc-fra); "
                              "without a value: list the available ones")
     parser.add_argument("-l", "--list", nargs="?", const="", metavar="LANGUAGE",
                         help="without a value: list the installed models; with one: "
@@ -363,7 +465,9 @@ def main():  # pragma: no cover
             installed = _registry(_get_target_dir(args.dest))["models"]
             ok = (install_language(language, args.dest, None, args.force,
                                    args.accurate)
-                  or _find_lang_code(language)[1] in installed)
+                  or _find_lang_code(language)[1] in installed
+                  or language in _registry(
+                      _get_target_dir(args.dest)).get("addons", {}))
         elif args.list == "" or args.installed:
             list_installed_models(args.dest)
             ok = True

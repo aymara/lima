@@ -142,8 +142,10 @@ SPDX-License-Identifier: MIT
       <param key="model_prefix" value="tokenizer-$udlang"/>
     </group>
 
+    <!-- The first model found: ner-<lang>-nc.pt, the optional non-commercial
+         package (lima_models.py -i ner-nc-<lang>), else ner-<lang>.pt -->
     <group name="RnnNER" class="RnnNER">
-      <param key="model_prefix" value="ner-$lang"/>
+      <param key="model_prefix" value="ner-$lang-nc,ner-$lang"/>
     </group>
 
     <group name="RnnTokensAnalyzer" class="RnnTokensAnalyzer">
