@@ -5,6 +5,21 @@ to change when upgrading. The full list of changes of each release, generated
 from its pull requests, is on its
 [GitHub release](https://github.com/aymara/lima/releases).
 
+## LIMA 4.2.1
+
+LIMA 4.2.1 comes with aymara 0.14.1 and the v0.6.0 models. `lima_models`
+installs the v0.6.0 release: the same models as v0.5.1, plus the optional
+named entity packages `ner-nc-<lang>` of German, English, Spanish, French,
+Italian, Dutch, Polish, Portuguese and Russian (`lima_models -i ner-nc-fra`).
+Trained on WikiNER and WikiNEuRal, they gain 2.5 F1 on average over the
+default models on gold corpora, and are licensed CC BY-NC-SA 4.0, for
+non-commercial research only (see
+[Named entity recognition](../guides/ner.md#neural-ner)).
+
+**Fix.** Reading a file that is not a LIMA binary file (e.g. text given as
+compiled rules) could put random bytes in the error message; it now fails
+with "truncated string field".
+
 ## LIMA 4.2.0
 
 LIMA 4.2.0 comes with the Python package aymara 0.14.0 and the v0.5.1 models.
