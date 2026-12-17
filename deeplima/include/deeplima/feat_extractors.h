@@ -11,11 +11,98 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <limits>
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+
+#include <unicode/uchar.h>
+#include <unicode/utf8.h>
 
 #include "deeplima/utils/split_string.h"
 
 namespace deeplima
 {
+
+/**
+ * The shape of a word, for named entities: the case pattern of its letters
+ * and the presence of digits, as one of a few classes ("lower", "Title",
+ * "UPPER", "U" for a single capital, "Mixed", "digits", "alnum" for letters
+ * and digits, "punct" for neither), "-" appended when the word has a hyphen
+ * between other characters.
+ */
+inline std::string word_shape(const std::string& form)
+{
+  bool upper = false, lower = false, digit = false, first_upper = false, later_upper = false;
+  bool hyphen = false, part_start = true;
+  int32_t letters = 0, i = 0;
+  const int32_t length = int32_t(form.size());
+  const auto* s = reinterpret_cast<const uint8_t*>(form.data());
+  while (i < length)
+  {
+    const int32_t position = i;
+    UChar32 c;
+    U8_NEXT(s, i, length, c);
+    if (c < 0)
+    {
+      continue;
+    }
+    if (u_isalpha(c))
+    {
+      const bool is_upper = u_isupper(c) || u_istitle(c);
+      upper = upper || is_upper;
+      lower = lower || u_islower(c);
+      // A capital starting a part of a hyphenated word (Jean-Pierre) is
+      // still a title case
+      if (letters == 0) first_upper = is_upper;
+      else if (!part_start) later_upper = later_upper || is_upper;
+      part_start = false;
+      letters++;
+    }
+    else if (u_isdigit(c))
+    {
+      digit = true;
+    }
+    else if (c == '-' && position > 0 && i < length)
+    {
+      hyphen = true;
+      part_start = true;
+    }
+  }
+  std::string shape;
+  if (letters == 0)
+  {
+    shape = digit ? "digits" : "punct";
+  }
+  else if (digit)
+  {
+    shape = "alnum";
+  }
+  else if (!upper)
+  {
+    shape = "lower";
+  }
+  else if (!lower)
+  {
+    shape = letters == 1 ? "U" : "UPPER";
+  }
+  else
+  {
+    shape = (first_upper && !later_upper) ? "Title" : "Mixed";
+  }
+  return hyphen ? shape + "-" : shape;
+}
+
+/** All the values of word_shape */
+inline std::vector<std::string> word_shapes()
+{
+  std::vector<std::string> shapes;
+  for (const char* s : { "lower", "Title", "UPPER", "U", "Mixed", "digits", "alnum", "punct" })
+  {
+    shapes.push_back(s);
+    shapes.push_back(std::string(s) + "-");
+  }
+  return shapes;
+}
 
 template <typename Token>
 class TokenStrFeatExtractor
@@ -47,6 +134,7 @@ public:
   {
     if (name == "form") return 0;
     if (name == "lc(form)") return 1;
+    if (name == "shape(form)") return 2;
     throw std::runtime_error("Unknown feature name.");
   }
 
@@ -58,6 +146,8 @@ public:
       return token.form();
     case 1: // form in lower case
       return to_lower(token.form());
+    case 2: // its shape (see word_shape)
+      return word_shape(token.form());
     default:
       throw std::runtime_error("Unknown feature id.");
     }

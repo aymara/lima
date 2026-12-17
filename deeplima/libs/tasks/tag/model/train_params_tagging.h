@@ -31,7 +31,14 @@ struct train_params_tagging_t : public deeplima::train::train_params_t
 
   bool m_use_eos;
 
+  // Dimension of the trainable embedding of the word shape (0: none)
+  size_t m_shape_embeddings_dim;
+
   size_t m_sequence_length;
+
+  // A CRF layer on the outputs: transition scores learned with the network
+  // (loss: the CRF negative log-likelihood), decoded with Viterbi
+  bool m_crf;
 
   train_params_tagging_t()
     : m_tasks_string("upos"),
@@ -40,7 +47,9 @@ struct train_params_tagging_t : public deeplima::train::train_params_t
       m_trainable_embeddings_dim(0),
       m_trainable_embeddings_cutoff_freq(100),
       m_use_eos(false),
-      m_sequence_length(256) {}
+      m_shape_embeddings_dim(0),
+      m_sequence_length(256),
+      m_crf(false) {}
 };
 
 } // namespace train

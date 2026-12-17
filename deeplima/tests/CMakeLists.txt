@@ -25,3 +25,8 @@ add_test(NAME test_lemm_rules COMMAND test_lemm_rules)
 # Structured (Viterbi) decoding of the tagger outputs (header-only, Eigen)
 add_executable(test_viterbi_decoding test_viterbi_decoding.cpp)
 add_test(NAME test_viterbi_decoding COMMAND test_viterbi_decoding)
+
+# The word shape feature of the tagger (header-only, ICU)
+add_executable(test_word_shape test_word_shape.cpp)
+target_link_libraries(test_word_shape PRIVATE ICU::uc)
+add_test(NAME test_word_shape COMMAND test_word_shape)

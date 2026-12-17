@@ -159,6 +159,10 @@ int train_entity_tagger(const train_params_tagging_t& params)
                                 params.m_trainable_embeddings_cutoff_freq);
       dh.erase(dh.begin()); // cased forms aren't needed
     }
+    if (params.m_shape_embeddings_dim > 0)
+    {
+      dh.push_back(std::make_shared<StringDict>(std::string("<UNK>"), word_shapes()));
+    }
   }
 
   // Input features
@@ -202,22 +206,44 @@ int train_entity_tagger(const train_params_tagging_t& params)
   vector<CoNLLUToTorchMatrix::embeddable_feature_descr_t> embd_feat_descr;
   if (params.m_input_model_name.size() > 0)
   {
-    embd_feat_descr.push_back({
-                                CoNLLUToTorchMatrix::str_feature,
-                                "lc(form)",
-                                int(model->get_embd_descr()[0].m_dim),
-                                model->get_dicts()[0]
-                              });
+    // The embedded features of the model, in its order
+    const auto& model_embd = model->get_embd_descr();
+    for (size_t i = 0; i < model_embd.size(); i++)
+    {
+      if (model_embd[i].m_name == "raw")
+      {
+        continue;
+      }
+      embd_feat_descr.push_back({
+                                  CoNLLUToTorchMatrix::str_feature,
+                                  model_embd[i].m_name,
+                                  int(model_embd[i].m_dim),
+                                  model->get_dicts()[i]
+                                });
+    }
   }
-  else if (params.m_trainable_embeddings_dim > 0)
+  else
   {
-    assert(dh[0]->size() > 1);
-    embd_feat_descr.push_back({
-                                CoNLLUToTorchMatrix::str_feature,
-                                "lc(form)",
-                                int(params.m_trainable_embeddings_dim),
-                                dh[0]
-                              });
+    size_t d = 0;
+    if (params.m_trainable_embeddings_dim > 0)
+    {
+      assert(dh[d]->size() > 1);
+      embd_feat_descr.push_back({
+                                  CoNLLUToTorchMatrix::str_feature,
+                                  "lc(form)",
+                                  int(params.m_trainable_embeddings_dim),
+                                  dh[d++]
+                                });
+    }
+    if (params.m_shape_embeddings_dim > 0)
+    {
+      embd_feat_descr.push_back({
+                                  CoNLLUToTorchMatrix::str_feature,
+                                  "shape(form)",
+                                  int(params.m_shape_embeddings_dim),
+                                  dh[d++]
+                                });
+    }
   }
 
   assert(feat_descr.size() > 0 || embd_feat_descr.size() > 0);

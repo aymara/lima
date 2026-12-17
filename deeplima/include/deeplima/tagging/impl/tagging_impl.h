@@ -133,9 +133,19 @@ public:
   {
     m_fastText->get_words([&stridx](const std::string& word){ stridx.get_idx(word); });
 
-    m_vectorizer.init_features({
-                                 { Vectorizer::str_feature, "form", m_fastText }
-                               });
+    // The embedded features of the model (e.g. the word shape), then the
+    // fastText vector of the form: the order of the inputs in training
+    std::vector<typename Vectorizer::feature_descr_t> features;
+    const auto& names = Classifier::get_input_str_dicts_names();
+    const auto& dicts = Classifier::get_input_str_dicts();
+    m_embedded_features.clear();
+    for (size_t i = 0; i < dicts.size() && i < names.size(); i++)
+    {
+      m_embedded_features.push_back(std::make_shared<EmbdStrFloat>(dicts[i]));
+      features.emplace_back(Vectorizer::str_feature, names[i], m_embedded_features.back());
+    }
+    features.emplace_back(Vectorizer::str_feature, "form", m_fastText);
+    m_vectorizer.init_features(features);
 
     m_vectorizer.set_model(this);
 
@@ -364,6 +374,8 @@ protected:
   Vectorizer m_vectorizer;
   // By input column: the token ends a sentence (see set_sentence_ends)
   std::vector<uint8_t> m_sentence_end;
+  // The trainable embeddings of the model's features (word shape...)
+  std::vector<std::shared_ptr<EmbdStrFloat>> m_embedded_features;
   std::shared_ptr<FastTextVectorizer<typename eigen_wrp::EigenMatrixXf::matrix_t, Eigen::Index>> m_fastText;
 
   tagging_callback_t m_callback;

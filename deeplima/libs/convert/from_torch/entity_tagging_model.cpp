@@ -86,6 +86,15 @@ void BiRnnEigenInferenceForTagging<AuxScalar>::convert_from_torch(const std::str
 
   // dicts and embeddings
   Parent::convert_dicts_and_embeddings(src);
+  // The names of the embedded features, in the order of their dicts
+  Parent::m_input_str_dicts_names.clear();
+  for (const auto& d : src.get_embd_descr())
+  {
+    if (d.m_name != "raw")
+    {
+      Parent::m_input_str_dicts_names.push_back(d.m_name);
+    }
+  }
   m_embd_fn.push_back(src.get_embd_fn(0));
   assert(m_embd_fn[0].size() > 0);
 
@@ -136,8 +145,37 @@ void BiRnnEigenInferenceForTagging<AuxScalar>::convert_from_torch(const std::str
   p->end.resize(outputs);
   for (size_t i = 0; i < outputs; ++i)
   {
-    iob2_constraints(Parent::m_output_str_dicts[i], p->transitions[i], p->start[i], p->end[i],
-                     op_bilstm_dense_argmax_t::params_t::kForbidden);
+    const bool constrained = iob2_constraints(Parent::m_output_str_dicts[i], p->transitions[i],
+                                              p->start[i], p->end[i],
+                                              op_bilstm_dense_argmax_t::params_t::kForbidden);
+    if (!src.has_crf())
+    {
+      continue;
+    }
+    // The learned CRF scores, added to the constraints
+    auto to_eigen = [](const torch::Tensor& t) {
+      auto c = t.detach().to(torch::kCPU).to(torch::kFloat32).contiguous();
+      Eigen::MatrixXf m(c.size(0), c.dim() > 1 ? c.size(1) : 1);
+      for (int64_t r = 0; r < m.rows(); r++)
+        for (int64_t k = 0; k < m.cols(); k++)
+          m(r, k) = c.dim() > 1 ? c[r][k].item<float>() : c[r].item<float>();
+      return m;
+    };
+    const Eigen::MatrixXf trans = to_eigen(src.crf_transitions(i));
+    const Eigen::VectorXf start = to_eigen(src.crf_start(i)).col(0);
+    const Eigen::VectorXf end = to_eigen(src.crf_end(i)).col(0);
+    if (constrained)
+    {
+      p->transitions[i] += trans;
+      p->start[i] += start;
+      p->end[i] += end;
+    }
+    else
+    {
+      p->transitions[i] = trans;
+      p->start[i] = start;
+      p->end[i] = end;
+    }
   }
   p->sentence_end = m_sentence_end;
   p->precompute();

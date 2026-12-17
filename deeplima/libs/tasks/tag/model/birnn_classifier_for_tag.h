@@ -46,7 +46,18 @@ public:
       m_embd_fn(embd_fn)
   {
     m_classes = classes;
+    if (params.m_crf)
+    {
+      init_crf();
+    }
   }
+
+  // The CRF scores of output i (undefined tensors without CRF): transitions
+  // (from, to), start and end (by class)
+  bool has_crf() const { return !m_crf_transitions.empty(); }
+  const torch::Tensor& crf_transitions(size_t i) const { return m_crf_transitions[i]; }
+  const torch::Tensor& crf_start(size_t i) const { return m_crf_start[i]; }
+  const torch::Tensor& crf_end(size_t i) const { return m_crf_end[i]; }
 
   virtual void load(torch::serialize::InputArchive& archive);
   virtual void save(torch::serialize::OutputArchive& archive) const;
@@ -126,6 +137,22 @@ protected:
                    torch::optim::Optimizer& opt,
                    nets::epoch_stat_t& stat,
                    const torch::Device& device);
+
+  // CRF: registers its parameters (zeros) for each output, of the sizes of
+  // the classes, or empty ones when loading (filled by Module::load)
+  void init_crf(bool loading = false);
+  void collect_crf();
+  // Negative log-likelihood of the gold paths (time-major emissions
+  // [T, B, C] and targets [T, B]), by position
+  torch::Tensor crf_nll(const torch::Tensor& emissions, const torch::Tensor& target, size_t i) const;
+  // Entity F1 (IOB2 spans) of output i on a time-major set, decoded with
+  // Viterbi (learned transitions if any, IOB2 constraints); -1 if the
+  // classes are not IOB2 tags
+  double iob2_f1(const torch::Tensor& log_probs, const torch::Tensor& target, size_t i) const;
+
+  std::vector<torch::Tensor> m_crf_transitions;
+  std::vector<torch::Tensor> m_crf_start;
+  std::vector<torch::Tensor> m_crf_end;
 
   size_t m_workers;
   std::vector<std::string> m_class_names;
