@@ -5,6 +5,44 @@ to change when upgrading. The full list of changes of each release, generated
 from its pull requests, is on its
 [GitHub release](https://github.com/aymara/lima/releases).
 
+## LIMA 4.2.0
+
+LIMA 4.2.0 comes with the Python package aymara 0.14.0 and the v0.5.1 models.
+It changes what `ner-fusion` does, fixes the CoNLL-U output of the pipelines
+with ModEx rules, and prepares optional named entity models.
+
+**`ner-fusion`.** In English and French, `ner-fusion` (`ner-fusion-pretok`)
+now runs only the ModEx rules of the types the neural model lacks: numbers,
+units, dates, amounts, events and products. These rules no longer re-type or
+cut a neural entity (the planet "Mars" became a month, "7 World Trade
+Center" a number); they can still build a larger entity on one. The persons,
+locations, organizations and miscellaneous entities are those of `ner-deep`.
+Scored on gold corpora (UNER, CoNLL-2002 and CoNLL-2003), the former
+`ner-fusion` lost up to 4 F1 on these types; the rules alone (`deepud`) score
+below the neural model on every test set.
+
+**Fixes.**
+
+- A token that a ModEx rule matches without keeping it in the entity (the
+  `-` of "two - year - old") was missing from the CoNLL-U output.
+- ModEx entities no longer span a sentence boundary. Such entities took
+  tokens of the previous sentence and caused "not found in segmentation
+  mapping" errors.
+- The `# text` line of each sentence is the text of its tokens. It was
+  garbled with CoNLL-U input, and could lose the first or last word of a
+  sentence, or be empty, with raw text.
+
+**Upgrading.** With CoNLL-U input (`*-pretok` pipelines), the `Pos=` values
+of the MISC column now count from 1, as with raw text. In Python, the first
+token of a pre-tokenized document has `idx` 0 (was −1).
+
+**Optional NER models.** The NER unit tries `ner-<lang>-nc.pt` before
+`ner-<lang>.pt`, and `lima_models` can install optional packages
+(`lima_models -i ner-nc-fra`) with their own licence. They will hold better
+models trained on WikiNER and WikiNEuRal, under the non-commercial licence of
+WikiNEuRal (CC BY-NC-SA 4.0), in a later models release; the default models
+stay those trained on WikiNER.
+
 ## LIMA 4.1.0
 
 LIMA 4.1.0 comes with the Python package aymara 0.13.0 and the v0.5.1 models.
