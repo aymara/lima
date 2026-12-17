@@ -6,6 +6,9 @@
 #ifndef DEEPLIMA_TAGGING_IMPL_H
 #define DEEPLIMA_TAGGING_IMPL_H
 
+#include <stdexcept>
+#include <string>
+
 #include "deeplima/ner.h"
 #include "deeplima/token_type.h"
 #include "deeplima/fastText_wrp/fastText_wrp.h"
@@ -146,6 +149,21 @@ public:
     }
     features.emplace_back(Vectorizer::str_feature, "form", m_fastText);
     m_vectorizer.init_features(features);
+    // A model with input features this tagger doesn't feed would give
+    // garbage: refuse it
+    size_t input_dim = 0;
+    for (const auto& f : features)
+    {
+      input_dim += size_t(f.m_pvectorizer->dim());
+    }
+    const size_t model_dim = Classifier::get_input_dim();
+    if (model_dim > 0 && model_dim != input_dim)
+    {
+      throw std::runtime_error("The tagging model expects inputs of size "
+                               + std::to_string(model_dim) + ", the tagger gives "
+                               + std::to_string(input_dim)
+                               + ": a model for another deeplima version?");
+    }
 
     m_vectorizer.set_model(this);
 

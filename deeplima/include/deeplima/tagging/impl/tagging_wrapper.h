@@ -89,6 +89,11 @@ public:
     return m_impl.get_input_str_dicts_names();
   }
 
+  inline size_t get_input_dim() const
+  {
+    return m_impl.get_input_dim();
+  }
+
   inline const std::vector<std::string>& get_output_str_dicts_names() const
   {
     return m_impl.get_output_str_dicts_names();
