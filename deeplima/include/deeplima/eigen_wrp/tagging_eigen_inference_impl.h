@@ -96,6 +96,21 @@ public:
         output_begin, output_end);
   }
 
+  // Flags by input column, non-zero after the last token of a sentence: the
+  // structured decoding does not continue an entity into the next sentence
+  // (kept until the model is loaded, if it is set before)
+  void set_sentence_ends(const uint8_t* sentence_end)
+  {
+    m_sentence_end = sentence_end;
+    if (Parent::m_params.empty())
+    {
+      return;
+    }
+    auto p_params =
+      std::dynamic_pointer_cast<typename op_bilstm_dense_argmax_t::params_t>(Parent::m_params[0]);
+    p_params->sentence_end = sentence_end;
+  }
+
   inline const std::string& get_embd_fn(size_t idx) const
   {
     return m_embd_fn[idx];
@@ -103,6 +118,7 @@ public:
 
 protected:
   std::vector<std::string> m_embd_fn;
+  const uint8_t* m_sentence_end = nullptr;
 
   virtual void convert_from_torch(const std::string& fn);
 };

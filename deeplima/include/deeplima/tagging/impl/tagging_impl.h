@@ -142,6 +142,9 @@ public:
     Classifier::init(m_vectorizer.dim(),
                           16, num_buffers, buffer_size_per_thread, threads,
                           m_vectorizer.is_precomputing());
+    // One flag by column of the input matrix (sized once: the workers read it)
+    m_sentence_end.assign(eigen_wrp::EigenMatrixXf::get_tensor().cols(), 0);
+    Classifier::set_sentence_ends(m_sentence_end.data());
 
     m_current_timepoint = Classifier::get_start_timepoint();
   }
@@ -334,6 +337,10 @@ public:
     for (size_t i = 0; i < count; i++)
     {
       m_vectorizer.vectorize_timepoint(eigen_wrp::EigenMatrixXf::get_tensor(), offset + i, buffer[i]);
+      if (offset + i < m_sentence_end.size())
+      {
+        m_sentence_end[offset + i] = buffer[i].eos() ? 1 : 0;
+      }
     }
 
     Classifier::set_slot_end(slot_no, offset + count);
@@ -355,6 +362,8 @@ public:
 
 protected:
   Vectorizer m_vectorizer;
+  // By input column: the token ends a sentence (see set_sentence_ends)
+  std::vector<uint8_t> m_sentence_end;
   std::shared_ptr<FastTextVectorizer<typename eigen_wrp::EigenMatrixXf::matrix_t, Eigen::Index>> m_fastText;
 
   tagging_callback_t m_callback;

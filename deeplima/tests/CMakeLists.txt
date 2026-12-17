@@ -21,3 +21,7 @@ add_test(NAME test_segmentation_decoder COMMAND test_segmentation_decoder)
 add_executable(test_lemm_rules test_lemm_rules.cpp)
 target_link_libraries(test_lemm_rules PRIVATE ICU::uc)
 add_test(NAME test_lemm_rules COMMAND test_lemm_rules)
+
+# Structured (Viterbi) decoding of the tagger outputs (header-only, Eigen)
+add_executable(test_viterbi_decoding test_viterbi_decoding.cpp)
+add_test(NAME test_viterbi_decoding COMMAND test_viterbi_decoding)
