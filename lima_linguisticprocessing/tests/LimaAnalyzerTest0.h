@@ -59,6 +59,7 @@ private Q_SLOTS:
   void test_pretok_sentence_text();
   void test_entity_does_not_cross_sentences();
   void test_ner_fusion_keeps_neural_entities();
+  void test_ner_nc_model_first();
   void test_user_lemma_dictionaries();
   void test_user_mwt_dictionary();
   // void test_forged_pipeline();

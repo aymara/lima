@@ -43,7 +43,18 @@ lima_models -i fra-UD_French-ALTS  # install a given model
 lima_models -i fra --accurate      # the more accurate variant
 lima_models -L                     # list the installed models
 lima_models -r fra                 # remove the French models (-f: without asking)
+lima_models -i ner-nc-fra          # an optional package (see below)
 ```
+
+A release may also offer **optional packages**, listed at the end of
+`lima_models -a`: files added to a language's models under a license of their
+own, shown before installing them. The `ner-nc-<lang>` packages are named
+entity models more accurate than the default ones but trained partly on
+non-commercial data (CC BY-NC-SA 4.0); when one is installed, the `ner-deep`
+and `ner-fusion` pipelines use it instead of the default model (see
+[Named entity recognition](../guides/ner.md#neural-ner)). They are never a
+language's default: install and remove them by name
+(`lima_models -r ner-nc-fra`; removing a language also removes its packages).
 
 `lima_models.py -l fra` also installs (and `-l` alone lists the installed
 models), as in former versions. Models are installed in

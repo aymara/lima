@@ -398,21 +398,39 @@ void RnnNERPrivate::init(GroupConfigurationStructure& unitConfiguration)
   }
 
   // "$lang" is the language code part of the treebank name (eng for
-  // eng-UD_English-EWT): the NER models do not depend on the treebank
+  // eng-UD_English-EWT): the NER models do not depend on the treebank.
+  // model_prefix may list several names, separated by commas: the first one
+  // found is loaded (ner-$lang-nc,ner-$lang: the optional non-commercial model
+  // when it is installed, else the default one)
   const auto lang = QString::fromStdString(udlang.substr(0, udlang.find('-')));
-  auto model_name = model_prefix;
-  model_name.replace(QString("$udlang"), QString::fromStdString(udlang));
-  model_name.replace(QString("$lang"), lang);
-
-  auto model_file_name = findFileInPaths(resources_path,
-                                         QString::fromUtf8("/RnnNER/%1/%2.pt")
-                                         .arg(lang_str, model_name));
+  QString model_name;
+  QString model_file_name;
+  QStringList tried;
+  for (auto candidate: model_prefix.split(',', Qt::SkipEmptyParts))
+  {
+    candidate = candidate.trimmed();
+    candidate.replace(QString("$udlang"), QString::fromStdString(udlang));
+    candidate.replace(QString("$lang"), lang);
+    tried << candidate;
+    model_file_name = findFileInPaths(resources_path,
+                                      QString::fromUtf8("/RnnNER/%1/%2.pt")
+                                      .arg(lang_str, candidate));
+    if (!model_file_name.isEmpty())
+    {
+      model_name = candidate;
+      break;
+    }
+  }
   if (model_file_name.isEmpty())
   {
     LIMA_EXCEPTION_SELECT_LOGINIT(PTLOGINIT,
-                                  "RnnNERPrivate::init: NER model file RnnNER/" << lang_str
-                                  << "/" << model_name << ".pt not found in " << resources_path,
+                                  "RnnNERPrivate::init: no NER model file RnnNER/" << lang_str
+                                  << "/{" << tried.join(',') << "}.pt in " << resources_path,
                                   Lima::InvalidConfiguration);
+  }
+  {
+    PTLOGINIT;
+    LINFO << "RnnNERPrivate::init: NER model" << model_file_name;
   }
 
   // Default model types to LIMA entity types mapping (WikiNER, CoNLL-03)
