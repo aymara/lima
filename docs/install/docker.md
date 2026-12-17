@@ -16,10 +16,10 @@ contains:
 | `latest` | Latest build of the `main` branch |
 | `YYYYMMDD` | Build of `main` from that day |
 | `sha-<commit>` | Build of that commit |
-| `<x.y.z>` | Release `x.y.z` (`vx.y.z` up to 3.0.1), e.g. `4.2.0` |
+| `<x.y.z>` | Release `x.y.z` (`vx.y.z` up to 3.0.1), e.g. `4.2.1` |
 
-Use `aymara/lima-ubuntu22.04:4.2.0` instead of `latest` in the commands below
-to run the LIMA 4.2.0 release.
+Use `aymara/lima-ubuntu22.04:4.2.1` instead of `latest` in the commands below
+to run the LIMA 4.2.1 release.
 
 ## Running LIMA in a container
 
