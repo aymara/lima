@@ -16,6 +16,7 @@
 #include "readwritetools.h"
 
 #include <algorithm>
+#include <stdexcept>
 #include <string.h>
 
 /*! @file
@@ -124,18 +125,40 @@ void writeString(ostream& file, const string& s)
   }
 }
 
+namespace
+{
+// Reads the n bytes of a string field, up to its first '\0' as the former
+// C string did. Read by blocks, so that a corrupt length does not allocate
+// it first. A field the file does not hold whole is an error: it was
+// completed with uninitialized memory.
+std::string readFieldBytes(std::istream& file, uint64_t n)
+{
+  std::string bytes;
+  char block[4096];
+  while (n > 0)
+  {
+    auto wanted = static_cast<std::streamsize>(
+        std::min<uint64_t>(n, sizeof(block)));
+    file.read(block, wanted);
+    bytes.append(block, static_cast<std::size_t>(file.gcount()));
+    if (file.gcount() < wanted)
+    {
+      throw std::runtime_error("truncated string field");
+    }
+    n -= static_cast<uint64_t>(wanted);
+  }
+  auto end = bytes.find('\0');
+  if (end != std::string::npos)
+  {
+    bytes.resize(end);
+  }
+  return bytes;
+}
+}
+
 void readStringField(istream& file, string& s)
 {
-  s.clear();
-  uint64_t i=readCodedInt(file);
-  if (i)
-  {
-    char* cstr=new char[i+1]; // + 1 for '' (not in file)
-    file.read((char *) cstr,i*sizeof(char));
-    cstr[i]='\0'; // add the end of string character
-    s=string(cstr);
-    delete []cstr;
-  }
+  s = readFieldBytes(file, readCodedInt(file));
 }
 
 void writeStringField(ostream& file, const string& s)
@@ -153,19 +176,7 @@ void writeStringField(ostream& file, const string& s)
 void readUTF8StringField(std::istream& file,
                          Lima::LimaString& s)
 {
-  s = LimaString();
-  uint64_t i=readCodedInt(file);
-  //std::cerr << "readUTF8StringField got size=" << i << std::endl;
-  if (i)
-  {
-    char* cstr = new char[i+1]; // + 1 for '\0' (not in file)
-    file.read((char *) cstr,i);
-    cstr[i]='\0'; // add the end of string character
-    //std::cerr << "readUTF8StringField got cstr=" << cstr << std::endl;
-    s = utf8stdstring2limastring(cstr);
-    //std::cerr << "readUTF8StringField got s size=" << s.size() << std::endl;
-    delete []cstr;
-  }
+  s = utf8stdstring2limastring(readFieldBytes(file, readCodedInt(file)));
 }
 
 void writeUTF8StringField(std::ostream& file,
