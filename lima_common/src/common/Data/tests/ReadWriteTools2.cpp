@@ -50,3 +50,31 @@ BOOST_AUTO_TEST_CASE( ReadWriteTools2_2 )
 
   BOOST_REQUIRE( str == read_str );
 }
+
+// A field longer than what the stream holds is an error (it was completed
+// with uninitialized memory), as with a file that is not a LIMA binary file
+
+BOOST_AUTO_TEST_CASE( ReadWriteTools2_3 )
+{
+  std::istringstream iss(std::string("not compiled rules"));
+  std::string read_str;
+  BOOST_CHECK_THROW(Lima::Common::Misc::readStringField(iss, read_str),
+                    std::runtime_error);
+
+  std::istringstream iss2(std::string("not compiled rules"));
+  QString read_qstr;
+  BOOST_CHECK_THROW(Lima::Common::Misc::readUTF8StringField(iss2, read_qstr),
+                    std::runtime_error);
+}
+
+// A field the stream holds whole, then the end of the stream
+
+BOOST_AUTO_TEST_CASE( ReadWriteTools2_4 )
+{
+  std::ostringstream oss;
+  Lima::Common::Misc::writeStringField(oss, "abcd");
+  std::istringstream iss(oss.str());
+  std::string read_str;
+  Lima::Common::Misc::readStringField(iss, read_str);
+  BOOST_REQUIRE( read_str == "abcd" );
+}
