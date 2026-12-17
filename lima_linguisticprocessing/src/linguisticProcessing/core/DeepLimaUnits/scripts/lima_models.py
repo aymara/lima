@@ -60,7 +60,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 # The models release this version of LIMA / aymara is tested with
-MODELS_REVISION = "v0.5.1"
+MODELS_REVISION = "v0.6.0"
 MODELS_URL = "https://huggingface.co/aymaralima/deeplima"
 REGISTRY = "lima_models.json"
 
