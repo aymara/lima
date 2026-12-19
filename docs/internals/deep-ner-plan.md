@@ -373,12 +373,81 @@ separate, optional package (e.g. `ner-wikineural-<tri>`) with its own
 CC BY-NC-SA card, replacing `RnnNER/ud/ner-<tri>.pt` when installed; the
 default zips keep the WikiNER model. To be decided, with CEA's legal office.
 
+## Decoding, CRF and word shape (2026-12-19, #333 point 3)
+
+Branch `ner-crf-333`:
+
+- **IOB2-constrained Viterbi decoding** (inference only): an I-X follows a
+  B-X or an I-X, restarted at each sentence end. The released argmax models
+  output an invalid I- for 14 to 34% of their I- tags on the gold sets.
+- **Checkpoint on dev entity F1** (with that decoding) instead of tag
+  accuracy, for IOB2 outputs.
+- **`--crf`**: learned transition scores trained with the CRF likelihood.
+- **`--shape-dim N`**: a trainable embedding of the word shape (case pattern,
+  digits, hyphen), next to the fastText vector. Older deeplima versions load
+  such a model and tag garbage: shape models need a new models release and a
+  minimum LIMA version. deeplima now refuses a model whose input size differs
+  from its features.
+
+Same tagging speed for all (about 127,000 tokens/s on CoNLL-2002 nl).
+
+### In-domain: CoNLL-2002 (local CPU, test F1 on all types)
+
+| | es | nl |
+| --- | --- | --- |
+| checkpoint on accuracy, argmax | 78.5 | |
+| same model, constrained Viterbi | 82.6 | |
+| checkpoint on entity F1 (3 seeds) | 83.1 (82.4–83.8) | 83.2 (82.8–84.1) |
+| + word shape (3 seeds) | 83.6 (83.1–84.5) | 84.9 (84.8–84.9) |
+| CRF (1–2 runs) | 81.9, 83.5 | 84.3 |
+| CRF + word shape (1 run) | 84.2 | 83.1 |
+
+Lample et al. 2016 (BiLSTM-CRF, character features): es 85.75, nl 81.74.
+
+### Gold sets, trained on WikiNER(+WikiNEuRal) (cluster, PER/LOC/ORG F1)
+
+`ner/corpora.slurm` tasks 18-41 of deeplima-training-scripts, image
+`aymara/lima-ubuntu22.04-fia:sha-b50e9d5`. Single runs; two trainings of a
+same setup differ by up to about 1.8 F1 on a set.
+
+| | v0.5 | v0.5 Viterbi | W+W | W+W Viterbi | W+W F1 | W+W F1 + shape |
+| --- | --- | --- | --- | --- | --- | --- |
+| de UNER PUD | 71.4 | 74.5 | 73.8 | 75.4 | 74.2 | 75.0 |
+| en CoNLL-2003 | 63.8 | 67.7 | 67.1 | 70.0 | 72.2 | 70.2 |
+| en UNER EWT | 57.6 | 62.4 | 60.4 | 63.5 | 64.8 | 65.7 |
+| en UNER PUD | 77.4 | 78.9 | 78.8 | 80.0 | 80.3 | 79.9 |
+| es CoNLL-2002 | 70.0 | 73.8 | 70.3 | 73.1 | 74.1 | 73.8 |
+| nl CoNLL-2002 | 73.6 | 77.1 | 76.1 | 77.9 | 78.4 | 78.6 |
+| pt UNER Bosque | 71.3 | 74.1 | 76.1 | 79.1 | 78.3 | 79.9 |
+| pt UNER PUD | 78.2 | 80.1 | 80.1 | 81.0 | 81.4 | 81.5 |
+| ru UNER PUD | 64.6 | 65.7 | 67.6 | 68.0 | 68.9 | 68.9 |
+| **mean** | **69.8** | **72.7** | **72.3** | **74.2** | **74.7** | **74.8** |
+
+W+W: WikiNER + WikiNEuRal (non-commercial). Viterbi: the same model decoded
+with the constraints. F1: trained again with the new trainer (checkpoint on
+dev entity F1, decoded with the constraints).
+
+- **Constrained decoding** gains 2.0 to 2.9 F1 on average, on every set, for
+  free.
+- **Choosing the checkpoint on entity F1** adds about 0.5 on average (single
+  runs: within the noise per set).
+- **The word shape** adds nothing measurable on the gold sets (+0.1 on
+  average): the fastText subword vectors are cased and already carry most of
+  it. In-domain it helped in Dutch only.
+- **The CRF** adds nothing once decoding is constrained (not run on the
+  cluster).
+- From the released models: 69.8 to 74.8 (+5.0) with W+W, constrained
+  decoding and the F1 checkpoint. In-domain the network is at the level of the
+  BiLSTM-CRF of 2016; the remaining gap on the gold sets comes mostly from the
+  training data (Wikipedia, its own annotation conventions).
+
 ## Next steps
 
 1. Better training data: WikiNER + WikiNEuRal gains 2.5 F1 on the gold sets
-   but is non-commercial (above). Still open: a separate NC package; a gain
-   without NC data (UNER train splits, CC BY-SA, only en and pt among the 9
-   languages, no MISC); fr, it and pl have no gold set to check on.
-2. Better models: an Optuna study; a CRF layer in deeplima's tagger would fix
-   the inconsistent IOB sequences.
+   but is non-commercial (above). Still open: a gain without NC data (UNER
+   train splits, CC BY-SA, only en and pt among the 9 languages, no MISC); fr,
+   it and pl have no gold set to check on.
+2. Better models: constrained decoding and the F1 checkpoint (above) to
+   release; the word shape and the CRF stay options. Still open: an Optuna
+   study (hidden size, layers, dropout, learning rate).
 3. `ner-fusion`: done (other types only, protected neural entities).
