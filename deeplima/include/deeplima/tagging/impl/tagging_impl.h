@@ -6,6 +6,9 @@
 #ifndef DEEPLIMA_TAGGING_IMPL_H
 #define DEEPLIMA_TAGGING_IMPL_H
 
+#include <stdexcept>
+#include <string>
+
 #include "deeplima/ner.h"
 #include "deeplima/token_type.h"
 #include "deeplima/fastText_wrp/fastText_wrp.h"
@@ -133,15 +136,43 @@ public:
   {
     m_fastText->get_words([&stridx](const std::string& word){ stridx.get_idx(word); });
 
-    m_vectorizer.init_features({
-                                 { Vectorizer::str_feature, "form", m_fastText }
-                               });
+    // The embedded features of the model (e.g. the word shape), then the
+    // fastText vector of the form: the order of the inputs in training
+    std::vector<typename Vectorizer::feature_descr_t> features;
+    const auto& names = Classifier::get_input_str_dicts_names();
+    const auto& dicts = Classifier::get_input_str_dicts();
+    m_embedded_features.clear();
+    for (size_t i = 0; i < dicts.size() && i < names.size(); i++)
+    {
+      m_embedded_features.push_back(std::make_shared<EmbdStrFloat>(dicts[i]));
+      features.emplace_back(Vectorizer::str_feature, names[i], m_embedded_features.back());
+    }
+    features.emplace_back(Vectorizer::str_feature, "form", m_fastText);
+    m_vectorizer.init_features(features);
+    // A model with input features this tagger doesn't feed would give
+    // garbage: refuse it
+    size_t input_dim = 0;
+    for (const auto& f : features)
+    {
+      input_dim += size_t(f.m_pvectorizer->dim());
+    }
+    const size_t model_dim = Classifier::get_input_dim();
+    if (model_dim > 0 && model_dim != input_dim)
+    {
+      throw std::runtime_error("The tagging model expects inputs of size "
+                               + std::to_string(model_dim) + ", the tagger gives "
+                               + std::to_string(input_dim)
+                               + ": a model for another deeplima version?");
+    }
 
     m_vectorizer.set_model(this);
 
     Classifier::init(m_vectorizer.dim(),
                           16, num_buffers, buffer_size_per_thread, threads,
                           m_vectorizer.is_precomputing());
+    // One flag by column of the input matrix (sized once: the workers read it)
+    m_sentence_end.assign(eigen_wrp::EigenMatrixXf::get_tensor().cols(), 0);
+    Classifier::set_sentence_ends(m_sentence_end.data());
 
     m_current_timepoint = Classifier::get_start_timepoint();
   }
@@ -334,6 +365,10 @@ public:
     for (size_t i = 0; i < count; i++)
     {
       m_vectorizer.vectorize_timepoint(eigen_wrp::EigenMatrixXf::get_tensor(), offset + i, buffer[i]);
+      if (offset + i < m_sentence_end.size())
+      {
+        m_sentence_end[offset + i] = buffer[i].eos() ? 1 : 0;
+      }
     }
 
     Classifier::set_slot_end(slot_no, offset + count);
@@ -355,6 +390,10 @@ public:
 
 protected:
   Vectorizer m_vectorizer;
+  // By input column: the token ends a sentence (see set_sentence_ends)
+  std::vector<uint8_t> m_sentence_end;
+  // The trainable embeddings of the model's features (word shape...)
+  std::vector<std::shared_ptr<EmbdStrFloat>> m_embedded_features;
   std::shared_ptr<FastTextVectorizer<typename eigen_wrp::EigenMatrixXf::matrix_t, Eigen::Index>> m_fastText;
 
   tagging_callback_t m_callback;

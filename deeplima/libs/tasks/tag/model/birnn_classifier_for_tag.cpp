@@ -10,6 +10,9 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <vector>
+#include <tuple>
+#include <set>
 
 #include "birnn_classifier_for_tag.h"
 #include "static_graph/dict.h"
@@ -30,6 +33,19 @@ namespace train
 
 void BiRnnClassifierForNerImpl::load(serialize::InputArchive& archive)
 {
+  // The CRF parameters are registered before Module::load fills them
+  c10::IValue crf;
+  if (archive.try_read("crf_outputs", crf))
+  {
+    const c10::List<c10::IValue>& l = crf.toList();
+    for (size_t i = 0; i < l.size(); i++)
+    {
+      m_class_names.push_back(l.get(i).toStringRef());
+    }
+    init_crf(true);
+    m_class_names.clear();
+  }
+
   BiRnnClassifierImpl::load(archive);
 
   assert(m_classes.size() == 0);
@@ -108,6 +124,198 @@ void BiRnnClassifierForNerImpl::load(serialize::InputArchive& archive)
   {
     throw std::runtime_error("Can't load embd_fn.");
   }
+
+  if (!crf.isNone())
+  {
+    collect_crf();
+  }
+}
+
+void BiRnnClassifierForNerImpl::init_crf(bool loading)
+{
+  for (size_t i = 0; i < m_class_names.size(); i++)
+  {
+    const int64_t n = loading ? 0 : int64_t(m_classes[i]->size());
+    const string prefix = "crf_" + m_class_names[i];
+    register_parameter(prefix + "_transitions", torch::zeros({ n, n }));
+    register_parameter(prefix + "_start", torch::zeros({ n }));
+    register_parameter(prefix + "_end", torch::zeros({ n }));
+  }
+  if (!loading)
+  {
+    collect_crf();
+  }
+}
+
+void BiRnnClassifierForNerImpl::collect_crf()
+{
+  m_crf_transitions.clear();
+  m_crf_start.clear();
+  m_crf_end.clear();
+  auto params = named_parameters(false);
+  for (const string& name : m_class_names)
+  {
+    const string prefix = "crf_" + name;
+    if (!params.contains(prefix + "_transitions"))
+    {
+      throw std::runtime_error("No CRF parameters for output " + name);
+    }
+    m_crf_transitions.push_back(params[prefix + "_transitions"]);
+    m_crf_start.push_back(params[prefix + "_start"]);
+    m_crf_end.push_back(params[prefix + "_end"]);
+  }
+}
+
+torch::Tensor BiRnnClassifierForNerImpl::crf_nll(const torch::Tensor& emissions,
+                                                 const torch::Tensor& target,
+                                                 size_t i) const
+{
+  const auto& trans = m_crf_transitions[i];
+  const auto& start = m_crf_start[i];
+  const auto& end = m_crf_end[i];
+  const int64_t T = emissions.size(0);
+
+  // Partition function (forward algorithm), by sequence of the batch
+  torch::Tensor alpha = start.unsqueeze(0) + emissions[0];               // [B, C]
+  for (int64_t t = 1; t < T; t++)
+  {
+    alpha = torch::logsumexp(alpha.unsqueeze(2) + trans.unsqueeze(0), 1) + emissions[t];
+  }
+  torch::Tensor log_z = torch::logsumexp(alpha + end.unsqueeze(0), 1);   // [B]
+
+  // Score of the gold path
+  torch::Tensor gold = start.index({ target[0] })
+                       + emissions.gather(2, target.unsqueeze(2)).squeeze(2).sum(0)
+                       + end.index({ target[T - 1] });
+  if (T > 1)
+  {
+    gold = gold + trans.index({ target.index({ Slice(0, T - 1) }),
+                                target.index({ Slice(1, T) }) }).sum(0);
+  }
+  return (log_z - gold).sum() / double(T * emissions.size(1));
+}
+
+namespace
+{
+bool is_tag(const string& c, const char* prefix)
+{
+  return c.size() > 2 && c.compare(0, 2, prefix) == 0;
+}
+
+// Spans (begin, end, type) of an IOB2 sequence of class ids
+std::set<std::tuple<int64_t, int64_t, string>> iob2_spans(const vector<int64_t>& tags,
+                                                const vector<string>& classes)
+{
+  std::set<std::tuple<int64_t, int64_t, string>> spans;
+  int64_t begin = -1;
+  string type;
+  for (int64_t k = 0; k <= int64_t(tags.size()); k++)
+  {
+    const string c = k < int64_t(tags.size()) ? classes[tags[k]] : "O";
+    const bool b = is_tag(c, "B-"), in = is_tag(c, "I-");
+    if (begin >= 0 && (!(b || in) || b || c.substr(2) != type))
+    {
+      spans.emplace(begin, k, type);
+      begin = -1;
+    }
+    if (b || (in && begin < 0))
+    {
+      begin = k;
+      type = c.substr(2);
+    }
+  }
+  return spans;
+}
+}
+
+double BiRnnClassifierForNerImpl::iob2_f1(const torch::Tensor& log_probs,
+                                          const torch::Tensor& target,
+                                          size_t i) const
+{
+  shared_ptr<StringDict> d = dynamic_pointer_cast<StringDict, DictBase>(m_classes[i]);
+  vector<string> classes;
+  bool any_inside = false;
+  for (size_t j = 0; j < d->size(); j++)
+  {
+    classes.push_back(d->get_value(j));
+    any_inside = any_inside || is_tag(classes.back(), "I-");
+  }
+  if (!any_inside)
+  {
+    return -1;
+  }
+  const int64_t C = int64_t(classes.size());
+
+  // Transitions: learned ones (CRF) plus the IOB2 constraints
+  constexpr float kForbidden = -1e4f;
+  vector<float> trans(C * C, 0.f), start(C, 0.f), end(C, 0.f);
+  if (has_crf())
+  {
+    auto t = m_crf_transitions[i].detach().to(torch::kCPU).contiguous();
+    auto s = m_crf_start[i].detach().to(torch::kCPU).contiguous();
+    auto e = m_crf_end[i].detach().to(torch::kCPU).contiguous();
+    std::copy(t.data_ptr<float>(), t.data_ptr<float>() + C * C, trans.begin());
+    std::copy(s.data_ptr<float>(), s.data_ptr<float>() + C, start.begin());
+    std::copy(e.data_ptr<float>(), e.data_ptr<float>() + C, end.begin());
+  }
+  for (int64_t to = 0; to < C; to++)
+  {
+    if (!is_tag(classes[to], "I-"))
+    {
+      continue;
+    }
+    start[to] += kForbidden;
+    for (int64_t from = 0; from < C; from++)
+    {
+      const bool same = (is_tag(classes[from], "B-") || is_tag(classes[from], "I-"))
+                        && classes[from].substr(2) == classes[to].substr(2);
+      if (!same)
+      {
+        trans[from * C + to] += kForbidden;
+      }
+    }
+  }
+
+  // Viterbi over the whole set
+  auto lp = log_probs.detach().to(torch::kCPU).to(torch::kFloat32).contiguous();
+  const int64_t N = lp.size(0);
+  const float* e = lp.data_ptr<float>();
+  vector<float> best(C), next(C);
+  vector<int32_t> back(N * C);
+  for (int64_t c = 0; c < C; c++) best[c] = start[c] + e[c];
+  for (int64_t k = 1; k < N; k++)
+  {
+    for (int64_t to = 0; to < C; to++)
+    {
+      int32_t arg = 0;
+      float m = best[0] + trans[to];
+      for (int64_t from = 1; from < C; from++)
+      {
+        const float v = best[from] + trans[from * C + to];
+        if (v > m) { m = v; arg = int32_t(from); }
+      }
+      next[to] = m + e[k * C + to];
+      back[k * C + to] = arg;
+    }
+    best.swap(next);
+  }
+  vector<int64_t> pred(N);
+  int64_t last = 0;
+  for (int64_t c = 1; c < C; c++)
+  {
+    if (best[c] + end[c] > best[last] + end[last]) last = c;
+  }
+  pred[N - 1] = last;
+  for (int64_t k = N - 1; k > 0; k--) pred[k - 1] = back[k * C + pred[k]];
+
+  auto tg = target.detach().to(torch::kCPU).to(torch::kInt64).contiguous();
+  vector<int64_t> gold(tg.data_ptr<int64_t>(), tg.data_ptr<int64_t>() + N);
+  const auto gs = iob2_spans(gold, classes), ps = iob2_spans(pred, classes);
+  size_t correct = 0;
+  for (const auto& span : ps) correct += gs.count(span);
+  if (correct == 0) return 0;
+  const double p = double(correct) / ps.size(), r = double(correct) / gs.size();
+  return 2 * p * r / (p + r);
 }
 
 void BiRnnClassifierForNerImpl::save(serialize::OutputArchive& archive) const
@@ -142,6 +350,16 @@ void BiRnnClassifierForNerImpl::save(serialize::OutputArchive& archive) const
   list_of_embd_fn.reserve(1);
   list_of_embd_fn.push_back(m_embd_fn);
   archive.write("embd_fn", list_of_embd_fn);
+
+  if (has_crf())
+  {
+    c10::List<std::string> crf_outputs;
+    for (const auto& name : m_class_names)
+    {
+      crf_outputs.push_back(name);
+    }
+    archive.write("crf_outputs", crf_outputs);
+  }
 }
 
 void BiRnnClassifierForNerImpl::train(const train_params_tagging_t& params,
@@ -241,6 +459,25 @@ void BiRnnClassifierForNerImpl::train(const train_params_tagging_t& params,
 
     evaluate(output_names, eval_trainable_input, eval_nontrainable_input, eval_gold, eval_stat, device);
 
+    // Entity F1 of the main output when its classes are IOB2 tags (Viterbi
+    // decoding, as at run time): the checkpoint is chosen on it, the tag
+    // accuracy being dominated by the O tag
+    double eval_f1 = -1;
+    {
+      eval();
+      torch::NoGradGuard no_grad;
+      map<string, torch::Tensor> eval_inputs;
+      split_input(eval_trainable_input.get_tensor(), eval_inputs, device);
+      eval_inputs["raw"] = eval_nontrainable_input.get_tensor()
+                               .reshape({ 1, eval_nontrainable_input.get_tensor().size(0), -1 })
+                               .transpose(0, 1).to(device);
+      auto outputs = forward_in_windows(eval_inputs, { output_names[0] });
+      const auto& o = outputs[output_names[0]];
+      auto eval_target = eval_gold.get_tensor().reshape({ -1, eval_gold.get_tensor().size(-1) })
+                             .index({ Slice(), 0 });
+      eval_f1 = iob2_f1(o.reshape({ -1, o.size(2) }), eval_target, 0);
+    }
+
     chrono::steady_clock::time_point eval_end = chrono::steady_clock::now();
 
     auto train_duration = std::chrono::duration_cast<std::chrono::milliseconds>(train_end - begin).count();
@@ -294,21 +531,27 @@ void BiRnnClassifierForNerImpl::train(const train_params_tagging_t& params,
       }
       std::cout << buff << std::endl << std::flush;
     }
+    if (eval_f1 >= 0)
+    {
+      std::cout << "EVAL ENTITY F1=" << eval_f1 << std::endl << std::flush;
+    }
     std::cout << "TIME: train=" << train_duration << "[ms] eval=" << eval_duration << "[ms]" << std::endl << std::flush;
 
     task_stat_t& main_task_eval = eval_stat[output_names[0]];
+    // The selection score: entity F1 for IOB2 outputs, else tag accuracy
+    const double score = eval_f1 >= 0 ? eval_f1 : main_task_eval.m_accuracy;
 
     best_eval_loss = min(best_eval_loss, main_task_eval.m_loss);
-    if (main_task_eval.m_accuracy > best_eval_accuracy)
+    if (score > best_eval_accuracy)
     {
-      best_eval_accuracy = main_task_eval.m_accuracy;
+      best_eval_accuracy = score;
       if (params.m_output_model_name.size() > 0)
       {
         torch::save(*this, params.m_output_model_name + ".pt");
       }
       count_below_best = 0;
     }
-    else if (main_task_eval.m_accuracy < best_eval_accuracy)
+    else if (score < best_eval_accuracy)
     {
       for (auto &group : opt.param_groups())
       {
@@ -387,7 +630,31 @@ void BiRnnClassifierForNerImpl::train_batch(size_t batch_size,
 
   auto target = gold.reshape({-1, gold.size(2)}).to(device);
 
-  BiRnnClassifierImpl::train_batch(batch_size, seq_len, output_names, current_batch_inputs, target, opt, stat, device);
+  if (!has_crf())
+  {
+    BiRnnClassifierImpl::train_batch(batch_size, seq_len, output_names, current_batch_inputs, target, opt, stat, device);
+    return;
+  }
+
+  // CRF: the loss is the negative log-likelihood of the gold paths, the
+  // emissions being the log-probabilities of the positions
+  opt.zero_grad();
+  auto output_map = forward(current_batch_inputs, output_names.begin(), output_names.end());
+  torch::Tensor loss = torch::zeros({}, torch::TensorOptions().device(device));
+  for (size_t i = 0; i < output_names.size(); ++i)
+  {
+    task_stat_t& task_stat = stat[output_names[i]];
+    const auto& emissions = output_map[output_names[i]];                  // [T, B, C]
+    auto this_task_target = gold.index({ Slice(), Slice(), int64_t(i) }).to(device); // [T, B]
+    torch::Tensor task_loss = crf_nll(emissions, this_task_target, i);
+    task_stat.m_loss += task_loss.item<double>();
+    auto prediction = emissions.argmax(2);
+    task_stat.m_correct += prediction.eq(this_task_target).sum().item<int64_t>();
+    task_stat.m_items += this_task_target.numel();
+    loss = loss + task_loss;
+  }
+  loss.backward();
+  opt.step();
 }
 
 void BiRnnClassifierForNerImpl::evaluate(const vector<string>& output_names,

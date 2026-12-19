@@ -6,6 +6,7 @@
 #ifndef DEEPLIMA_SRC_INFERENCE_EIGEN_BILSTM_AND_DENSE_H
 #define DEEPLIMA_SRC_INFERENCE_EIGEN_BILSTM_AND_DENSE_H
 
+#include <cmath>
 #include <vector>
 #include <type_traits>
 
@@ -104,6 +105,9 @@ protected:
     M temp;
     M out;
     std::vector<M> lin_out;
+    // Viterbi decoding (see params_t::transitions)
+    std::vector<Eigen::Index> path;
+    Eigen::Matrix<Eigen::Index, Eigen::Dynamic, Eigen::Dynamic> backpointers;
     const V zero;
     bool m_precomputed_input;
   };
@@ -113,6 +117,21 @@ public:
   {
     params_bilstm_t<M, V> bilstm;
     std::vector<params_linear_t<M, V>> linear;
+
+    // Structured decoding of an output (empty: the argmax of each position).
+    // transitions[j](from, to) is added to the score of going from class
+    // `from` to class `to`, start[j] and end[j] to the first and last
+    // classes of a decoded window: learned by a CRF layer, or 0 and
+    // kForbidden to forbid the invalid IOB2 sequences (I-X after O or after
+    // another type). The scores of the positions are then their
+    // log-probabilities (log_softmax of the linear outputs).
+    static constexpr T kForbidden = T(-1e4);
+    std::vector<M> transitions;
+    std::vector<V> start;
+    std::vector<V> end;
+    // Optional, by input column: non-zero after the last token of a sentence,
+    // where the decoding restarts (end then start scores, no transition)
+    const uint8_t* sentence_end = nullptr;
 
 #ifdef MATMUL_WITH_FACTORIZATION
     struct multiplier_t
@@ -407,6 +426,20 @@ public:
       linear_output.noalias() = (linear[j].weight * output.leftCols(n)).colwise() + linear[j].bias;
       //linear_output.colwise() += linear[j].bias;
 
+      if (j < params.transitions.size() && params.transitions[j].size() > 0)
+      {
+        // Over the whole window, context included: only its output part is
+        // kept, as for the argmax
+        viterbi(linear_output.leftCols(n), params.transitions[j], params.start[j],
+                params.end[j],
+                params.sentence_end != nullptr ? params.sentence_end + input_begin : nullptr,
+                wb->path, wb->backpointers);
+        for (auto i = output_begin - input_begin; i < output_end - input_begin; i++)
+        {
+          final_output[j][input_begin+i] = (uint8_t) wb->path[i];
+        }
+        continue;
+      }
       for (auto i = output_begin - input_begin; i < output_end - input_begin; i++)
       {
         Eigen::Index idx = 0;
@@ -451,6 +484,61 @@ public:
     }*/
 
     return 0;
+  }
+
+  // The best path of classes through the columns of scores (classes x
+  // positions): the scores are turned into log-probabilities, then the
+  // transitions, start and end scores are added (Viterbi algorithm)
+  static void viterbi(Eigen::Ref<const M> scores, const M& transitions, const V& start,
+                      const V& end, const uint8_t* sentence_end,
+                      std::vector<Eigen::Index>& path,
+                      Eigen::Matrix<Eigen::Index, Eigen::Dynamic, Eigen::Dynamic>& backpointers)
+  {
+    const Eigen::Index classes = scores.rows();
+    const Eigen::Index n = scores.cols();
+    path.resize(n);
+    if (n == 0)
+    {
+      return;
+    }
+    backpointers.resize(classes, n);
+    auto log_probs = [&scores](Eigen::Index i) -> V {
+      const T max = scores.col(i).maxCoeff();
+      const T lse = max + std::log((scores.col(i).array() - max).exp().sum());
+      return scores.col(i).array() - lse;
+    };
+    V best = start + log_probs(0);
+    V next(classes);
+    for (Eigen::Index i = 1; i < n; i++)
+    {
+      const V emission = log_probs(i);
+      if (sentence_end != nullptr && sentence_end[i - 1] != 0)
+      {
+        // A new sentence: the best end of the previous one, whatever class
+        // starts this one
+        Eigen::Index from = 0;
+        const T best_end = (best + end).maxCoeff(&from);
+        next = (start + emission).array() + best_end;
+        backpointers.col(i).setConstant(from);
+      }
+      else
+      {
+        for (Eigen::Index to = 0; to < classes; to++)
+        {
+          Eigen::Index from = 0;
+          next(to) = (best + transitions.col(to)).maxCoeff(&from) + emission(to);
+          backpointers(to, i) = from;
+        }
+      }
+      best.swap(next);
+    }
+    Eigen::Index last = 0;
+    (best + end).maxCoeff(&last);
+    path[n - 1] = last;
+    for (Eigen::Index i = n - 1; i > 0; i--)
+    {
+      path[i - 1] = backpointers(path[i], i);
+    }
   }
 
 protected:
