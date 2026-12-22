@@ -54,6 +54,12 @@ public:
     return m_input_str_dicts_names;
   }
 
+  // The input size the first BiLSTM expects (0: unknown)
+  inline size_t get_input_dim() const
+  {
+    return m_lstm.empty() ? 0 : size_t(m_lstm[0].fw.weight_ih.cols());
+  }
+
   inline const std::vector<std::vector<std::string>>& get_output_str_dicts() const
   {
     return m_output_str_dicts;

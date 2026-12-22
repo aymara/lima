@@ -6,6 +6,7 @@
 #ifndef DEEPLIMA_TAGGING_IMPL_TAGGING_WRAPPER_H
 #define DEEPLIMA_TAGGING_IMPL_TAGGING_WRAPPER_H
 
+#include <cstdint>
 #include <string>
 
 namespace deeplima
@@ -83,6 +84,16 @@ public:
     return m_impl.get_input_str_dicts();
   }
 
+  inline const std::vector<std::string>& get_input_str_dicts_names() const
+  {
+    return m_impl.get_input_str_dicts_names();
+  }
+
+  inline size_t get_input_dim() const
+  {
+    return m_impl.get_input_dim();
+  }
+
   inline const std::vector<std::string>& get_output_str_dicts_names() const
   {
     return m_impl.get_output_str_dicts_names();
@@ -96,6 +107,11 @@ public:
   inline const std::string& get_embd_fn(size_t idx) const
   {
     return m_impl.get_embd_fn(idx);
+  }
+
+  inline void set_sentence_ends(const uint8_t* sentence_end)
+  {
+    m_impl.set_sentence_ends(sentence_end);
   }
 
 protected:
