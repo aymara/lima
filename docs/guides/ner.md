@@ -79,12 +79,17 @@ doc = nlp("Angela Merkel hat in Berlin mit dem Chef der Deutschen Bank gesproche
 print([(ent.text, ent.label) for ent in doc.ents])
 ```
 
-Test F1 on WikiNER (gold tokenization, December 2026), the same through the
-`ner-deep-pretok` pipeline as with the `deeplima` command:
+Test F1 of the v0.7.0 models on WikiNER (gold tokenization, December 2026),
+the same through the `ner-deep-pretok` pipeline as with the `deeplima`
+command:
 
 | deu | eng | spa | fra | ita | nld | pol | por | rus |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 85.2 | 84.5 | 88.2 | 86.6 | 88.9 | 90.1 | 88.4 | 90.0 | 87.8 |
+| 87.4 | 86.7 | 90.1 | 88.6 | 91.2 | 91.5 | 89.6 | 91.8 | 89.4 |
+
+Since LIMA 4.3.0, the tags are decoded with the constraints of the IOB2
+scheme (an `I-` tag only continues an entity of the same type), which gains
+about 3 F1 on gold corpora with the same models.
 
 The pipelines load `RnnNER/ud/ner-<lang>-nc.pt` instead when it is installed:
 the optional non-commercial package `ner-nc-<lang>` of a models release
@@ -92,8 +97,8 @@ the optional non-commercial package `ner-nc-<lang>` of a models release
 are trained on WikiNER and
 [WikiNEuRal](https://huggingface.co/datasets/Babelscape/wikineural), which is
 licensed CC BY-NC-SA 4.0 for non-commercial research only: on gold corpora
-(UNER, CoNLL-2002 and 2003) they gain 2.5 F1 on average over the default
-models. The list of names the unit tries is its `model_prefix` parameter
+(UNER, CoNLL-2002 and 2003) they gain 1.8 F1 on average over the default
+models (74.7 against 72.9, v0.7.0 models with LIMA 4.3.0). The list of names the unit tries is its `model_prefix` parameter
 (`ner-$lang-nc,ner-$lang`, the first one found).
 
 To train a model, convert WikiNER with `deeplima/scripts/wikiner2conllu.py`

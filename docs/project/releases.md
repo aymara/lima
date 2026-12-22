@@ -5,6 +5,34 @@ to change when upgrading. The full list of changes of each release, generated
 from its pull requests, is on its
 [GitHub release](https://github.com/aymara/lima/releases).
 
+## LIMA 4.3.0
+
+LIMA 4.3.0 comes with aymara 0.15.0 and the v0.7.0 models. It improves the
+neural named entity recognition (`ner-deep`, `ner-fusion`) of German,
+English, Spanish, French, Italian, Dutch, Polish, Portuguese and Russian.
+
+**Constrained decoding.** The entity tags are now decoded with the
+constraints of the IOB2 scheme: an entity can no longer start with an `I-`
+tag or change type in the middle. On gold corpora (UNER, CoNLL-2002 and
+2003), this gains 2.9 F1 on average with the same models (69.8 to 72.7),
+with no loss of speed. The entities found change: upgrading changes the
+`ner-deep` output.
+
+**v0.7.0 models.** `lima_models` installs the v0.7.0 release: the named entity
+models of the 9 languages and their optional `ner-nc-<lang>` packages are
+retrained, the model kept being the one with the best entity F1 on the
+development data. The default models score as before (72.9 on average on
+the gold corpora), the `ner-nc-<lang>` packages gain 0.5 (74.7). The other
+models are those of v0.6.0. The v0.7.0 models load in earlier versions of
+LIMA, without the constrained decoding.
+
+**Training.** `deeplima-train-tag` has two new options for the entity
+models, `--crf` (a CRF layer) and `--shape-dim` (a word shape feature); they
+did not improve the scores on the gold corpora and are not used by the
+released models. A model trained with `--shape-dim` does not load in
+earlier versions of LIMA, which now refuse a model whose inputs they do not
+know.
+
 ## LIMA 4.2.1
 
 LIMA 4.2.1 comes with aymara 0.14.1 and the v0.6.0 models. `lima_models`
